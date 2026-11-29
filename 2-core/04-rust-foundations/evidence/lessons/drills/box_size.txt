@@ -1,0 +1,6 @@
+$ bash drills/run.sh drills/box_size.rs
+u32:       4 bytes
+Box<List>: 8 bytes
+List:      16 bytes
+sum:       10
+[exit 0]

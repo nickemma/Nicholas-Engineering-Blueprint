@@ -1,0 +1,7 @@
+$ bash drills/run.sh drills/bytes.rs
+3 little-endian:          [03, 00, 00, 00]
+3 big-endian:             [00, 00, 00, 03]
+0xE3069283 little-endian: [83, 92, 06, e3]
+read back:                0xe3069283
+'j' 'o' 'b' as bytes:     [6a, 6f, 62]
+[exit 0]

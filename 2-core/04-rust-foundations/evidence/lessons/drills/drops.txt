@@ -1,0 +1,8 @@
+$ bash drills/run.sh drills/drops.rs
+inner scope ends, b still here
+drop b
+consume got c
+drop c
+main ends, a still here
+drop a
+[exit 0]

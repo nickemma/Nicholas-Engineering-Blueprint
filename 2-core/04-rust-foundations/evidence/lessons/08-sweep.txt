@@ -1,0 +1,8 @@
+Two records ("job queued" 0-22, "job completed" 22-47), copies cut at each length, then `klog check`:
+cut at 22: 1 records, all checksums valid 
+cut at 23: recovered: removed 1 torn bytes 1 records, all checksums valid 
+cut at 33: recovered: removed 11 torn bytes 1 records, all checksums valid 
+cut at 34: recovered: removed 12 torn bytes 1 records, all checksums valid 
+cut at 35: recovered: removed 13 torn bytes 1 records, all checksums valid 
+cut at 46: recovered: removed 24 torn bytes 1 records, all checksums valid 
+cut at 47: 2 records, all checksums valid 

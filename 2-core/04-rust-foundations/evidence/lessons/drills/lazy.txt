@@ -1,0 +1,7 @@
+$ bash drills/run.sh drills/lazy.rs
+nothing has run yet
+  looking at 24
+  looking at 10
+  looking at 21
+kept [24, 21]
+[exit 0]

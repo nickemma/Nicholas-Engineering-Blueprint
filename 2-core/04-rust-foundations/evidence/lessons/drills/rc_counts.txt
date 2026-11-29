@@ -1,0 +1,6 @@
+$ bash drills/run.sh drills/rc_counts.rs
+one handle:    count 1
+after clone:   count 2
+same text?     true
+after a drop:  count 1, text thumbnail
+[exit 0]

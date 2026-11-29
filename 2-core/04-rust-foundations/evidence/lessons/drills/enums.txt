@@ -1,0 +1,5 @@
+$ bash drills/run.sh drills/enums.rs
+job 1 is waiting
+job 2 runs on worker 7
+job 3 failed: disk full
+[exit 0]

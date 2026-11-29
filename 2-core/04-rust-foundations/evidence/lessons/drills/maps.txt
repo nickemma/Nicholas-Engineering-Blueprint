@@ -1,0 +1,4 @@
+$ bash drills/run.sh drills/maps.rs
+HashMap:  {"lease": 5, "sync": 4, "crc": 3, "frame": 5, "queue": 5}
+BTreeMap: {"crc": 3, "frame": 5, "lease": 5, "queue": 5, "sync": 4}
+[exit 0]

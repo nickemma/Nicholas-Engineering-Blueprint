@@ -1,0 +1,18 @@
+$ bash drills/run.sh drills/no_cast.rs
+error[E0308]: mismatched types
+ --> drills/no_cast.rs:3:25
+  |
+3 |     let as_float: f64 = value;
+  |                   ---   ^^^^^ expected `f64`, found `u64`
+  |                   |
+  |                   expected due to this
+  |
+help: you can cast a `u64` to an `f64`, producing the floating point representation of the integer, rounded if necessary
+  |
+3 |     let as_float: f64 = value as f64;
+  |                               ++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.
+[exit 1]

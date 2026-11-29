@@ -1,0 +1,5 @@
+$ bash drills/run.sh drills/clone.rs
+job job
+same heap bytes? false
+5 5
+[exit 0]

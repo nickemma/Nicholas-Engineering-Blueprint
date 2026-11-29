@@ -1,0 +1,4 @@
+$ bash drills/run.sh drills/alias_fixed.rs
+[1, 2]
+[1, 2, 3, 4]
+[exit 0]

@@ -1,0 +1,9 @@
+$ bash drills/run.sh drills/results.rs
+  21 -> 42
+ abc -> error: invalid digit found in string
+  -5 -> error: invalid digit found in string
+
+thread 'main' (441) panicked at drills/results.rs:15:32:
+called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit 101]

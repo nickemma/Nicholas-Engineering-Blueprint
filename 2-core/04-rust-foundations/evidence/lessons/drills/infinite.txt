@@ -1,0 +1,19 @@
+$ bash drills/run.sh drills/infinite.rs
+error[E0072]: recursive type `List` has infinite size
+ --> drills/infinite.rs:1:1
+  |
+1 | enum List {
+  | ^^^^^^^^^
+2 |     Empty,
+3 |     Node(u32, List),
+  |               ---- recursive without indirection
+  |
+help: insert some indirection (e.g., a `Box`, `Rc`, or `&`) to break the cycle
+  |
+3 |     Node(u32, Box<List>),
+  |               ++++    +
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0072`.
+[exit 1]

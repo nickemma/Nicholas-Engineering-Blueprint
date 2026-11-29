@@ -1,0 +1,20 @@
+$ bash drills/run.sh drills/moved.rs
+error[E0382]: borrow of moved value: `first`
+ --> drills/moved.rs:4:16
+  |
+2 |     let first = String::from("job");
+  |         ----- move occurs because `first` has type `String`, which does not implement the `Copy` trait
+3 |     let second = first;
+  |                  ----- value moved here
+4 |     println!("{first} {second}");
+  |                ^^^^^ value borrowed here after move
+  |
+help: consider cloning the value if the performance cost is acceptable
+  |
+3 |     let second = first.clone();
+  |                       ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.
+[exit 1]

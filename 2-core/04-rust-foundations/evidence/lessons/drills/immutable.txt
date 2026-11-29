@@ -1,0 +1,18 @@
+$ bash drills/run.sh drills/immutable.rs
+error[E0384]: cannot assign twice to immutable variable `slow`
+ --> drills/immutable.rs:3:5
+  |
+2 |     let slow = 0;
+  |         ---- first assignment to `slow`
+3 |     slow += 1;
+  |     ^^^^^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+2 |     let mut slow = 0;
+  |         +++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0384`.
+[exit 1]

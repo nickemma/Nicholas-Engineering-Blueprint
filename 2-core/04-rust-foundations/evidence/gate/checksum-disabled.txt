@@ -1,22 +1,69 @@
+rustc: rustc 1.100.0 (0ef1bc386 2026-11-09)
+change: verify() in src/record.rs always returns Ok(()), so payload checksums are never compared
+$ cargo clippy --quiet --all-targets -- -D warnings
+error: field `checksum` is never read
+  --> src/record.rs:45:5
+   |
+43 | pub(crate) struct Header {
+   |                   ------ field in this struct
+44 |     pub len: usize,
+45 |     checksum: u32,
+   |     ^^^^^^^^
+   |
+   = note: `-D dead-code` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: could not compile `klog` (lib) due to 1 previous error
+error: could not compile `klog` (lib test) due to 1 previous error
+exit 101
+$ cargo test --quiet --lib
+warning: field `checksum` is never read
+  --> src/record.rs:45:5
+   |
+43 | pub(crate) struct Header {
+   |                   ------ field in this struct
+44 |     pub len: usize,
+45 |     checksum: u32,
+   |     ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 18 tests
+.......... 10/18
+record::tests::damage_in_header_and_payload_is_detected --- FAILED
+.......
+failures:
+
+---- record::tests::damage_in_header_and_payload_is_detected stdout ----
+
+thread 'record::tests::damage_in_header_and_payload_is_detected' (44) panicked at src/record.rs:110:9:
+assertion `left == right` failed
+  left: Ok(([105, 101, 108, 108, 111], 17))
+ right: Err(PayloadChecksum)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    record::tests::damage_in_header_and_payload_is_detected
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
+exit 101
+$ python3 2-core/04-rust-foundations/gate/verify.py ~/blueprint/klog/target/debug/klog
 all 18 incomplete cuts preserved the committed prefix
 Traceback (most recent call last):
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 118, in <module>
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 118, in <module>
     main()
-    ~~~~^^
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 114, in main
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 114, in main
     Gate(Path(sys.argv[1]).resolve(), Path(directory)).check()
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 67, in check
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 67, in check
     error = self.run(verb, test, *rest, success=False)
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 26, in run
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 26, in run
     require(
-    ~~~~~~~^
-        (result.returncode == 0) is success,
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-        f"{args}: exit {result.returncode}, out={result.stdout!r}, err={result.stderr!r}",
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 14, in require
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/04-rust-foundations/gate/verify.py", line 14, in require
     raise RuntimeError(message)
-RuntimeError: ('check', PosixPath('/tmp/klog-gate-_0c_tlyg/corrupt.log')): exit 0, out='2 records, all checksums valid\n', err=''
+RuntimeError: ('check', PosixPath('/tmp/klog-gate-ri7vamv1/corrupt.log')): exit 0, out='2 records, all checksums valid\n', err=''
+exit 1

@@ -1,0 +1,14 @@
+$ printf '\x03\x00\x00\x00\x11\x78\x63\xd6\x38\x9d\x96\x4cjob' > ~/scratch/hand.log
+$ xxd ~/scratch/hand.log
+00000000: 0300 0000 1178 63d6 389d 964c 6a6f 62    .....xc.8..Ljob
+$ cargo run --quiet -- cat ~/scratch/hand.log
+0: job
+$ (byte 12 overwritten with J) cargo run --quiet -- cat ~/scratch/damaged.log
+klog: corrupt record at byte 0: payload checksum mismatch
+[exit 1]
+$ head -c 13 ~/scratch/hand.log > ~/scratch/short.log; cargo run --quiet -- cat ~/scratch/short.log
+klog: incomplete record at byte 0 (13 bytes)
+[exit 1]
+$ cargo run --quiet -- cat ~/scratch/missing.log
+klog: No such file or directory (os error 2)
+[exit 1]

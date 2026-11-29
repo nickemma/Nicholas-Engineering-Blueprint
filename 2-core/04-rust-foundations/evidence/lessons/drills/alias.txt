@@ -1,0 +1,15 @@
+$ bash drills/run.sh drills/alias.rs
+error[E0502]: cannot borrow `bytes` as mutable because it is also borrowed as immutable
+ --> drills/alias.rs:4:5
+  |
+3 |     let view = &bytes[..2];
+  |                 ----- immutable borrow occurs here
+4 |     bytes.push(4);
+  |     ^^^^^^^^^^^^^ mutable borrow occurs here
+5 |     println!("{view:?}");
+  |                ---- immutable borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0502`.
+[exit 1]

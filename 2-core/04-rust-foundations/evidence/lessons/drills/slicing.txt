@@ -1,0 +1,6 @@
+$ bash drills/run.sh drills/slicing.rs
+
+thread 'main' (478) panicked at drills/slicing.rs:2:11:
+range end index 17 out of range for slice of length 14
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit 101]

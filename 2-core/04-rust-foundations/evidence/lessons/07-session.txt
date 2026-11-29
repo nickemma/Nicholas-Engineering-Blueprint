@@ -1,0 +1,28 @@
+$ cargo run --quiet -- append ~/scratch/jobs.log "job queued"
+appended at byte 0
+$ cargo run --quiet -- append ~/scratch/jobs.log "job completed"
+appended at byte 22
+$ cargo run --quiet -- cat ~/scratch/jobs.log
+0: job queued
+1: job completed
+$ cargo run --quiet -- check ~/scratch/jobs.log
+2 records, all checksums valid
+$ stat -c %s ~/scratch/jobs.log
+47
+$ xxd ~/scratch/jobs.log
+00000000: 0a00 0000 c041 79fa 6400 2a6e 6a6f 6220  .....Ay.d.*njob 
+00000010: 7175 6575 6564 0d00 0000 032e 7885 becb  queued......x...
+00000020: fe59 6a6f 6220 636f 6d70 6c65 7465 64    .Yjob completed
+$ head -c 30 ~/scratch/jobs.log > ~/scratch/torn.log
+$ cargo run --quiet -- append ~/scratch/torn.log "more"
+klog: incomplete record at byte 22 (8 bytes)
+[exit 1]
+$ flock ~/scratch/jobs.log sleep 3 & sleep 1
+$ cargo run --quiet -- append ~/scratch/jobs.log "job retried"
+klog: operation would block
+[exit 1]
+$ cargo run --quiet -- cat ~/scratch/jobs.log
+klog: operation would block
+[exit 1]
+$ wait; cargo run --quiet -- append ~/scratch/jobs.log "job retried"
+appended at byte 47

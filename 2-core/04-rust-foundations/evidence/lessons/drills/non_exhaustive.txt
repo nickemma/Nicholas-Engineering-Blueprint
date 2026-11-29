@@ -1,0 +1,23 @@
+$ bash drills/run.sh drills/non_exhaustive.rs
+error[E0004]: non-exhaustive patterns: `None` not covered
+ --> drills/non_exhaustive.rs:3:11
+  |
+3 |     match value {
+  |           ^^^^^ pattern `None` not covered
+  |
+note: `Option<u64>` defined here
+ --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:598:0
+ ::: /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:602:4
+  |
+  = note: not covered
+  = note: the matched value is of type `Option<u64>`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+  |
+4 ~         Some(ms) => println!("{ms}"),
+5 ~         None => todo!(),
+  |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0004`.
+[exit 1]

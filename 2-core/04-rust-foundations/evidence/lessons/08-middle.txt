@@ -1,0 +1,12 @@
+Three records ("job one", "job two", "job three"); byte 29 (inside the second frame's header, bytes 19-30) overwritten with X.
+$ klog cat mid
+0: job one
+klog: corrupt record at byte 19: header checksum mismatch
+[exit 1]
+$ klog check mid
+klog: corrupt record at byte 19: header checksum mismatch
+[exit 1]
+$ cmp mid.before mid && echo unchanged
+unchanged
+$ stat -c %s mid
+59

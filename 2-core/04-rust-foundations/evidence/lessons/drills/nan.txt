@@ -1,0 +1,4 @@
+$ bash drills/run.sh drills/nan.rs
+mean of samples: 60.4
+mean of nothing: NaN
+[exit 0]

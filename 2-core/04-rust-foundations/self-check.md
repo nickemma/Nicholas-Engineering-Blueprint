@@ -13,11 +13,13 @@ Answer in your own words and refer to compiler diagnostics, tests, or byte dumps
 
 1. Draw an owned string and a borrowed slice into it. Which value owns the allocation after moving the string?
 2. Why did the compiler refuse to grow the vector while the slice was still in use?
+3. In `drills/drops.rs`, why is `c` dropped before `main` ends, and `b` before `c` is created? What changes if `consume` takes `&Noisy`?
 
 ### 03 Enums, patterns, and errors
 
 1. Why can `ParseError::BadNumber` carry the original input? What changes when you print with `Display`?
 2. Trace the first `?` that returns from a bad duration. How does the parser handle overflow?
+3. The overflow drill printed a wrong answer in one build and panicked in the other. Which was which, and why is `checked_mul` right in both?
 
 ### 04 Traits, generics, and collections
 
@@ -50,6 +52,7 @@ Answer in your own words and refer to compiler diagnostics, tests, or byte dumps
 1. Which operations did both benchmark cases share, and which count changed?
 2. Which bytes were incomplete when the gate killed the writer? How did the gate make the interruption reproducible?
 3. Where would an implementation with grouped syncs put its acknowledgment boundary?
+4. Why did syncing every record cost almost nothing on `/dev/shm`? What should every durability benchmark record alongside its numbers?
 
 ## From memory
 
