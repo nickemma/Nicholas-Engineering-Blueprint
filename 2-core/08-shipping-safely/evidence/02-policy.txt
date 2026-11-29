@@ -1,3 +1,4 @@
+$ go test -race -count=1 -v ./internal/edge   (Go 1.26.6, container user ada)
 === RUN   TestPolicy
 --- PASS: TestPolicy (0.00s)
 === RUN   TestIdentityRequiresAVerifiedLeaf
@@ -5,4 +6,16 @@
 === RUN   TestDecode
 --- PASS: TestDecode (0.00s)
 PASS
-ok  	switchyard/metad/internal/edge	1.021s
+ok  	switchyard/metad/internal/edge	1.036s
+
+With allowed() changed to let readers put:
+--- FAIL: TestPolicy (0.00s)
+    policy_test.go:21: reader put = true; want false
+FAIL
+FAIL	switchyard/metad/internal/edge	0.007s
+FAIL
+
+Default versus strict JSON decoding (scratch program):
+default decoder: {Op:put Key:mode Value:drain}, error: <nil>
+strict decoder:  error: json: unknown field "Role"
+first object: {Op:get Key:mode Value:}, error: <nil> (the second is still unread)

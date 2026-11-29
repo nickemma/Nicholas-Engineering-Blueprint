@@ -1,13 +1,58 @@
------
------
 Certificate request self-signature ok
 subject=CN = gateway
------
 Certificate request self-signature ok
 subject=CN = reader
------
 Certificate request self-signature ok
-subject=CN = writer
+== ls -l
+total 36
+-rw------- ca.crt
+-rw------- ca.key
+-rw------- ca.srl
+-rw------- gateway.crt
+-rw------- gateway.key
+-rw------- reader.crt
+-rw------- reader.key
+-rw------- writer.crt
+-rw------- writer.key
+== reader.crt
+subject=CN = reader
+issuer=CN = Switchyard lab CA
+notBefore=Nov 29 14:07:26 2026 GMT
+notAfter=Nov 30 14:07:26 2026 GMT
+X509v3 Basic Constraints: critical
+    CA:FALSE
+X509v3 Extended Key Usage: 
+    TLS Web Client Authentication
+X509v3 Subject Alternative Name: 
+    URI:urn:switchyard:reader
+== gateway.crt SAN
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication
+X509v3 Subject Alternative Name: 
+    IP Address:127.0.0.1
+== verify
 gateway.crt: OK
 reader.crt: OK
 writer.crt: OK
+== reader as server
+CN = reader
+error 26 at 0 depth lookup: unsuitable certificate purpose
+error reader.crt: verification failed
+== rogue CA
+== no client certificate
+curl: (56) OpenSSL SSL_read: OpenSSL/3.0.13: error:0A00045C:SSL routines::tlsv13 alert certificate required, errno 0
+exit 56
+== certificate from another CA
+curl: (56) OpenSSL SSL_read: OpenSSL/3.0.13: error:0A000418:SSL routines::tlsv1 alert unknown ca, errno 0
+exit 56
+== trusted reader
+HTTP 200
+exit 0
+== client does not trust the server
+curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+exit 60

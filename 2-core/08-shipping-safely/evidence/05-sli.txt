@@ -1,3 +1,4 @@
+$ go vet ./internal/sli ./cmd/ship-probe && go test -race -count=1 -v ./internal/sli ./cmd/ship-probe
 === RUN   TestFiringAndRecovery
     window_test.go:18: attempt 6: firing (2/4 good)
     window_test.go:18: attempt 9: clear (3/4 good)
@@ -9,4 +10,23 @@ ok  	switchyard/metad/internal/sli	1.019s
 === RUN   TestMeasureDeadline
 --- PASS: TestMeasureDeadline (0.00s)
 PASS
-ok  	switchyard/metad/cmd/ship-probe	1.023s
+ok  	switchyard/metad/cmd/ship-probe	1.021s
+
+The built probe against the gateway and a stand-in metad (killed at about 1.1 s, restarted 0.6 s later); timestamps removed:
+== outage and recovery
+{"attempt":1,"status":200,"reason":"good","total":1,"good":1,"firing":false}
+{"attempt":2,"status":200,"reason":"good","total":2,"good":2,"firing":false}
+{"attempt":3,"status":200,"reason":"good","total":3,"good":3,"firing":false}
+{"attempt":4,"status":200,"reason":"good","total":4,"good":4,"firing":false}
+{"attempt":5,"status":200,"reason":"good","total":4,"good":4,"firing":false}
+{"attempt":6,"status":503,"reason":"http","total":4,"good":3,"firing":false}
+{"attempt":7,"status":503,"reason":"http","total":4,"good":2,"firing":true,"transition":"firing"}
+{"attempt":8,"status":200,"reason":"good","total":4,"good":2,"firing":true}
+{"attempt":9,"status":200,"reason":"good","total":4,"good":2,"firing":true}
+{"attempt":10,"status":200,"reason":"good","total":4,"good":3,"firing":false,"transition":"clear"}
+{"attempt":11,"status":200,"reason":"good","total":4,"good":4,"firing":false}
+{"attempt":12,"status":200,"reason":"good","total":4,"good":4,"firing":false}
+== wrong value
+{"attempt":1,"status":200,"reason":"response","total":1,"good":0,"firing":false}
+== slow upstream, 200 ms probe deadline
+{"attempt":1,"status":0,"reason":"deadline","total":1,"good":0,"firing":false}

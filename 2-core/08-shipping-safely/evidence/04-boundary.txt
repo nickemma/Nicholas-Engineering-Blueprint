@@ -1,3 +1,4 @@
+$ go vet ./internal/edge ./cmd/ship-gateway && go test -race -count=1 -run "^Test" -v ./internal/edge
 === RUN   TestGatewayBoundary
     gateway_test.go:57: only the writer reached the upstream; the log omitted the key and value
 --- PASS: TestGatewayBoundary (0.00s)
@@ -11,4 +12,41 @@
 === RUN   TestDecode
 --- PASS: TestDecode (0.00s)
 PASS
-ok  	switchyard/metad/internal/edge	1.021s
+ok  	switchyard/metad/internal/edge	1.027s
+
+The built gateway in front of a stand-in metad on a private Unix socket (Go 1.26.6, container user ada):
+== reader get
+{"found":true,"value":"canary-7f3a"}
+  -> HTTP 200
+== reader put
+command forbidden
+  -> HTTP 403
+== writer put
+{"found":true}
+  -> HTTP 200
+== unknown field
+invalid command
+  -> HTTP 400
+== 5000-byte body
+invalid command
+  -> HTTP 400
+== what the upstream received
+{"Op":"get","Key":"mode","Value":""}
+{"Op":"put","Key":"mode","Value":"canary-7f3a"}
+== gateway log
+listen=127.0.0.1:8443
+command status=200
+command status=403
+command status=200
+command status=400
+command status=400
+== does the log contain the canary?
+0
+== upstream gone
+upstream unavailable
+  -> HTTP 503
+gateway exit after SIGTERM: 0
+== readable key
+private key requires a small, owner-restricted regular file
+== shared socket directory
+upstream socket requires a private directory

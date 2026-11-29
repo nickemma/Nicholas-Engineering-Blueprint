@@ -1,6 +1,63 @@
-cgroup filesystem: cgroup2fs
-namespaces: pid:[4026532303] mnt:[4026532301]
+Captured as user ada in a privileged Ubuntu 24.04 lab container with a private cgroup namespace.
+/sys/fs/cgroup/lab was delegated to ada (owned by ada, +pids in its subtree_control), and ada's shell started in /lab/session.
+
+$ readlink /proc/self/ns/pid /proc/self/ns/mnt; cat /proc/self/cgroup; stat -fc '%T' /sys/fs/cgroup
+pid:[4026532234]
+mnt:[4026532230]
+0::/lab/session
+cgroup2fs
+
+$ hostname; ps -o pid,ppid,comm -e
+ca335e8f657f
+    PID    PPID COMMAND
+      1       0 bash
+     10       1 su
+     11      10 bash
+     29      11 ps
+$ unshare --user --map-root-user --pid --fork --mount-proc --uts sh -c 'hostname ship-lab; hostname; ps -o pid,ppid,comm -e; readlink /proc/self/ns/pid /proc/self/ns/mnt'
 ship-lab
     PID    PPID COMMAND
       1       0 sh
       4       1 ps
+pid:[4026532307]
+mnt:[4026532304]
+$ hostname
+ca335e8f657f
+
+$ (lesson 01 step 3, delegated=/sys/fs/cgroup/lab)
+inside: 1 task(s), limit 8
+0::/lab/ship-lab-12
+0
+
+$ (lesson 01 step 4, pids.max = 4)
+started sleep 1
+  tasks counted: 2
+started sleep 2
+  tasks counted: 3
+started sleep 3
+  tasks counted: 4
+bash: fork: Resource temporarily unavailable
+events: max 5
+
+$ (lesson 01 step 5, sh as PID 1 in a new PID namespace)
+I am PID 1
+still running after SIGTERM to PID 1
+got SIGTERM, shutting down
+exit 0
+
+$ docker image inspect --format '{{json .Config}}' <Core 03 switchyard image> | python3 -m json.tool
+{
+    "User": "65532:65532",
+    "Env": [
+        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    ],
+    "Entrypoint": [
+        "/switchyard"
+    ],
+    "WorkingDir": "/",
+    "Labels": {
+        "com.docker.compose.project": "c03-gate-1000-1592308",
+        "com.docker.compose.service": "api",
+        "com.docker.compose.version": "5.3.1"
+    }
+}

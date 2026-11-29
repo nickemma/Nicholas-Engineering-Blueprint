@@ -1,5 +1,45 @@
-fuzz: elapsed: 0s, gathering baseline coverage: 0/5 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 5/5 completed, now fuzzing with 1 workers
-fuzz: elapsed: 0s, execs: 200 (3135/sec), new interesting: 2 (total: 7)
+Go 1.26.6, container user ada.
+
+$ go test -run "^$" -fuzz "^FuzzDecode$" -fuzztime 200x -parallel 1 ./internal/edge
+fuzz: elapsed: 0s, gathering baseline coverage: 0/6 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 6/6 completed, now fuzzing with 1 workers
+fuzz: elapsed: 0s, execs: 223 (2271/sec), new interesting: 1 (total: 7)
 PASS
-ok  	switchyard/metad/internal/edge	0.071s
+ok  	switchyard/metad/internal/edge	0.107s
+
+Review experiments in a scratch copy (policy mutations, draft tests, the get-with-value decoder):
+== allow-all policy: the draft test
+--- PASS: TestDraftWriterCanPut (0.00s)
+ok  	switchyard/metad/internal/edge	0.006s
+== allow-all policy: the lesson 02 table
+--- FAIL: TestPolicy (0.00s)
+    policy_test.go:21: reader put = true; want false
+    policy_test.go:21: writer renew = true; want false
+    policy_test.go:21: unknown get = true; want false
+FAIL
+FAIL	switchyard/metad/internal/edge	0.006s
+FAIL
+== get-with-value decoder: the panic-only draft fuzzer, 20 s
+fuzz: elapsed: 21s, execs: 75165 (0/sec), new interesting: 111 (total: 112)
+PASS
+ok  	switchyard/metad/internal/edge	21.039s
+== get-with-value decoder: the oracle fuzzer
+(the oracle fuzzer WITHOUT the get-with-value seed ran 60 s against that decoder and passed)
+== correct decoder, with the new seed
+PASS
+ok  	switchyard/metad/internal/edge	0.722s
+== get-with-value decoder, with the new seed
+failure while testing seed corpus entry: FuzzDecode/seed#2
+--- FAIL: FuzzDecode (0.04s)
+    --- FAIL: FuzzDecode (0.00s)
+        fuzz_test.go:31: accepted outside the command contract: {Op:get Key:ready Value:demo}
+    
+FAIL
+exit status 1
+FAIL	switchyard/metad/internal/edge	0.051s
+== the unit test
+--- FAIL: TestDecode (0.00s)
+    policy_test.go:54: accepted "{\"Op\":\"get\",\"Key\":\"x\",\"Value\":\"ignored\"}"
+FAIL
+FAIL	switchyard/metad/internal/edge	0.006s
+FAIL
