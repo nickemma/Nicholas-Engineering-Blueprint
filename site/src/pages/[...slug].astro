@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { allPages, pagesUnder, tabsOf, type Page } from "../lib/content.ts";
+import { allPages, lessonsOf, pagesUnder, tabsOf, trailOf, type Page } from "../lib/content.ts";
 import { REPO } from "../lib/links.ts";
 
 export function getStaticPaths() {
@@ -12,11 +12,12 @@ export function getStaticPaths() {
 
 const page = allPages().get(Astro.props.url) as Page;
 const tabs = tabsOf(page.file);
-const previous = page.siblings[page.index - 1];
-const next = page.siblings[page.index + 1];
+const trail = trailOf(page);
+const previous = page.siblings[page.index - 1] ?? trail.previous;
+const next = page.siblings[page.index + 1] ?? trail.next;
 const children = page.file.endsWith("README.md") && !page.file.startsWith("lessons/") ? pagesUnder(page.url) : [];
 const firstLesson = tabs.some((tab) => tab.label === "Syllabus" && tab.url === page.url)
-  ? pagesUnder(`${page.url}lessons/`).sort((left, right) => left.url.localeCompare(right.url))[0]
+  ? lessonsOf(page.url)[0]
   : undefined;
 const title = page.index > 0 ? `${page.title}: ${page.docTitle}` : page.title;
 ---
@@ -43,6 +44,7 @@ const title = page.index > 0 ? `${page.title}: ${page.docTitle}` : page.title;
         </nav>
       )}
       {page.index > 0 && <p class="eyebrow"><a href={page.siblings[0].url}>{page.docTitle}</a></p>}
+      {trail.lesson && <p class="eyebrow">Lesson {trail.lesson.number} of {trail.lesson.total}</p>}
       <h1>{page.title}</h1>
       {firstLesson && <p><a class="button quiet" href={firstLesson.url}>Start the lessons</a></p>}
       <Fragment set:html={page.html} />
@@ -52,7 +54,7 @@ const title = page.index > 0 ? `${page.title}: ${page.docTitle}` : page.title;
         </ul>
       )}
       {(previous || next) && (
-        <nav class="pager" aria-label="Previous and next section">
+        <nav class="pager" aria-label="Previous and next page">
           {previous ? <a href={previous.url}><small>Previous</small>{previous.title}</a> : <span></span>}
           {next ? <a class="next" href={next.url}><small>Next</small>{next.title}</a> : <span></span>}
         </nav>
