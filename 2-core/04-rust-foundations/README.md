@@ -30,6 +30,8 @@ The [automated gate](gate/README.md) checks every incomplete cut of a reference 
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Build a tested Rust package, read ownership diagnostics, and handle a typed error. |
@@ -44,5 +46,3 @@ The [automated gate](gate/README.md) checks every incomplete cut of a reference 
 ## Next
 
 [05 Rust for systems](../05-rust-for-systems/README.md) works with layouts, concurrency, and zero-copy parsing on Switchyard's data path.
-
-[Captured compiler, CLI, gate, and benchmark runs](evidence/README.md) show what the module observed.

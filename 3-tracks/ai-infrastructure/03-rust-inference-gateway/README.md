@@ -26,6 +26,8 @@ The lab keeps quota and metrics in one process and uses generated bearer credent
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Explain how frames differ from transport reads and tell 429 from 503. |
@@ -37,6 +39,5 @@ The lab keeps quota and metrics in one process and uses generated bearer credent
 - [Exercises](exercises.md). Build a gateway for streaming transcripts.
 - [Build a Rust job-status service](../deep-dives/rust-as-a-service.md). Follow the standalone REST, OpenAPI, gRPC, WebSocket and Compose build.
 - [Self-check](self-check.md). Draw byte, permit, and token boundaries from memory.
-- [Evidence](evidence/README.md). Inspect the fixture results and negative control.
 
 Continue to [Securing the AI layer](../04-securing-the-ai-layer/README.md), then apply these pieces in the [gateway capstone](../05-capstone-inference-gateway/README.md).

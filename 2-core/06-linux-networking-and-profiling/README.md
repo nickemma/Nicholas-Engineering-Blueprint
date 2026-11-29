@@ -47,7 +47,6 @@ The [native gate](gate/README.md) builds both variants and exercises the real Go
 
 - **[Exercises](exercises.md).** Investigate Switchyard or build a separate bounded frame relay.
 - **[Self-check](self-check.md).** Explain each diagnosis and design a check from memory.
-- **[Evidence](evidence/README.md).** Read the raw runs and their settings.
 
 ## Next
 

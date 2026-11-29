@@ -29,6 +29,8 @@ The CLI runs on loopback with generated fixture credentials and an in-memory sig
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Explain a token refusal, a role refusal, a hidden job row, and a quota refusal. |
@@ -39,6 +41,5 @@ The CLI runs on loopback with generated fixture credentials and an in-memory sig
 
 - [Exercises](exercises.md). Build a shared workspace reservation API with scoped data and limits.
 - [Self-check](self-check.md). Evaluate each decision point from memory.
-- [Evidence](evidence/README.md). Inspect the live gate, negative control, and clean replay.
 
 Continue with the [retention and aggregate privacy exercise](retention-and-aggregate-privacy.md) after the tenant and quota gate.

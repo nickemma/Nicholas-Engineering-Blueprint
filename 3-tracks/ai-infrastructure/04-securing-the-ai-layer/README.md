@@ -35,6 +35,8 @@ Every result in the lessons was measured on one laptop against a real model, Qwe
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Explain why a model's output is untrusted input, and point to where each decision is enforced. |
@@ -47,7 +49,3 @@ Every result in the lessons was measured on one laptop against a real model, Qwe
 - [Self-check](self-check.md). Explain each result from your own evidence, then answer from memory.
 
 Then build the track's [capstone](../05-capstone-inference-gateway/README.md).
-
----
-
-<sub>The raw runs behind this module's outputs and its gate are in [evidence/](evidence/README.md), with the [completion report](evidence/completion/report.md) that maps every threat-model row to them. You don't need them to follow the lessons.</sub>

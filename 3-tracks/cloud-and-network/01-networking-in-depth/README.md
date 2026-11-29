@@ -13,7 +13,7 @@ Start with [Before you start](lessons/00-before-you-start.md).
 ## Lessons
 
 | Week | # | Lesson | What you'll build and check |
-|---|---|---|
+|---|---|---|---|
 | 1 | 01 | [Calibrate a network you can break](lessons/01-calibrate-a-network-you-can-break.md) | Build the isolated path and check the direction, configured rate, idle RTT, and byte budget. |
 | 1 | 02 | [Separate window limits from loss](lessons/02-separate-window-limits-from-loss.md) | Compare buffer, RTT, and loss changes using receiver goodput, retransmissions, and sender socket state. |
 | 2 | 03 | [Compare congestion controllers on the same link](lessons/03-compare-congestion-controllers.md) | Compare Reno, CUBIC, and BBR where available, and measure concurrent flow shares. |
@@ -36,6 +36,8 @@ Lessons 01–08 cover the network experiments, including the operations game day
 The routing experiments use a local model and send no route advertisements. Kernel queue and congestion-control measurements require permission to create disposable network namespaces. [Run the gate](gate/README.md) · [Reference captures](evidence/README.md)
 
 ## What good looks like
+
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
 
 | Level | Here, you can… |
 |---|---|

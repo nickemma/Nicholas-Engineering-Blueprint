@@ -25,6 +25,8 @@ The single-node lab exercises worker failure and duplicate delivery. PostgreSQL 
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Send a command, inspect its completion, and explain what each acknowledgment records. |
@@ -35,4 +37,3 @@ The single-node lab exercises worker failure and duplicate delivery. PostgreSQL 
 
 - [Exercises](exercises.md). Inspect command and event identities and diagnose a failed delivery.
 - [Self-check](self-check.md). Explain the boundaries of the acknowledgments, retries, and circuit breakers.
-- [Evidence](evidence/README.md). Inspect the gate and clean replay captures.

@@ -36,6 +36,8 @@ The [live gate](gate/README.md) deploys a digest whose signature and attached SB
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Read Pod events, locate a Service endpoint, and explain why a replacement Pod can reuse its storage. |
@@ -53,4 +55,3 @@ The [live gate](gate/README.md) deploys a digest whose signature and attached SB
 - [Recover Consul and PostgreSQL](deep-dives/stateful-recovery.md). Reuse a claim after leader loss, then verify a database writer moves and the former primary rejoins read-only.
 - [Platform practice](exercises.md#kubernetes-platform-extensions). Extend the builds to a workload you own.
 - [Self-check](self-check.md). Explain the rollout, data, and access boundaries from memory.
-- [Evidence](evidence/README.md). Read the local build and cluster results.

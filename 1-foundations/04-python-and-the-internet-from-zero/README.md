@@ -38,6 +38,8 @@ The [gate's page](gate/README.md) shows a pass and each kind of fail.
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Explain what happens between typing a URL and the first byte arriving |
@@ -52,7 +54,3 @@ The [gate's page](gate/README.md) shows a pass and each kind of fail.
 ## Next
 
 The core: [01 Go runtime and reliable services](../../2-core/01-go-runtime-and-reliable-services/README.md), where your Go turns into Switchyard's control plane.
-
----
-
-<sub>The raw runs behind this module's outputs and its gate are in [evidence/](evidence/README.md). You don't need them to follow the lessons.</sub>

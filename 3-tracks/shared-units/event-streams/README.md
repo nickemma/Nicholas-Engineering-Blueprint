@@ -27,6 +27,8 @@ The lab uses a single relay and a single broker with one replica per partition. 
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Read a Kafka position and explain how it differs from an event ID. |
@@ -37,4 +39,3 @@ The lab uses a single relay and a single broker with one replica per partition. 
 
 - [Exercises](exercises.md). Build an inventory read model and prove it handles duplicate events.
 - [Self-check](self-check.md). Reason about each commit boundary from memory.
-- [Evidence](evidence/README.md). Inspect the crash, rebuild, and negative-control runs.

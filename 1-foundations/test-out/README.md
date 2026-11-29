@@ -85,7 +85,3 @@ The [gate's page](gate/README.md) shows a pass and each kind of fail.
 | Running another program from Python (`subprocess`) | Not taught in Foundations; see the [`subprocess` documentation](https://docs.python.org/3/library/subprocess.html) |
 
 The test-out doesn't check networking. The core assumes you know what an IP address, a port, DNS, a TCP connection and an HTTP request are. If any of those is hazy, read lessons 01–05 of [Foundations 04](../04-python-and-the-internet-from-zero/README.md) before core 01: they take about a day.
-
----
-
-<sub>The gate's runs against a reference solution and against broken versions are in [evidence/](evidence/README.md). The reference solution itself isn't published.</sub>

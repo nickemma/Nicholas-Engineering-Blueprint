@@ -28,6 +28,8 @@ The [gate](gate/README.md) checks the data privacy projection and temporal cutof
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Rebuild the dataset, identify the label, and compare the model's error with a simple baseline. |
@@ -38,6 +40,5 @@ The [gate](gate/README.md) checks the data privacy projection and temporal cutof
 
 - [Exercise](exercises.md). Estimate build duration on a simulated build farm.
 - [Self-check](self-check.md). Trace the data, release, and rollback boundaries from memory.
-- [Evidence](evidence/README.md). Inspect the measured sample, limits, and reproduction commands.
 
 Continue to [Serving and scaling models](../02-serving-and-scaling-models/README.md).

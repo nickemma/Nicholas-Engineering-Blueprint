@@ -40,6 +40,8 @@ The [automated gate](gate/README.md) starts three Linux peers with separate logs
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Read a seeded election trace, identify a quorum, and explain why a silent peer is only suspected. |
@@ -50,7 +52,6 @@ The [automated gate](gate/README.md) starts three Linux peers with separate logs
 
 - [Exercise](exercises.md). Build a separate fenced work queue with a durable issuer and protected resource.
 - [Self-check](self-check.md). Trace an election and a conflicting suffix from memory.
-- [Evidence](evidence/README.md). Read the test and gate captures.
 
 ## Next
 

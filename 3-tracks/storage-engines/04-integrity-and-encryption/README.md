@@ -32,6 +32,8 @@ The namespace depends on the caller supplying verified tenant context. Encryptio
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Trace a tenant write from the storage handle to a ciphertext record and identify the bytes that remain visible. |
@@ -42,6 +44,5 @@ The namespace depends on the caller supplying verified tenant context. Encryptio
 
 - Trace old decryption keys, repeated events, and trusted receipts through restart. [Exercises](exercises.md)
 - Predict what each boundary preserves before running the fixtures. [Self-check](self-check.md)
-- Inspect the isolation, Kafka, and proof results. [Evidence](evidence/README.md)
 
 Continue to [Capstone: a distributed KV store](../05-capstone-distributed-kv-store/README.md).

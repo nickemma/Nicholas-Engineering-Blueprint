@@ -13,7 +13,7 @@ Start with [Before you start](lessons/00-before-you-start.md).
 ## Lessons
 
 | Week | # | Lesson | What you'll build and check |
-|---|---|---|
+|---|---|---|---|
 | 1 | 01 | [Define the replicated client contract](lessons/01-define-the-replicated-client-contract.md) | Authenticate the tenant, scope the key, and seal a value before Raft receives the proposal. |
 | 1 | 02 | [Apply committed operations to Rust](lessons/02-apply-committed-operations-to-rust.md) | Use a bounded child protocol and rebuild the Rust view from the snapshot image and committed suffix. |
 | 1 | 03 | [Recover from a lost reply and a lost peer](lessons/03-recover-after-a-lost-reply.md) | Retry after leader loss, rebuild a lagging replica, and check the client history and minority-write control. |
@@ -31,6 +31,8 @@ Start with [Before you start](lessons/00-before-you-start.md).
 The reference runs locally with one Raft group, loopback fixture authentication, and a rebuildable projection per peer. The recovery evidence covers the tested process crashes and partitions. All 3,200 YCSB operations succeeded. Indexed point lookup was about 1.75× as fast on the isolated Rust replay, and the end-to-end results varied by workload. [Gate](gate/README.md) · [Evidence](evidence/README.md) · [Standalone source archive](evidence/switchyard-kv-capstone.tar.gz)
 
 ## What good looks like
+
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
 
 | Level | Here, you can… |
 |---|---|

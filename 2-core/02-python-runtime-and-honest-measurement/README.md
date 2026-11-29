@@ -39,6 +39,8 @@ The [gate's page](gate/README.md) shows a pass and each kind of fail.
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Package and test a Python tool, and explain why the mean hides slow requests |
@@ -54,8 +56,5 @@ The [gate's page](gate/README.md) shows a pass and each kind of fail.
 
 [03 Docker and Postgres](../03-docker-and-postgres/README.md): Switchyard's jobs move into PostgreSQL, and `kload` measures what that costs.
 
----
-
-<sub>The raw runs behind this module's outputs and its gate are in [evidence/](evidence/README.md). You don't need them to follow the lessons.</sub>
 
 Use [Compare repeated Go benchmarks](go-benchmark-comparison.md) to apply the same experiment design to a microbenchmark.

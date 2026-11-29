@@ -37,6 +37,8 @@ The history checks cover observed single-key operations. The election model cove
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Trace a peer from a snapshot boundary through log replay and explain why it needs the boundary term. |
@@ -47,6 +49,5 @@ The history checks cover observed single-key operations. The election model cove
 
 - Use a separate protocol to test what you learned about retry receipts and client histories. [Chain replication exercise](exercises.md)
 - Draw the failure timelines before opening the reference evidence. [Self-check](self-check.md)
-- Inspect the WAL, client history, model checker, and transfer results. [Evidence](evidence/README.md)
 
 Continue to [A Rust storage engine](../03-rust-storage-engine/README.md).

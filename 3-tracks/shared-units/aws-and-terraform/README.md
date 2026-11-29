@@ -27,6 +27,8 @@ A disposable variant that widens database ingress must fail the same plan assert
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Read a plan and explain which resources Terraform proposes to create. |
@@ -37,4 +39,3 @@ A disposable variant that widens database ingress must fail the same plan assert
 
 - [Exercise](exercises.md). Review a second environment.
 - [Self-check](self-check.md). Explain the plan and delivery behavior.
-- [Evidence](evidence/README.md). Inspect the local checks and negative control.

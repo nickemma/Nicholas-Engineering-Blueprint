@@ -22,6 +22,8 @@ One paragraph: what [the gate](gate/README.md) does to your code and what must h
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | |
@@ -36,7 +38,3 @@ One paragraph: what [the gate](gate/README.md) does to your code and what must h
 ## Next
 
 How this module feeds the next one.
-
----
-
-<sub>The raw runs behind this module's outputs and its gate are in [evidence/](evidence/README.md). You don't need them to follow the lessons.</sub>

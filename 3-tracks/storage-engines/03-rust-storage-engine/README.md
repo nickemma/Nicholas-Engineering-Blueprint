@@ -33,6 +33,8 @@ The engine uses one process and one writer, with explicit flushes and compaction
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Trace a put from the WAL to an SSTable and explain when a Bloom filter can skip a block lookup. |
@@ -43,6 +45,5 @@ The engine uses one process and one writer, with explicit flushes and compaction
 
 - Explore partial compaction and compare lookup work across different key layouts. [Exercises](exercises.md)
 - Predict the recovery and visibility outcomes before checking the implementation. [Self-check](self-check.md)
-- Inspect the measurements and crash outcomes from the reference run. [Evidence](evidence/README.md)
 
 Continue to [Integrity and encryption](../04-integrity-and-encryption/README.md).

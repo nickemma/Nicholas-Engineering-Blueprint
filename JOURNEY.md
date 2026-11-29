@@ -108,6 +108,8 @@ From the first module to the capstone:
   evidence/       the raw runs behind the lessons' outputs and the gate (you don't need to read it)
 ~~~
 
+Every output a lesson shows, and every gate result, comes from a real run, and each module's `evidence/` folder keeps those raw runs so anyone can check them. You don't need it to learn, so the module pages don't point to it: it's in the repository on GitHub.
+
 ### What is in a lesson
 
 Every lesson has the same outline:

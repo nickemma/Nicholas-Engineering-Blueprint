@@ -26,6 +26,8 @@ The [automated gate](gate/README.md) builds from a clean directory using Make an
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Write a C function from a header, rebuild it, and identify who owns a buffer. |
@@ -38,4 +40,3 @@ The [automated gate](gate/README.md) builds from a clean directory using Make an
 - [C and C++ comparison](exercises.md#from-c-or-c-to-rust). Relate familiar language and toolchain features to Rust and test the ABI boundary.
 - [Call a C++ record reader safely from Rust](deep-dives/cpp-record-reader.md). Follow the C ABI build and test ownership across the boundary.
 - [Self-check](self-check.md). Rebuild the ownership and ABI contracts from memory.
-- [Evidence](evidence/README.md). Review the compiler, sanitizer, and fixture captures.

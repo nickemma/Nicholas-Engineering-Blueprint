@@ -32,6 +32,16 @@ Lessons 03–04 use the [lab certificate authority](../../../2-core/08-shipping-
 
 [Run the gate](gate/README.md) · [Reference captures](evidence/README.md)
 
+## What good looks like
+
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
+| Level | Here, you can… |
+|---|---|
+| Junior | Push a versioned route snapshot, read back the applied generation, and explain why a stale or conflicting snapshot is rejected. |
+| Intermediate | Change routes without breaking in-flight requests, retry safely after a lost acknowledgement, and rotate certificates and signing keys without an outage. |
+| Senior | Map every trust boundary from controller to kernel, say what a compromised peer could change, and design a game day that proves recovery. |
+
 ## Practice
 
 - Reconcile after a restart, measure when a health sample goes stale, and rotate a signing key with a bounded overlap. [Exercises](exercises.md)

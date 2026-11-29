@@ -35,6 +35,16 @@ These are new lessons. The benchmark reuses the direct-versus-proxy workload and
 
 Compare direct, Rust, and Envoy paths with matching HTTP/1.1 object requests and arrival schedules. Repeat a light run and a run under enough load to expose drops or increased latency. Record the exact configuration and versions, offered and completed requests per second, percentiles, errors, and upstream connection counts. Use the direct baseline and the driver's launch lag to interpret the results. [Reference report and raw runs](evidence/README.md)
 
+## What good looks like
+
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
+| Level | Here, you can… |
+|---|---|
+| Junior | Forward a TCP stream and route HTTP requests by path, and explain what a client half-close means for the relay. |
+| Intermediate | Show how connection reuse, per-origin limits, deadlines, and a circuit breaker each stop one slow origin from taking down the proxy. |
+| Senior | Run a fair comparison with Envoy, interpret it against the direct baseline and the load generator's limits, and decide which limits a production edge needs. |
+
 ## Practice
 
 - Test a different pool budget, implement route precedence, and find the limits of your load generator. [Exercises](exercises.md)

@@ -38,6 +38,8 @@ The [gate's page](gate/README.md) shows a pass and each kind of fail.
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Write a script that stops on the first error and says why |
@@ -52,7 +54,3 @@ The [gate's page](gate/README.md) shows a pass and each kind of fail.
 ## Next
 
 [03 Go from zero](../03-go-from-zero/README.md): your first real programming language, from variables to goroutines.
-
----
-
-<sub>The raw runs behind this module's outputs and its gate are in [evidence/](evidence/README.md). You don't need them to follow the lessons.</sub>

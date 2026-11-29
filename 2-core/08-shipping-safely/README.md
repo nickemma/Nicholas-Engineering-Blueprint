@@ -33,6 +33,8 @@ The [automated gate](gate/README.md) starts the Core 07 cluster with a known met
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Explain what a namespace changes and show which clients can read or write. |
@@ -43,7 +45,6 @@ The [automated gate](gate/README.md) starts the Core 07 cluster with a known met
 
 - [Exercise](exercises.md). Build an independent probe and runbook for a service of your choice.
 - [Self-check](self-check.md). Use request outcomes to distinguish credential, authorization, and upstream failures.
-- [Evidence](evidence/README.md). Review the observed checks and the reference postmortem.
 
 ## Next
 

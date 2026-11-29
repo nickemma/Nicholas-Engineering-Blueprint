@@ -33,6 +33,8 @@ The CPU replay checks transformer correctness, streaming contracts, batching sch
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Explain prefill, decode and the KV cache, and tell a stream that finished from one that stopped. |
@@ -45,7 +47,3 @@ The CPU replay checks transformer correctness, streaming contracts, batching sch
 - [Self-check](self-check.md). Explain each result from your own evidence, then answer from memory.
 
 Continue to [Securing the AI layer](../04-securing-the-ai-layer/README.md), which works in this lab and attacks this gateway.
-
----
-
-<sub>The raw runs behind this module's outputs and its gate are in [evidence/](evidence/README.md). You don't need them to follow the lessons.</sub>

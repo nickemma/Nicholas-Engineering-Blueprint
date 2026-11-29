@@ -31,6 +31,8 @@ The [gate](gate/README.md) checks the native parser, FFI wrapper, ring, and exec
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Explain a layout measurement, parse a borrowed frame, and test short and corrupt inputs. |
@@ -47,5 +49,3 @@ The [gate](gate/README.md) checks the native parser, FFI wrapper, ring, and exec
 The optional [C for Rust programmers](../deep-dives/c-for-rust-programmers/README.md) deep dive builds and tests the FFI boundary in both directions.
 
 [06 Linux, networking and profiling](../06-linux-networking-and-profiling/README.md) connects the two languages and profiles the data path.
-
-[Recorded results](evidence/README.md) show which systems checks were run and what they observed.

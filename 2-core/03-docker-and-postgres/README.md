@@ -42,6 +42,8 @@ The [gate](gate/README.md) starts an isolated stack and checks:
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Run the stack with Compose, apply a migration, and add a parameterized query covered by a repository contract test. |
@@ -56,5 +58,3 @@ The [gate](gate/README.md) starts an isolated stack and checks:
 ## Next
 
 [04 Rust foundations](../04-rust-foundations/README.md) starts Switchyard's data plane with `klog`, a crash-safe log.
-
-[Evidence from the lesson runs](evidence/README.md) is available for reproduction.

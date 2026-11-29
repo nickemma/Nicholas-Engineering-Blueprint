@@ -9,7 +9,7 @@ Start with [Before you start](lessons/00-before-you-start.md). The independent o
 ## Lessons
 
 | Week | # | Lesson | What you'll build and check |
-|---|---|---|
+|---|---|---|---|
 | 1 | 01 | [Publish a streaming chat contract](lessons/01-publish-a-streaming-chat-contract.md) | Add discovery, support both output-limit fields, and keep usage validation independent of caller visibility. |
 | 1 | 02 | [Measure the client-observed stream](lessons/02-measure-the-client-observed-stream.md) | Record first content, TPOT, and completed output tokens. |
 | 1 | 03 | [Profile the parser in isolation](lessons/03-profile-the-parser-in-isolation.md) | Build comparable release binaries, sample CPU stacks, and time a fixed replay. |
@@ -24,6 +24,8 @@ The [gate](gate/README.md) checks the stream contract, per-tenant reservations, 
 In the reference, 64 measured requests completed across the paired model runs. The typed parser processed the fixed replay about 3.5× as fast on this host. The whole-request measurements were close in the short CPU experiment. [Benchmarks and flame graphs](evidence/README.md)
 
 ## What good looks like
+
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
 
 | Level | Here, you can… |
 |---|---|

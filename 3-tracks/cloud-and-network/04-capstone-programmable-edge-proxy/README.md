@@ -11,7 +11,7 @@ Start with [Before you start](lessons/00-before-you-start.md).
 ## Lessons
 
 | Week | # | Lesson | What you'll build and check |
-|---|---|---|
+|---|---|---|---|
 | 1 | 01 | [Define the reload contract](lessons/01-define-the-reload-contract.md) | Establish publication as the cutover. Verify that a held request keeps its origin and a post-acknowledgement request sees the new route. |
 | 1 | 02 | [Reload and roll back under traffic](lessons/02-reload-under-traffic.md) | Keep a paced workload running through multiple route changes, rollback, and a rejected candidate. Save the request outcomes and read-back generations. |
 | 2 | 03 | [Measure throughput, latency, and memory](lessons/03-measure-throughput-and-memory.md) | Repeat the matched steady-state HTTP/1.1 comparison with direct and Envoy baselines. Measure managed Rust throughput, latency, and sampled RSS with and without reloads. |
@@ -28,6 +28,16 @@ The integration and release harness are new. The benchmark builds on the [Part 0
 - Rebuild and run the portable checks from the standalone export. Include the benchmark and profile commands, exact reference captures, and the design decision record with the release.
 
 [Run the gate](gate/README.md) · [Reference results](evidence/README.md) · [Standalone release archive](evidence/switchyard-edge-capstone.tar.gz)
+
+## What good looks like
+
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
+| Level | Here, you can… |
+|---|---|
+| Junior | Start the services, publish a route, read back its generation, and roll back with the operator commands. |
+| Intermediate | Keep traffic flowing through reloads and a rejected update, and show from per-request outcomes that no request was lost. |
+| Senior | Defend the cutover contract and the benchmark and profile results, including a change that gave no speedup, and hand over a release another operator can rebuild. |
 
 ## Practice
 

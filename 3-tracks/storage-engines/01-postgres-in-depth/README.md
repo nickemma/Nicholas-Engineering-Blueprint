@@ -9,7 +9,7 @@ Start with [Before you start](lessons/00-before-you-start.md). The live gate pro
 ## Lessons
 
 | Week | # | Lesson | What you'll build and check |
-|---|---|---|
+|---|---|---|---|
 | 1 | 01 | [Reproduce isolation anomalies](lessons/01-reproduce-isolation-anomalies.md) | Schedule lost updates and write skew, then check atomic updates and a Serializable retry. |
 | 1 | 02 | [Read the plan before adding an index](lessons/02-read-the-plan-before-adding-an-index.md) | Compare actual plan nodes, shared buffer accesses, and ordered result IDs. |
 | 1 | 03 | [Compare B-tree and LSM paths](lessons/03-compare-btree-and-lsm-paths.md) | Trace page-order and sorted-run reads, including version resolution and compaction. |
@@ -28,6 +28,8 @@ The plan measurements describe one selective query over a fixed fixture. The bac
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Read a query plan and reproduce a stale read followed by a lost update. |
@@ -38,6 +40,5 @@ The plan measurements describe one selective query over a fixed fixture. The bac
 
 - [Exercises](exercises.md). Protect a reservation system and recover a known version.
 - [Self-check](self-check.md). Draw the schedules and recovery timeline from memory.
-- [Evidence](evidence/README.md). Inspect the captured plans, negative control, and recovery results.
 
 Continue to [Consensus in depth](../02-consensus-in-depth/README.md).

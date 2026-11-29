@@ -26,6 +26,8 @@ The lab tolerates short-lived stale copies. It can serve one after a failed inva
 
 ## What good looks like
 
+What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
+
 | Level | Here, you can… |
 |---|---|
 | Junior | Trace a hit, a miss, and a write that invalidates a copy. |
@@ -36,4 +38,3 @@ The lab tolerates short-lived stale copies. It can serve one after a failed inva
 
 - [Exercises](exercises.md). Build and verify an inventory cache with a measurable load.
 - [Self-check](self-check.md). Explain the failure paths and draw the stale-fill race.
-- [Evidence](evidence/README.md). Inspect the live and negative-control results.
