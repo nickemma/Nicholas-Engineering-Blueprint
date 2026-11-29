@@ -2,6 +2,8 @@
 
 **Control planes in Go. Data planes in Rust.** A path to systems and infrastructure engineering roles, from your first program to a system you ship and benchmark yourself.
 
+No experience needed. You start from your first command, learn how the machines, networks and databases behind every app really work, and finish by building and running one of those systems yourself.
+
 Everyone builds the same core: **Switchyard**, a Go control plane running a Rust data plane on Linux. You build it lesson by lesson, from a single Go service to your own Raft, a crash-safe Rust log, a zero-copy wire between the two languages, and the security and operations to ship it. Then you pick a domain and take its track:
 
 | Track | You ship |

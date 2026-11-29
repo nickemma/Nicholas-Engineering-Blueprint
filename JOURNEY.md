@@ -1,5 +1,7 @@
 # The Blueprint: control planes in Go, data planes in Rust
 
+*No experience needed. You start from your first command, learn how the machines, networks and databases behind every app really work, and finish by building and running one of those systems yourself.*
+
 This is a path to systems and infrastructure engineering roles, from your first program to shipping a system of your own. Everyone builds the same core: **Switchyard**, a Go control plane running a Rust data plane on Linux. Then you pick a domain, **AI infrastructure**, **storage engines** or **cloud and network**, and ship that domain's system as your capstone.
 
 This is the **only roadmap** in the repository. Everything else is a module (`1-foundations/`, `2-core/`, `3-tracks/`), interview practice (`dsa/`, `system-design/`), maths you check against real systems (`math/`), or the careers page ([career.md](career.md)).
@@ -181,6 +183,17 @@ Each module's lessons say exactly what to install, with a command to check it wo
  (~34 wk)    (~26 wk)      (~25 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
+
+### Milestones: when you can start applying
+
+You don't have to finish everything before you apply. These are the points where you have enough to show for a role family. Weeks are for the beginner path at 12–15 hours a week; take off 8 if you took the test-out. Titles and what each role expects are on the [careers page](career.md).
+
+| After | About week | You can apply for | Because you've built |
+|---|---|---|---|
+| Core 03 | 20 | Junior backend roles | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
+| Core 07 | 40 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
+| Core 08 and Kubernetes and delivery | 48 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
+| Your track | 68–77 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
 
 **Status** says how far each module is written: **Ready** (lessons, exercises and self-check written and checked), **In progress** (some lessons are in place), or **Planned** (includes outlines awaiting review). A gate marked "set at outline" is defined when that module is outlined.
 
