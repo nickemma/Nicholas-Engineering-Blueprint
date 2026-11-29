@@ -1,0 +1,12 @@
+$ bash drills/run.sh drills/sizes.rs
+u8           size  1  align 1
+u16          size  2  align 2
+u32          size  4  align 4
+u64          size  8  align 8
+bool         size  1  align 1
+char         size  4  align 4
+&u8          size  8  align 8
+&[u8]        size 16  align 8
+Option<&u8>  size  8  align 8
+Option<u64>  size 16  align 8
+[exit 0]

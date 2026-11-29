@@ -1,0 +1,11 @@
+$ bash drills/run.sh drills/chunks.rs
+read 5 bytes, buffer holds 5
+  frame "abc"
+  kept 1 bytes for the next read
+read 5 bytes, buffer holds 6
+  frame "hi"
+  kept 3 bytes for the next read
+read 2 bytes, buffer holds 5
+  frame "jobs"
+  kept 0 bytes for the next read
+[exit 0]

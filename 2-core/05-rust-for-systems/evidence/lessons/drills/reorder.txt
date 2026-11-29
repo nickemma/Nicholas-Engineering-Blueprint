@@ -1,0 +1,4 @@
+$ bash drills/run.sh drills/reorder.rs
+repr(C):    size 24  kind  0 sequence  8 length 16
+repr(Rust): size 16  kind 12 sequence  0 length  8
+[exit 0]

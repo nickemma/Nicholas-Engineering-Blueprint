@@ -1,0 +1,31 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running unittests src/lib.rs (target/miri/x86_64-unknown-linux-gnu/debug/deps/klog-9ad992d07eeef333)
+
+running 1 test
+test spsc::tests::wrapped_positions_preserve_fifo_and_capacity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.29s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running tests/transport.rs (target/miri/x86_64-unknown-linux-gnu/debug/deps/transport-c7cd066394133311)
+
+running 2 tests
+test rejected_popped_and_unread_values_drop_once ... ok
+test two_threads_transfer_in_order ... error: Undefined Behavior: Data race detected between (1) retag write on thread `unnamed-3` and (2) retag read of type `std::mem::MaybeUninit<usize>` on thread `unnamed-4` at alloc44525+0x10
+  --> src/spsc.rs:59:46
+   |
+59 |         let value = slot.with(|ptr| unsafe { (*ptr).assume_init_read() });
+   |                                              ^^^^^^ (2) just happened here
+   |
+help: and (1) occurred earlier here
+  --> src/spsc.rs:42:22
+   |
+42 |             unsafe { (*ptr).write(value) };
+   |                      ^^^^^^^^^^^^^^^^^^^
+   = help: retags occur on all (re)borrows and as well as when references are copied or moved
+   = help: retags permit optimizations that insert speculative reads or writes
+   = help: therefore from the perspective of data races, a retag has the same implications as a read or write
+   = help: this indicates a bug in the program: it performed an invalid operation, and caused Undefined Behavior
+   = help: see https://doc.rust-lang.org/nightly/reference/behavior-considered-undefined.html for further information
+   = note: this is on thread `unnamed-4`
+[exit 1]

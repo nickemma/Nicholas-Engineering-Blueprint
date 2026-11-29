@@ -1,0 +1,24 @@
+$ bash drills/run.sh drills/plain_flag.rs
+error[E0502]: cannot borrow `ready` as immutable because it is also borrowed as mutable
+ --> drills/plain_flag.rs:7:21
+  |
+5 |     thread::scope(|scope| {
+  |                    ----- has type `&'1 Scope<'1, '_>`
+6 |         scope.spawn(|| ready = true);
+  |         ----------------------------
+  |         |           |  |
+  |         |           |  first borrow occurs due to use of `ready` in closure
+  |         |           mutable borrow occurs here
+  |         argument requires that `ready` is borrowed for `'1`
+7 |         scope.spawn(|| println!("ready? {ready}"));
+  |                     ^^                   ----- second borrow occurs due to use of `ready` in closure
+  |                     |
+  |                     immutable borrow occurs here
+  |
+note: requirement that the value outlives `'1` introduced here
+ --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/thread/scoped.rs:203:34
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0502`.
+[exit 1]

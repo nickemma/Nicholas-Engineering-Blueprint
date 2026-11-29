@@ -1,0 +1,4 @@
+$ bash drills/run.sh drills/lost_updates.rs
+load + store: 258637
+fetch_add:    400000
+[exit 0]

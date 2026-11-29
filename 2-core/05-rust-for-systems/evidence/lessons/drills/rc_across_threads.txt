@@ -1,0 +1,24 @@
+$ bash drills/run.sh drills/rc_across_threads.rs
+error[E0277]: `Rc<i32>` cannot be sent between threads safely
+ --> drills/rc_across_threads.rs:4:24
+  |
+4 |     std::thread::spawn(move || println!("{state:?}"))
+  |     ------------------ -------^^^^^^^^^^^^^^^^^^^^^^
+  |     |                  |
+  |     |                  `Rc<i32>` cannot be sent between threads safely
+  |     |                  within this `{closure@drills/rc_across_threads.rs:4:24: 4:31}`
+  |     required by a bound introduced by this call
+  |
+  = help: within `{closure@drills/rc_across_threads.rs:4:24: 4:31}`, the trait `Send` is not implemented for `Rc<i32>`
+note: required because `state` is used within this closure
+ --> drills/rc_across_threads.rs:4:43
+  |
+4 |     std::thread::spawn(move || println!("{state:?}"))
+  |                                           ^^^^^
+note: required by a bound in `spawn`
+ --> /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/thread/functions.rs:125:0
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.
+[exit 1]

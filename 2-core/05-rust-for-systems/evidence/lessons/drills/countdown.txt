@@ -1,0 +1,6 @@
+$ bash drills/run.sh drills/countdown.rs
+poll 1: Pending
+poll 2: Pending
+poll 3: Pending
+poll 4: Ready("lift-off")
+[exit 0]

@@ -1,0 +1,128 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.96s
+     Running unittests src/lib.rs (target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b)
+
+running 1 test
+=================================================================
+==179==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x765cff7e1013 at pc 0x647c0c9e3797 bp 0x763cfd1fd7e0 sp 0x763cfd1fd7d8
+READ of size 1 at 0x765cff7e1013 thread T1
+    #0 0x647c0c9e3796  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x39f796) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #1 0x647c0c9c70a0  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x3830a0) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #2 0x647c0c9c7322  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x383322) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #3 0x647c0c9a3076  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x35f076) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #4 0x647c0c9cf1d5  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x38b1d5) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #5 0x647c0cacf571  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x48b571) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #6 0x647c0cab2c92  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x46ec92) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #7 0x647c0ca8ba1a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x447a1a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #8 0x647c0cac2af2  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x47eaf2) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #9 0x647c0cae6272  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4a2272) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #10 0x647c0cb1d105  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4d9105) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #11 0x647c0cb2879a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4e479a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #12 0x647c0cb19c7b  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4d5c7b) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #13 0x647c0ca9c493  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x458493) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #14 0x647c0cac6c9a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x482c9a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #15 0x647c0cac458a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x48058a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #16 0x647c0cac4d52  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x480d52) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #17 0x647c0ca75a9d  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x431a9d) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #18 0x647c0ca7e18d  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x43a18d) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #19 0x647c0cae610e  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4a210e) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #20 0x647c0cb1ce75  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4d8e75) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #21 0x647c0cb2879a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4e479a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #22 0x647c0cb1a068  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4d6068) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #23 0x647c0ca9c302  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x458302) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #24 0x647c0ca7d398  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x439398) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #25 0x647c0cac570e  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x48170e) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #26 0x647c0cd2b7a8  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x6e77a8) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #27 0x647c0cbdf94e  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x59b94e) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #28 0x647c0c9721e6  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x32e1e6) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #29 0x7a3d00557b63  (/lib/x86_64-linux-gnu/libc.so.6+0x9cb63) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #30 0x7a3d005e4c83  (/lib/x86_64-linux-gnu/libc.so.6+0x129c83) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+
+0x765cff7e1013 is located 0 bytes after 3-byte region [0x765cff7e1010,0x765cff7e1013)
+allocated by thread T1 here:
+    #0 0x647c0c9748d4  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x3308d4) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #1 0x647c0cbe0c4b  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x59cc4b) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #2 0x647c0ccd841e  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x69441e) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #3 0x647c0c9b9c9c  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x375c9c) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #4 0x647c0c9b9b2a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x375b2a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #5 0x647c0c9a3076  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x35f076) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #6 0x647c0ca8ba1a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x447a1a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #7 0x647c0cac2af2  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x47eaf2) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #8 0x647c0cae6272  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4a2272) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #9 0x647c0cb1d105  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4d9105) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #10 0x647c0cb2879a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4e479a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #11 0x647c0ca9c493  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x458493) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #12 0x647c0cac6c9a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x482c9a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #13 0x647c0cac458a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x48058a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #14 0x647c0cac4d52  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x480d52) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #15 0x647c0ca75a9d  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x431a9d) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #16 0x647c0cae610e  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4a210e) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #17 0x647c0cb1ce75  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4d8e75) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #18 0x647c0cb2879a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x4e479a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #19 0x647c0ca9c302  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x458302) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #20 0x647c0ca7d398  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x439398) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #21 0x647c0cac570e  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x48170e) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #22 0x647c0cbdf94e  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x59b94e) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #23 0x647c0c9721e6  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x32e1e6) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+
+Thread T1 created by T0 here:
+    #0 0x647c0c9580e1  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x3140e1) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #1 0x647c0cbd98f9  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x5958f9) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #2 0x647c0ca7645b  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x43245b) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #3 0x647c0ca4a611  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x406611) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #4 0x647c0ca4a88c  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x40688c) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #5 0x647c0cac944c  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x48544c) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #6 0x647c0cab6377  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x472377) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #7 0x647c0cade797  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x49a797) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #8 0x647c0cab3a05  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x46fa05) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #9 0x647c0caca27d  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x48627d) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #10 0x647c0cac6486  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x482486) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #11 0x647c0c9d6fd2  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x392fd2) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #12 0x647c0cc5625a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x61225a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #13 0x647c0cd15a85  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x6d1a85) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #14 0x647c0cd2be8a  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x6e7e8a) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #15 0x647c0cc561cb  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x6121cb) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #16 0x647c0ccb41f2  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x6701f2) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #17 0x647c0c9b538f  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x37138f) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #18 0x647c0c9d6ffd  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x392ffd) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+    #19 0x7a3d004e528a  (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #20 0x647c0c8e6ab4  (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x2a2ab4) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow (/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b+0x39f796) (BuildId: 971ebea844450e8eaf073b7976a96c1553ee9729) 
+Shadow bytes around the buggy address:
+  0x765cff7e0d80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e0e00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e0e80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e0f00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e0f80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+=>0x765cff7e1000: fa fa[03]fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e1080: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e1100: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e1180: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e1200: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x765cff7e1280: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==179==ABORTING
+error: test failed, to rerun pass `--lib`
+
+Caused by:
+  process didn't exit successfully: `/home/ada/blueprint/klog/target/x86_64-unknown-linux-gnu/debug/deps/klog-998558f88050684b 'native::reads_only_its_own_heap_bytes'` (exit status: 1)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.
+[exit 1]

@@ -1,0 +1,3 @@
+$ bash drills/run.sh drills/relaxed_flag.rs
+saw ready without the payload: 0 times in 20000 runs
+[exit 0]

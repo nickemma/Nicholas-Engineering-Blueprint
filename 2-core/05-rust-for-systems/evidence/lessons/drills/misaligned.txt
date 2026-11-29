@@ -1,0 +1,8 @@
+$ bash drills/run.sh drills/misaligned.rs
+buffer[0..] starts at an address that is 0 past a multiple of 8
+buffer[1..] starts at an address that is 1 past a multiple of 8
+buffer[4..] starts at an address that is 4 past a multiple of 8
+buffer[8..] starts at an address that is 0 past a multiple of 8
+u64 read from offset 1: 0x0102030405060708
+native byte order on this machine: [04, 03, 02, 01]
+[exit 0]

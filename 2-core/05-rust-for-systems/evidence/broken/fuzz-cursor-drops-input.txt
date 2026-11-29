@@ -1,0 +1,81 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 21.98s
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `fuzz/target/x86_64-unknown-linux-gnu/release/frames -artifact_prefix=/home/ada/blueprint/klog/fuzz/artifacts/frames/ -runs=10000 -seed=305 /tmp/tmp.vdF6ml1vYZ`
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 305
+INFO: Loaded 1 modules   (450 inline 8-bit counters): 450 [0x55eb34d24af0, 0x55eb34d24cb2), 
+INFO: Loaded 1 PC tables (450 PCs): 450 [0x55eb34d24cb8,0x55eb34d268d8), 
+INFO:        1 files found in /tmp/tmp.vdF6ml1vYZ
+INFO: -max_len is not provided; libFuzzer will not generate inputs larger than 4096 bytes
+INFO: seed corpus: files: 1 min: 15b max: 15b total: 15b rss: 32Mb
+#2	INITED cov: 58 ft: 58 corp: 1/15b exec/s: 0 rss: 34Mb
+
+thread '<unnamed>' (336) panicked at fuzz_targets/frames.rs:20:17:
+assertion `left == right` failed
+  left: 0
+ right: 15
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+==336== ERROR: libFuzzer: deadly signal
+    #0 0x55eb34b813d1  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x11d3d1) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #1 0x55eb34c0967d  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x1a567d) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #2 0x55eb34bc22d5  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x15e2d5) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #3 0x7eb980f0b32f  (/lib/x86_64-linux-gnu/libc.so.6+0x4532f) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #4 0x7eb980f64beb  (/lib/x86_64-linux-gnu/libc.so.6+0x9ebeb) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #5 0x7eb980f0b27d  (/lib/x86_64-linux-gnu/libc.so.6+0x4527d) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #6 0x7eb980eee8fe  (/lib/x86_64-linux-gnu/libc.so.6+0x288fe) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #7 0x55eb34cf8339  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x294339) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #8 0x55eb34cf7118  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x293118) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #9 0x55eb34bab584  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x147584) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #10 0x55eb34cf73a1  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x2933a1) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #11 0x55eb34ce7a37  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x283a37) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #12 0x55eb34cdd268  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x279268) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #13 0x55eb34ce81bc  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x2841bc) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #14 0x55eb34d09b1b  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x2a5b1b) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #15 0x55eb34d09a32  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x2a5a32) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #16 0x55eb34d07778  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x2a3778) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #17 0x55eb34ba8bf8  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x144bf8) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #18 0x55eb34baa070  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x146070) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #19 0x55eb34bab104  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x147104) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #20 0x55eb34babd5b  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x147d5b) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #21 0x55eb34baa7ed  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x1467ed) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #22 0x55eb34bc318f  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x15f18f) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #23 0x55eb34bde4d2  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x17a4d2) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #24 0x55eb34be2234  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x17e234) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #25 0x55eb34be6aaf  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x182aaf) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #26 0x55eb34c43f03  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x1dff03) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #27 0x55eb34c04d06  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x1a0d06) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+    #28 0x7eb980ef01c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #29 0x7eb980ef028a  (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #30 0x55eb34aebd94  (/home/ada/blueprint/klog/fuzz/target/x86_64-unknown-linux-gnu/release/frames+0x87d94) (BuildId: 0a97148b498b2281d50dfaf3304f7b18406df09f)
+
+NOTE: libFuzzer has rudimentary signal handlers.
+      Combine libFuzzer with AddressSanitizer or similar for better crash reports.
+SUMMARY: libFuzzer: deadly signal
+MS: 1 ShuffleBytes-; base unit: be4296e80ec9b02dff952657aba2dc04d1513618
+0x3,0x0,0x63,0xd6,0x0,0x78,0x0,0x11,0x38,0x9d,0x96,0x4c,0x6a,0x6f,0x62,
+\003\000c\326\000x\000\0218\235\226Ljob
+artifact_prefix='/home/ada/blueprint/klog/fuzz/artifacts/frames/'; Test unit written to /home/ada/blueprint/klog/fuzz/artifacts/frames/crash-39954a8cf72c21b6a58a6b33a07d1af12c5d9319
+Base64: AwBj1gB4ABE4nZZMam9i
+
+────────────────────────────────────────────────────────────────────────────────
+
+Failing input:
+
+	fuzz/artifacts/frames/crash-39954a8cf72c21b6a58a6b33a07d1af12c5d9319
+
+Output of `std::fmt::Debug`:
+
+	[3, 0, 99, 214, 0, 120, 0, 17, 56, 157, 150, 76, 106, 111, 98]
+
+Reproduce with:
+
+	cargo fuzz run frames fuzz/artifacts/frames/crash-39954a8cf72c21b6a58a6b33a07d1af12c5d9319
+
+Minimize test case with:
+
+	cargo fuzz tmin frames fuzz/artifacts/frames/crash-39954a8cf72c21b6a58a6b33a07d1af12c5d9319
+
+────────────────────────────────────────────────────────────────────────────────
+
+Error: Fuzz target exited with exit status: 77
+[exit 1]

@@ -1,0 +1,4 @@
+$ bash drills/run.sh drills/one_past.rs
+correct length: 6
+one too many:   206
+[exit 0]

@@ -1,0 +1,15 @@
+$ bash drills/run.sh drills/cursor_tied.rs
+error[E0499]: cannot borrow `cursor` as mutable more than once at a time
+  --> drills/cursor_tied.rs:20:18
+   |
+19 |     let first = cursor.next_pair().unwrap();
+   |                 ------ first mutable borrow occurs here
+20 |     let second = cursor.next_pair().unwrap();
+   |                  ^^^^^^ second mutable borrow occurs here
+21 |     println!("{first:?} {second:?}");
+   |                ----- first borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0499`.
+[exit 1]

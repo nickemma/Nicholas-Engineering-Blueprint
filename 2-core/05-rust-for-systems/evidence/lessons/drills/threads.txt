@@ -1,0 +1,5 @@
+$ bash drills/run.sh drills/threads.rs
+hello from writer
+the thread returned 6
+scoped threads borrowed totals: [30, 30]
+[exit 0]

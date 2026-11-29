@@ -1,3 +1,4 @@
+rustc: rustc 1.100.0 (0ef1bc386 2026-11-09); nightly: rustc 1.96.0-nightly (362211dc2 2026-03-24)
 
 running 24 tests
 ........................
@@ -56,7 +57,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 2 tests
 ..
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 
 running 0 tests
@@ -67,6 +68,6 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 2 tests
 .transferred 20000 ordered values
 .
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 native parser, FFI, executor, and ring checks passed

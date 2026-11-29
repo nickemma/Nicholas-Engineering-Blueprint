@@ -13,6 +13,7 @@ Use a source line, a diagnostic, or a test result to support each answer.
 
 1. What does the cursor return for a short frame and for a corrupt frame? How does it change its position in each case?
 2. Which test shows that the payload points into the original buffer?
+3. Why did `cursor_tied.rs` refuse to hold two pairs at once, and what one change to the signature fixed it?
 
 ### 03 C interop
 
@@ -28,6 +29,8 @@ Use a source line, a diagnostic, or a test result to support each answer.
 
 1. Draw the happens-before relationship when the ready flag is observed.
 2. What outcome did Loom find after you weakened the flag to Relaxed?
+3. Why did `load` then `store` lose increments when every operation was atomic?
+4. The Relaxed flag passed 20,000 native runs. What does that tell you, and what doesn't it?
 
 ### 06 The ring
 
@@ -40,16 +43,19 @@ Use a source line, a diagnostic, or a test result to support each answer.
 1. Which part of the ring source is shared between the normal and Loom builds?
 2. What do Miri, TSan, ASan, and the fuzz target actually exercise here?
 3. Why seed the fuzz corpus with a valid frame?
+4. With `try_pop`'s `Acquire` weakened, which tools caught it and which didn't? Why did Miri and TSan catch it without the bad timing ever happening?
 
 ### 08 Polling a future
 
 1. Trace the task from Pending through the wake to Ready.
 2. How does the executor handle a wake that arrives before it parks?
+3. Removing the wake from `YieldOnce` didn't fail the tests. What did it do instead, and how would that show up in production?
 
 ### 09 Tokio and pinning
 
 1. What does an awaited send do when the one-slot channel is full?
 2. Which address did the pinning demonstration preserve?
+3. Two tasks on a one-thread runtime each sleep three times for 100 ms. Why did the total double with `std::thread::sleep`?
 
 ### 10 Python interop
 

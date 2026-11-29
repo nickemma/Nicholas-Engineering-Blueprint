@@ -1,0 +1,4 @@
+$ bash drills/run.sh drills/park_token.rs
+unpark before park: park returned after 0 ms
+no unpark: park_timeout returned after about 200 ms
+[exit 0]

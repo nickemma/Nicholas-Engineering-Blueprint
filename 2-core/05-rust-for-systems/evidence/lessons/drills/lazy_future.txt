@@ -1,0 +1,14 @@
+$ bash drills/run.sh drills/lazy_future.rs
+warning: unused implementer of `Future` that must be used
+ --> drills/lazy_future.rs:7:5
+  |
+7 |     record("job");
+  |     ^^^^^^^^^^^^^
+  |
+  = note: futures do nothing unless you `.await` or poll them
+  = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+the future exists, and nothing has run
+[exit 0]

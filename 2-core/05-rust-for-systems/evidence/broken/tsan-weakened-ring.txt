@@ -1,0 +1,31 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.77s
+     Running tests/transport.rs (target/x86_64-unknown-linux-gnu/debug/deps/transport-ad0583d9ac9edbab)
+
+running 2 tests
+test rejected_popped_and_unread_values_drop_once ... ok
+==================
+WARNING: ThreadSanitizer: data race (pid=1380)
+  Read of size 8 at 0x721800003010 by thread T4:
+    #0 core::ptr::read::<usize> /opt/rust/lib/rustlib/src/rust/library/core/src/ptr/mod.rs:1720 (transport-ad0583d9ac9edbab+0x614930) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #1 <*const usize>::read /opt/rust/lib/rustlib/src/rust/library/core/src/ptr/const_ptr.rs:1171 (transport-ad0583d9ac9edbab+0x6160bf) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #2 <core::mem::maybe_uninit::MaybeUninit<usize>>::assume_init_read /opt/rust/lib/rustlib/src/rust/library/core/src/mem/maybe_uninit.rs:798 (transport-ad0583d9ac9edbab+0x237782) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #3 <klog::spsc::Consumer<usize, 8>>::try_pop::{closure#0} /home/ada/blueprint/klog/src/spsc.rs:59 (transport-ad0583d9ac9edbab+0x237782)
+    #4 <klog::ring_sync::Slot<usize>>::with::<usize, <klog::spsc::Consumer<usize, 8>>::try_pop::{closure#0}> /home/ada/blueprint/klog/src/ring_sync.rs:15 (transport-ad0583d9ac9edbab+0x23d905) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #5 <klog::spsc::Consumer<usize, 8>>::try_pop /home/ada/blueprint/klog/src/spsc.rs:59 (transport-ad0583d9ac9edbab+0x237da7) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #6 transport::two_threads_transfer_in_order::{closure#0}::{closure#1} /home/ada/blueprint/klog/tests/transport.rs:26 (transport-ad0583d9ac9edbab+0x236b46) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #7 std::sys::backtrace::__rust_begin_short_backtrace::<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()> /opt/rust/lib/rustlib/src/rust/library/std/src/sys/backtrace.rs:166 (transport-ad0583d9ac9edbab+0x23dea0) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #8 std::thread::lifecycle::spawn_unchecked::<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()>::{closure#1}::{closure#0} /opt/rust/lib/rustlib/src/rust/library/std/src/thread/lifecycle.rs:91 (transport-ad0583d9ac9edbab+0x243567) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #9 <core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()>::{closure#1}::{closure#0}> as core::ops::function::FnOnce<()>>::call_once /opt/rust/lib/rustlib/src/rust/library/core/src/panic/unwind_safe.rs:275 (transport-ad0583d9ac9edbab+0x239155) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #10 std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()>::{closure#1}::{closure#0}>, ()> /opt/rust/lib/rustlib/src/rust/library/std/src/panicking.rs:581 (transport-ad0583d9ac9edbab+0x23e917) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #11 __rust_try 7c2o7hebc8yz6b2hltracoajl:? (transport-ad0583d9ac9edbab+0x23ed18) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #12 std::panicking::catch_unwind::<(), core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()>::{closure#1}::{closure#0}>> /opt/rust/lib/rustlib/src/rust/library/std/src/panicking.rs:544 (transport-ad0583d9ac9edbab+0x23e589) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #13 std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()>::{closure#1}::{closure#0}>, ()> /opt/rust/lib/rustlib/src/rust/library/std/src/panic.rs:359 (transport-ad0583d9ac9edbab+0x244a05) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #14 std::thread::lifecycle::spawn_unchecked::<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()>::{closure#1} /opt/rust/lib/rustlib/src/rust/library/std/src/thread/lifecycle.rs:89 (transport-ad0583d9ac9edbab+0x242f68) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #15 <std::thread::lifecycle::spawn_unchecked<transport::two_threads_transfer_in_order::{closure#0}::{closure#1}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} /opt/rust/lib/rustlib/src/rust/library/core/src/ops/function.rs:250 (transport-ad0583d9ac9edbab+0x23a3a1) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #16 <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once /opt/rust/lib/rustlib/src/rust/library/alloc/src/boxed.rs:2240 (transport-ad0583d9ac9edbab+0x40120e) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #17 <std::sys::thread::unix::Thread>::new::thread_start /opt/rust/lib/rustlib/src/rust/library/std/src/sys/thread/unix.rs:118 (transport-ad0583d9ac9edbab+0x45198e) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+
+  Previous write of size 8 at 0x721800003010 by thread T3:
+    #0 <core::mem::maybe_uninit::MaybeUninit<usize>>::write /opt/rust/lib/rustlib/src/rust/library/core/src/mem/maybe_uninit.rs:574 (transport-ad0583d9ac9edbab+0x23793a) (BuildId: 303ff432d79eb6671c9d9707825a84549b5ea805)
+    #1 <klog::spsc::Producer<usize, 8>>::try_push::{closure#0} /home/ada/blueprint/klog/src/spsc.rs:42 (transport-ad0583d9ac9edbab+0x23793a)
+[exit 66]

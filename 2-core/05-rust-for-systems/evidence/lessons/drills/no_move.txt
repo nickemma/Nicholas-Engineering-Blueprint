@@ -1,0 +1,26 @@
+$ bash drills/run.sh drills/no_move.rs
+error[E0373]: closure may outlive the current function, but it borrows `name`, which is owned by the current function
+ --> drills/no_move.rs:5:32
+  |
+5 |     let handle = thread::spawn(|| {
+  |                                ^^ may outlive borrowed value `name`
+6 |         println!("hello from {name}");
+  |                               ---- `name` is borrowed here
+  |
+note: function requires argument type to outlive `'static`
+ --> drills/no_move.rs:5:18
+  |
+5 |       let handle = thread::spawn(|| {
+  |  __________________^
+6 | |         println!("hello from {name}");
+7 | |     });
+  | |______^
+help: to force the closure to take ownership of `name` (and any other referenced variables), use the `move` keyword
+  |
+5 |     let handle = thread::spawn(move || {
+  |                                ++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0373`.
+[exit 1]

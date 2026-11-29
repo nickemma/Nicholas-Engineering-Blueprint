@@ -1,0 +1,20 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running unittests src/lib.rs (checks/loom/target/debug/build/switchyard-loom/a7409f38823c3115/out/switchyard_loom-a7409f38823c3115)
+
+running 3 tests
+test spsc::tests::wrapped_positions_preserve_fifo_and_capacity ... ok
+test tests::relaxed_flag_has_a_counterexample - should panic ... ok
+test tests::slot_is_published_before_read_and_reused_after_release ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests switchyard_loom
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+real	0m0.307s
+user	0m0.081s
+sys	0m0.118s

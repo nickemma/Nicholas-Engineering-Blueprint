@@ -1,0 +1,12 @@
+$ bash drills/run.sh drills/backpressure.rs
+   0 ms  sent 0
+   0 ms  sent 1
+ 300 ms  received 0
+ 300 ms  sent 2
+ 400 ms  received 1
+ 400 ms  sent 3
+ 500 ms  received 2
+ 500 ms  sent 4
+ 600 ms  received 3
+ 700 ms  received 4
+[exit 0]

@@ -1,0 +1,11 @@
+$ bash drills/run.sh drills/async_main.rs
+error[E0752]: `main` function is not allowed to be `async`
+ --> drills/async_main.rs:1:1
+  |
+1 | async fn main() {
+  | ^^^^^^^^^^^^^^^ `main` function is not allowed to be `async`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0752`.
+[exit 1]
