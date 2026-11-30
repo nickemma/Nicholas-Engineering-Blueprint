@@ -1,12 +1,44 @@
 # 01 Commands, events, and versions
 
-A command asks the receiver to do something. An event records what happened. Use a stable command identity that can travel across retries. Keep the wire version separate so the same command can arrive with the old `job_id` field or the new `job` field.
+> Shared unit: Messaging and resilience · Time: ~5 h · Builds on: 00
 
-Normalize the two versions to the same typed value before proceeding. Construct the completion event from the normalized command. It has its own stable identity, derived from the command, so a downstream event consumer can make its own idempotency decision.
+## The problem
 
-### go.mod
+A message on a queue outlives the code that sent it. That's the point of a broker, and it causes a problem that direct calls don't have. You deploy a new producer that sends a field called `job`, while yesterday's messages, saying `job_id`, are still waiting in the queue, and some producers haven't been upgraded yet. For a while, the worker receives both shapes. If it only understands the new one, the old messages fail; if it only understands the old one, the deploy breaks everything.
 
-Create `go.mod`.
+There's a second, subtler question: what makes two messages "the same"? A producer that times out waiting for the broker sends the message again. The broker redelivers a message whose worker crashed. Either way the worker sees it twice, and it must do the work **once**. That needs an identity that travels with the message and survives every retry, which the content alone can't provide: two different requests to record the same job are not the same request.
+
+This lesson defines the message format: what a command is, what an event is, how each is identified, and how two versions of a command become one thing inside the worker.
+
+## The mental model
+
+~~~text
+ envelope (what travels on the queue)
+ {"id":"stable", "kind":"record-job", "version":1, "payload":{"job_id":"job-1"}}   ← old producers
+ {"id":"stable", "kind":"record-job", "version":2, "payload":{"job":"job-1"}}      ← new producers
+        │                                    │
+        │ the command's identity:            │ which payload shape to expect
+        │ the same on every retry            ▼
+        └────────────── Decode ──────▶ Command{ID: "stable", Job: "job-1"}    one internal form
+                                              │ the worker records it, then announces it
+                                              ▼
+ {"id":"stable:recorded", "kind":"job-recorded", "version":1, "payload":{"job":"job-1"}}   ← the event
+~~~
+
+- A **command** asks the receiver to do something ("record job-1"). It can fail, be refused or be retried.
+- An **event** records that something happened ("job-1 was recorded"). It's a fact. Other services react to it, but it can't be refused.
+- Both carry an **ID** that never changes for that message, however many times it's sent or delivered. The event's ID is derived from the command's (`stable` becomes `stable:recorded`), so whoever receives the event can recognise a duplicate in the same way.
+- The **version** says which payload shape to read. It's separate from the ID: the same command can arrive as version 1 or version 2 and still be the same command.
+
+## The pattern
+
+**Identify every message, version its shape, and normalise at the edge.** Give each command an ID chosen by the producer and kept across retries. Put the schema version in the envelope. Decode every supported version into one internal type as soon as the message arrives, so nothing past the decoder knows there ever were two shapes. Refuse versions you don't support, rather than guessing.
+
+## Build it
+
+### Step 1: Start the module
+
+Create `go.mod`. The module uses two libraries: **pgx**, the PostgreSQL driver from Core 03, and **amqp091-go**, RabbitMQ's official Go client. (AMQP 0-9-1 is the protocol RabbitMQ speaks.)
 
 <!-- file: go.mod -->
 ~~~text
@@ -28,9 +60,7 @@ require (
 )
 ~~~
 
-### go.sum
-
-Create `go.sum`.
+Create `go.sum`, which records the exact checksum of every dependency, so a build anywhere uses byte-for-byte the same code:
 
 <!-- file: go.sum -->
 ~~~text
@@ -66,7 +96,25 @@ gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
 gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=
 ~~~
 
-### message.go
+You'd normally let `go mod tidy` write these. Typing them out here pins the exact versions the lessons were captured with.
+
+### Step 2: Decode both versions into one command
+
+**Your turn.** Create `internal/contract/message.go`, package `contract`, with:
+
+- `Command{ID, Job string}`, the one internal form;
+- `Decode(raw []byte) (Command, error)`, which accepts the envelope above with kind `record-job`, reads the job from `job_id` in version 1 and from `job` in version 2, and refuses anything else: bodies over 64 KiB, missing or over-long IDs and jobs, other kinds, other versions;
+- `Recorded(Command) []byte`, which builds the `job-recorded` event, with ID `<command ID>:recorded`.
+
+<details>
+<summary>Hint</summary>
+
+Decode the envelope first, with the payload left as `json.RawMessage` (raw bytes, decoded later). Then `switch e.Version` and decode the payload into a small struct with the right field tag for that version.
+
+</details>
+
+<details>
+<summary>The answer</summary>
 
 Create `internal/contract/message.go`.
 
@@ -130,9 +178,17 @@ func Recorded(command Command) []byte {
 }
 ~~~
 
-### message_test.go
+</details>
 
-Create `internal/contract/message_test.go`.
+- `json.RawMessage` keeps the payload as unparsed bytes inside the envelope, so the version can be read **before** deciding how to parse the rest.
+- Each version has its own little struct, with the JSON tag of that version's field: `job_id` for 1, `job` for 2. Both feed the same `job` variable, and from there on, nothing knows which version arrived.
+- `default: return ... "unsupported command schema"` refuses a version 99 outright. A worker that guessed at an unknown shape could record the wrong job. Lesson 04 sends these refusals somewhere a person can look at them.
+- The limits (64 KiB, 128-byte IDs and jobs) cap what a single message can make the worker allocate or store, as lesson 04 of Core 08 did for HTTP bodies.
+- `Recorded` writes the event in its own envelope, with the derived ID and its own version 1, independent of which command version arrived.
+
+### Step 3: Test that both versions mean the same
+
+Create `internal/contract/message_test.go`:
 
 <!-- file: internal/contract/message_test.go -->
 ~~~go
@@ -157,10 +213,49 @@ func TestBothVersionsNormalize(t *testing.T) {
 }
 ~~~
 
-## Check it
-
 ~~~bash
 go test -race -count=1 -v ./internal/contract
 ~~~
 
 <!-- run: go test -race -count=1 -v ./internal/contract -->
+
+~~~text
+=== RUN   TestBothVersionsNormalize
+    message_test.go:18: two command versions normalize to the same effect
+--- PASS: TestBothVersionsNormalize (0.00s)
+PASS
+ok  	switchyard/messaging/internal/contract	1.026s
+~~~
+
+The first time you run it, Go downloads the two libraries and their dependencies, checking each against `go.sum`. The test feeds the same command as version 1 and as version 2, requires the identical `Command` from both, and requires version 99 to be refused.
+
+Lesson 04 runs both versions through a real broker and worker: version 1, then version 2 of the same command, leave exactly **one** recorded job, and the version 99 command ends up in the dead-letter queue, unprocessed.
+
+## Check it
+
+1. A producer sends command `stable` for `job-1` as version 1, times out, upgrades, and resends it as version 2. Should the worker do the work twice? What makes that decision possible?
+2. Why is the event's ID derived from the command's, instead of being a fresh random ID?
+3. You need a version 3 that adds an optional `priority` field. What changes in `Decode`, and what must happen before producers start sending version 3?
+
+<details>
+<summary>Answers</summary>
+
+1. No: it's the same command, `stable`, and the version only changed its shape. `Decode` turns both into `Command{ID: "stable", Job: "job-1"}`, and lesson 03 keys the stored effect on that ID.
+2. If the worker crashes after publishing the event and the command is redelivered, it publishes the event again. With a derived ID, both copies are `stable:recorded`, and a consumer can see they're the same event. A fresh random ID would make a duplicate look like a new event.
+3. A `case 3:` with its own payload struct, and a `priority` field on `Command` (with a default for versions 1 and 2). Workers that understand version 3 must be deployed **everywhere** before any producer sends it. Otherwise old workers refuse version 3 messages as unsupported.
+
+</details>
+
+This proves two shapes of one command decode to the same value, and an unknown shape is refused. It doesn't prove anything about delivery: there's no broker yet. Lesson 02 adds RabbitMQ.
+
+## If it goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `missing go.sum entry for module providing package` | `go.sum` is incomplete or mistyped | Copy it exactly, or run `go mod tidy` |
+| `verifying ...: checksum mismatch` | A changed line in `go.sum` | Copy it exactly; never edit checksums by hand |
+| Version 1 decodes with an empty job | The version 1 struct's tag isn't `json:"job_id"` | Match each version's field name exactly |
+| `invalid command envelope` for a message that looks fine | Wrong `kind`, an empty or over-long ID, or over 64 KiB | Send `kind: "record-job"` and a short ID |
+| An unknown version is processed anyway | `Decode` has no `default` refusal | Refuse every version you don't explicitly support |
+
+Read more: Martin Fowler, ["What do you mean by 'Event-Driven'?"](https://martinfowler.com/articles/201701-event-driven.html), and the Go documentation for [`json.RawMessage`](https://pkg.go.dev/encoding/json#RawMessage).

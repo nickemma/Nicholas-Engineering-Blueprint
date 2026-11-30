@@ -1,0 +1,8 @@
+$ go run ./cmd/try-route   (lesson 02 throwaway program)
+send to switchyard.events -> <nil>
+send to switchyard.typo  -> message did not route: 312
+$ rabbitmqctl -q list_queues name durable type arguments
+name	durable	type	arguments
+switchyard.commands	true	quorum	[{"x-queue-type","quorum"},{"x-delivery-limit",3},{"x-dead-letter-exchange",[]},{"x-dead-letter-routing-key","switchyard.dead"}]
+switchyard.dead	true	classic	[{"x-queue-type","classic"}]
+switchyard.events	true	classic	[{"x-queue-type","classic"}]

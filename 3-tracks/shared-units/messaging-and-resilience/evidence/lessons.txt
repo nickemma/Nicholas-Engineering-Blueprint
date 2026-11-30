@@ -1,0 +1,54 @@
+Lesson walkthrough: the unit's CLI against disposable rabbitmq:4-management and postgres:17 containers (Go 1.26.6). Worker log timestamps removed.
+
+=== L02: send one command, before any worker exists
+send stable (v1) -> exit 0
+name	type	messages_ready	messages_unacknowledged
+switchyard.commands	quorum	1	0
+switchyard.dead	classic	0	0
+switchyard.events	classic	0	0
+=== L03: a worker that crashes after committing
+worker receiving
+lab crash after durable effect and before acknowledgment
+worker exit: 70
+effects: 1
+name	type	messages_ready	messages_unacknowledged
+switchyard.commands	quorum	1	0
+switchyard.dead	classic	0	0
+switchyard.events	classic	0	0
+=== L03: a replacement worker
+worker receiving
+acknowledged command (redelivered=true)
+effects: 1
+events:
+"{\"id\":\"stable:recorded\",\"kind\":\"job-recorded\",\"version\":1,\"payload\":{\"job\":\"job-1\"}}"
+=== L03: the producer retries the same command
+send stable (v1) -> exit 0
+acknowledged command (redelivered=false)
+effects: 1
+events:
+"{\"id\":\"stable:recorded\",\"kind\":\"job-recorded\",\"version\":1,\"payload\":{\"job\":\"job-1\"}}"
+=== L01/L04: v2 of the same command, an unsupported version, a reused ID
+send stable (v2) -> exit 0
+send future (v99) -> exit 0
+send stable (v2) -> exit 0
+acknowledged command (redelivered=false)
+delivery 1: unsupported command schema
+delivery 1: command ID already bound to another job
+effects: 1
+dead letters:
+"{\"id\":\"future\",\"kind\":\"record-job\",\"version\":99,\"payload\":{\"job\":\"job-2\"}}"
+"{\"id\":\"stable\",\"kind\":\"record-job\",\"version\":2,\"payload\":{\"job\":\"job-OTHER\"}}"
+=== L04: a dependency that keeps failing
+send retry-me (v2) -> exit 0
+worker receiving
+delivery 2: lab storage fault
+delivery 2: lab storage fault
+delivery 2: dependency circuit open
+delivery 2: lab storage fault
+name	type	messages_ready	messages_unacknowledged
+switchyard.commands	quorum	0	0
+switchyard.dead	classic	1	0
+switchyard.events	classic	1	0
+dead letters:
+"{\"id\":\"retry-me\",\"kind\":\"record-job\",\"version\":2,\"payload\":{\"job\":\"job-stuck\"}}"
+effects: 1
