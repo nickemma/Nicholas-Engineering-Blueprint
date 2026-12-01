@@ -1,0 +1,115 @@
+=== L01 postgres only
+$ ./jobs init
+[exit 0]
+$ ./jobs set job-1 queued
+{"id":"job-1","state":"queued","revision":1}
+[exit 0]
+$ ./jobs set job-1 running
+{"id":"job-1","state":"running","revision":2}
+[exit 0]
+$ ./jobs get job-1
+{"id":"job-1","state":"running","revision":2}
+[exit 0]
+$ ./jobs get nope
+no rows in result set
+[exit 1]
+$ ./jobs set job-1 paused
+ERROR: new row for relation "cache_lab_jobs" violates check constraint "cache_lab_jobs_state_check" (SQLSTATE 23514)
+[exit 1]
+$ for i in $(seq 20); do ./jobs set job-2 running > /dev/null & done; wait; ./jobs get job-2
+{"id":"job-2","state":"running","revision":20}
+[exit 0]
+=== L02 cache-aside
+$ rc INFO stats | grep -E '^keyspace_(hits|misses)'
+keyspace_hits:0
+keyspace_misses:0
+[exit 0]
+$ ./jobs get job-1
+{"id":"job-1","state":"running","revision":2}
+[exit 0]
+$ rc GET switchyard:job:v1:job-1
+{"id":"job-1","state":"running","revision":2}
+[exit 0]
+$ rc TTL switchyard:job:v1:job-1
+5
+[exit 0]
+$ ./jobs get job-1
+{"id":"job-1","state":"running","revision":2}
+[exit 0]
+$ rc INFO stats | grep -E '^keyspace_(hits|misses)'
+keyspace_hits:3
+keyspace_misses:1
+[exit 0]
+$ ./jobs set job-1 done
+{"id":"job-1","state":"done","revision":3}
+[exit 0]
+$ rc EXISTS switchyard:job:v1:job-1
+0
+[exit 0]
+$ ./jobs get job-1
+{"id":"job-1","state":"done","revision":3}
+[exit 0]
+$ ./jobs get nope
+no rows in result set
+[exit 1]
+$ rc EXISTS switchyard:job:v1:nope
+0
+[exit 0]
+$ rc SET switchyard:job:v1:job-1 not-json EX 60
+OK
+[exit 0]
+$ ./jobs get job-1
+WARN cache lookup failed error="invalid cached job"
+{"id":"job-1","state":"done","revision":3}
+[exit 0]
+$ rc GET switchyard:job:v1:job-1
+{"id":"job-1","state":"done","revision":3}
+[exit 0]
+=== L02 break it: no invalidation
+$ ./jobs-noinval get job-1
+{"id":"job-1","state":"done","revision":3}
+[exit 0]
+$ ./jobs-noinval set job-1 queued
+{"id":"job-1","state":"queued","revision":4}
+[exit 0]
+$ ./jobs-noinval get job-1
+{"id":"job-1","state":"done","revision":3}
+[exit 0]
+$ sleep 5.5; ./jobs-noinval get job-1
+{"id":"job-1","state":"queued","revision":4}
+[exit 0]
+=== L04 expiry and pause
+$ ./jobs get job-1
+{"id":"job-1","state":"queued","revision":4}
+[exit 0]
+$ rc PTTL switchyard:job:v1:job-1
+4712
+[exit 0]
+$ rc CLIENT PAUSE 2000 ALL
+OK
+[exit 0]
+$ time ./jobs get job-1
+WARN cache lookup failed error="i/o timeout"
+WARN cache lookup failed error="i/o timeout"
+WARN cache fill failed error="i/o timeout"
+{"id":"job-1","state":"queued","revision":4}
+
+real	0m0.401s
+user	0m0.010s
+sys	0m0.011s
+[exit 0]
+$ time ./jobs set job-1 running
+WARN job saved but cache invalidation failed error="i/o timeout"
+{"id":"job-1","state":"running","revision":5}
+
+real	0m0.162s
+user	0m0.006s
+sys	0m0.012s
+[exit 0]
+$ sleep 2; ./jobs get job-1
+{"id":"job-1","state":"queued","revision":4}
+[exit 0]
+$ sleep 5; ./jobs get job-1
+{"id":"job-1","state":"running","revision":5}
+[exit 0]
+=== done

@@ -1,0 +1,8 @@
+=== RUN   TestColdBurst
+    repository_test.go:83: cold burst: 32 concurrent misses, 1 origin read
+--- PASS: TestColdBurst (0.00s)
+=== RUN   TestCancelledWaiter
+    repository_test.go:122: cancelling the first caller preserved the shared fill
+--- PASS: TestCancelledWaiter (0.00s)
+PASS
+ok  	switchyard/caching/internal/cache	1.036s

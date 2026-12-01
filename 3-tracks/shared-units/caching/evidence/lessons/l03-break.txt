@@ -1,0 +1,5 @@
+--- FAIL: TestColdBurst (0.01s)
+    repository_test.go:81: stampede: origin reads = 32, want 1
+FAIL
+FAIL	switchyard/caching/internal/cache	0.030s
+FAIL

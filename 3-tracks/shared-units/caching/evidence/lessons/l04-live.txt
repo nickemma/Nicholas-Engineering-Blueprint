@@ -1,0 +1,17 @@
+=== RUN   TestLive
+=== RUN   TestLive/warm_and_invalidate
+    live_test.go:70: cold read and warm read: one PostgreSQL read total
+    live_test.go:80: write invalidation: revision 2 loaded from PostgreSQL
+=== RUN   TestLive/expiry
+    live_test.go:121: expiration: the stored copy expired and the next read loaded revision 2
+=== RUN   TestLive/concurrent_misses
+    live_test.go:149: live cold burst: 32 readers, one PostgreSQL read
+=== RUN   TestLive/redis_paused
+    live_test.go:180: Redis paused for 2s: fallback read and committed write in 522ms
+--- PASS: TestLive (1.18s)
+    --- PASS: TestLive/warm_and_invalidate (0.02s)
+    --- PASS: TestLive/expiry (0.52s)
+    --- PASS: TestLive/concurrent_misses (0.04s)
+    --- PASS: TestLive/redis_paused (0.53s)
+PASS
+ok  	switchyard/caching/internal/cache	2.214s

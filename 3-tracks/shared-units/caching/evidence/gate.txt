@@ -9,7 +9,7 @@
     repository_test.go:122: cancelling the first caller preserved the shared fill
 --- PASS: TestCancelledWaiter (0.00s)
 PASS
-ok  	switchyard/caching/internal/cache	1.035s
+ok  	switchyard/caching/internal/cache	1.036s
 ?   	switchyard/caching/internal/jobs	[no test files]
 === RUN   TestLive
 === RUN   TestLive/warm_and_invalidate
@@ -20,18 +20,18 @@ ok  	switchyard/caching/internal/cache	1.035s
 === RUN   TestLive/concurrent_misses
     live_test.go:149: live cold burst: 32 readers, one PostgreSQL read
 === RUN   TestLive/redis_paused
-    live_test.go:180: Redis paused for 2s: fallback read and committed write in 511ms
---- PASS: TestLive (1.16s)
-    --- PASS: TestLive/warm_and_invalidate (0.03s)
+    live_test.go:180: Redis paused for 2s: fallback read and committed write in 522ms
+--- PASS: TestLive (1.19s)
+    --- PASS: TestLive/warm_and_invalidate (0.02s)
     --- PASS: TestLive/expiry (0.52s)
-    --- PASS: TestLive/concurrent_misses (0.04s)
-    --- PASS: TestLive/redis_paused (0.52s)
+    --- PASS: TestLive/concurrent_misses (0.06s)
+    --- PASS: TestLive/redis_paused (0.53s)
 PASS
-ok  	switchyard/caching/internal/cache	2.191s
+ok  	switchyard/caching/internal/cache	2.220s
 === RUN   TestColdBurst
     repository_test.go:81: stampede: origin reads = 32, want 1
 --- FAIL: TestColdBurst (0.01s)
 FAIL
-FAIL	switchyard/caching/internal/cache	0.034s
+FAIL	switchyard/caching/internal/cache	0.035s
 FAIL
 negative control: removing singleflight restored the stampede

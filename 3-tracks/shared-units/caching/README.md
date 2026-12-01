@@ -36,5 +36,5 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Build and verify an inventory cache with a measurable load.
+- [Exercises](exercises.md): extend what you built by caching "no such job" safely and jittering the TTL; then cache warehouse balances, and measure where singleflight's sharing stops. All optional.
 - [Self-check](self-check.md). Explain the failure paths and draw the stale-fill race.

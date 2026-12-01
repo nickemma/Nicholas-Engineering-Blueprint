@@ -1,100 +1,32 @@
 # 04 Measure expiry and Redis failure
 
-> Caching · Week 1
+> Shared unit: Caching · Time: ~2 h · Builds on: 03
 
 ## The problem
 
-A cache can look correct while quietly serving a stale key or burning most of the request deadline when it stalls. Measure both cases directly.
+So far Redis has always answered. In production it won't, always. It restarts, it gets overloaded, a network blip stalls it for a couple of seconds. Two things must hold then:
+
+- **Reads and writes keep working.** The cache was added to save database reads; it must never be the reason a request fails. A request should lose about one cache timeout, not wait for Redis to come back.
+- **The damage is bounded.** If Redis was unreachable at the moment a write tried to invalidate the copy, the old copy is still there when Redis comes back. Something must stop it being served for ever.
+
+You can't take either on trust, because a cache that's slow when Redis stalls looks exactly like a working cache until the day Redis stalls. So this lesson measures both: a live test that pauses Redis on purpose, and a pause you cause by hand during a write.
 
 ## The mental model
 
 ~~~text
-Redis expires a copy → next read gets a later database revision
-Redis stops replying → cache deadline expires → PostgreSQL still serves reads and writes
+Redis stops replying → each cache call times out after 125 ms → PostgreSQL answers
+write during the pause → commit succeeds → DEL times out → old copy stays → TTL removes it
 ~~~
 
 ## The pattern
 
-Read TTL from Redis and observe the key disappear. Inject a stall long enough for cache operation deadlines to fire. Check that the read goes to PostgreSQL and that the database write remains committed when invalidation fails. Treat the pauses and database read counts as lab measurements. [Redis expiration](https://redis.io/docs/latest/commands/expire/)
+**Measure failure behaviour as numbers: elapsed time, database reads, and which revision a read returns.** Pause Redis with `CLIENT PAUSE`, which makes it hold every client's command for a set time, exactly like a stall. Check the read and write still finish well inside the request deadline, and that the logs show which cache steps failed.
 
 ## Build it
 
-### Exercise the repository from a CLI
+### Step 1: A live test against real Redis and PostgreSQL
 
-Each command gets a deadline. Use `init` to create the job table, then use `get` and `set` to inspect a job. The concurrent check runs readers in one process.
-
-Create `cmd/jobs/main.go`.
-
-<!-- file: cmd/jobs/main.go -->
-~~~go
-package main
-
-import (
-	"context"
-	"encoding/json"
-	"errors"
-	"log"
-	"log/slog"
-	"os"
-	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
-	"switchyard/caching/internal/cache"
-	"switchyard/caching/internal/jobs"
-)
-
-func run(ctx context.Context, args []string) error {
-	if len(args) == 0 {
-		return errors.New("choose init, get ID, or set ID STATE")
-	}
-	dsn := os.Getenv("CACHE_DATABASE_URL")
-	if dsn == "" {
-		return errors.New("CACHE_DATABASE_URL is required")
-	}
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	origin := jobs.Postgres{DB: db}
-	if args[0] == "init" && len(args) == 1 {
-		return origin.Init(ctx)
-	}
-	if !(args[0] == "get" && len(args) == 2 || args[0] == "set" && len(args) == 3) {
-		return errors.New("choose init, get ID, or set ID STATE")
-	}
-	client, err := cache.OpenRedis(os.Getenv("CACHE_REDIS_URL"))
-	if err != nil {
-		return err
-	}
-	defer client.Close()
-	repo := cache.New(origin, cache.Redis{Client: client}, 5*time.Second, slog.Default())
-	var job jobs.Job
-	if args[0] == "get" {
-		job, err = repo.Load(ctx, args[1])
-	} else {
-		job, err = repo.Save(ctx, args[1], args[2])
-	}
-	if err != nil {
-		return err
-	}
-	return json.NewEncoder(os.Stdout).Encode(job)
-}
-
-func main() {
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-	defer cancel()
-	if err := run(ctx, os.Args[1:]); err != nil {
-		log.Fatal(err)
-	}
-}
-~~~
-
-### Count PostgreSQL reads and inject a Redis stall
-
-Wrap the real PostgreSQL adapter with the same read counter from lesson 03. Check PTTL before waiting for expiry. For the stall, issue `CLIENT PAUSE` from a separate test connection and check that the cache path logs its timeouts.
-
-Create `internal/cache/live_test.go`.
+Create `internal/cache/live_test.go`:
 
 <!-- file: internal/cache/live_test.go -->
 ~~~go
@@ -282,7 +214,12 @@ func TestLive(t *testing.T) {
 }
 ~~~
 
-## Check it
+It only runs when `CACHE_TEST_LIVE=1`; otherwise it skips, so `go test ./...` still works without containers. When it runs, it uses the real PostgreSQL and Redis from the environment, wrapped in lesson 03's `originProbe` so every database read is counted. Each subtest uses a fresh random job ID from `rand.Text()`, so they don't interfere.
+
+- **`warm_and_invalidate`**: a cold read and a warm read must make one database read in total. A write must leave no copy, and the next read must load revision 2.
+- **`expiry`**: with a 500 ms TTL, the copy's `PTTL` (remaining lifetime in milliseconds) must be positive and at most 500. Then it writes revision 2 **directly to PostgreSQL**, bypassing invalidation, and waits for Redis to drop the key. A missing job must not be cached. The next read must load revision 2: expiry alone fixed the stale copy. Three database reads in total.
+- **`concurrent_misses`**: lesson 03's burst, live: 32 goroutines released at once, one PostgreSQL read.
+- **`redis_paused`**: warms a copy, then pauses Redis for 2 seconds from a **separate** connection. During the pause it reads and writes through the repository, and requires both to finish in under 1.5 s, the write to have committed revision 2, and the log to contain both `cache lookup failed` and `cache invalidation failed`.
 
 ~~~bash
 go vet ./... && go test -race -count=1 ./...
@@ -290,4 +227,107 @@ go vet ./... && go test -race -count=1 ./...
 
 <!-- run: go vet ./... && go test -race -count=1 ./... -->
 
-`TestLive` skips when the lab is absent. The [live gate](../gate/README.md) runs it with two disposable services. If the stall case stops at a database error, check the database connection and deadline separately from the Redis warning.
+Now run it against your lab. If you stopped the containers after lesson 02, start them again as there, and re-export both URLs.
+
+~~~bash
+CACHE_TEST_LIVE=1 go test -race -count=1 -v -run TestLive ./internal/cache
+~~~
+
+~~~text
+=== RUN   TestLive
+=== RUN   TestLive/warm_and_invalidate
+    live_test.go:70: cold read and warm read: one PostgreSQL read total
+    live_test.go:80: write invalidation: revision 2 loaded from PostgreSQL
+=== RUN   TestLive/expiry
+    live_test.go:121: expiration: the stored copy expired and the next read loaded revision 2
+=== RUN   TestLive/concurrent_misses
+    live_test.go:149: live cold burst: 32 readers, one PostgreSQL read
+=== RUN   TestLive/redis_paused
+    live_test.go:180: Redis paused for 2s: fallback read and committed write in 522ms
+--- PASS: TestLive (1.18s)
+    --- PASS: TestLive/warm_and_invalidate (0.02s)
+    --- PASS: TestLive/expiry (0.52s)
+    --- PASS: TestLive/concurrent_misses (0.04s)
+    --- PASS: TestLive/redis_paused (0.53s)
+PASS
+ok  	switchyard/caching/internal/cache	2.214s
+~~~
+
+During a 2-second Redis pause, a read and a committed write took 522 ms together. Most of that is the 125 ms cache timeouts, one after another; your number will differ. The gate allows up to 1.5 s.
+
+### Step 2: Pause Redis during a write, by hand
+
+The live test proves a write *succeeds* during a pause. Now look at what it leaves behind. Read `job-1` so there's a copy, check its lifetime, then pause Redis for 2 seconds and work through it:
+
+~~~bash
+./jobs get job-1
+rc PTTL switchyard:job:v1:job-1
+rc CLIENT PAUSE 2000 ALL
+time ./jobs get job-1
+time ./jobs set job-1 running
+~~~
+
+~~~text
+{"id":"job-1","state":"queued","revision":4}
+4712
+OK
+WARN cache lookup failed error="i/o timeout"
+WARN cache lookup failed error="i/o timeout"
+WARN cache fill failed error="i/o timeout"
+{"id":"job-1","state":"queued","revision":4}
+
+real	0m0.401s
+WARN job saved but cache invalidation failed error="i/o timeout"
+{"id":"job-1","state":"running","revision":5}
+
+real	0m0.162s
+~~~
+
+(`user` and `sys` times trimmed. Your revision numbers depend on what you did in lesson 02.) The read cost three timeouts, about 0.4 s: the first lookup, the recheck inside the shared load from lesson 03, and the fill. Each gave up after 125 ms, and PostgreSQL answered. The write committed revision 5, and its invalidation timed out. Now wait for the pause to end and read again:
+
+~~~bash
+sleep 2; ./jobs get job-1
+sleep 5; ./jobs get job-1
+~~~
+
+~~~text
+{"id":"job-1","state":"queued","revision":4}
+{"id":"job-1","state":"running","revision":5}
+~~~
+
+Redis is back, and the read returns **revision 4**: the copy the failed invalidation couldn't delete. The database has had revision 5 for two seconds. Once the 5-second TTL ran out, the next read found revision 5. That's the bound in action: a failed invalidation costs at most one TTL of staleness, never more. Stop the lab when you've finished:
+
+~~~bash
+docker rm -fv lab-redis lab-pg
+~~~
+
+## Check it
+
+1. The paused read took about 0.4 s, not 0.125 s. Where did the three timeouts come from?
+2. What would happen to the paused read if `OpenRedis` left the client's retries at their default?
+3. After the pause, a read returned revision 4 although revision 5 was committed. Is that a bug? What limits it?
+4. How would you choose the TTL for job status in a real system?
+
+<details>
+<summary>Answers</summary>
+
+1. The first `lookup` in `Load`, then the recheck `lookup` inside the shared function (lesson 03), then the `Put` in `fill`. Each is a separate Redis call with its own 125 ms deadline.
+2. Each call could retry, and each retry waits for its own timeout, so one stalled lookup could cost several times 125 ms. Those delays add up on every request during the stall. Turning retries off (`MaxRetries = -1`) keeps the worst case at one timeout per call.
+3. It's the documented trade-off of cache-aside, not a bug: the write can't delete a copy in a Redis it can't reach. The TTL limits it. The stale copy was served for at most 5 seconds. A shorter TTL bounds it more tightly and costs more database reads.
+4. From how stale the reader can tolerate, and how much load the database can take. A status dashboard can probably accept a few seconds of staleness; a billing decision can't, and shouldn't read through a cache at all. The TTL is a business decision written as a number.
+
+</details>
+
+This proves Redis failure costs a bounded amount of time rather than failed requests, that a write during a failure still commits, and that the stale copy it leaves expires within the TTL. It doesn't prove anything about Redis failing for longer than the pause, or about many replicas: those still each fall back to PostgreSQL, which must then absorb the full read load.
+
+## If it goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `TestLive` says `SKIP` | `CACHE_TEST_LIVE` isn't 1 | Run with `CACHE_TEST_LIVE=1`, and both URLs exported |
+| `redis_paused` fails on elapsed time | Retries are on, or the client ignores the context | Keep `MaxRetries = -1` and `ContextTimeoutEnabled = true` |
+| `expiry` fails with `Redis key did not expire` | The copy was stored without a TTL | Store with `SET ... EX`, via `Put` |
+| A read after the pause never returns the new revision | The copy has no expiry | Check `rc TTL` on the key; it must be positive |
+| `did not observe the cache failures` | The logger the test passes isn't used | Log cache failures through the repository's logger |
+
+Read more: Redis documentation, [`EXPIRE`](https://redis.io/docs/latest/commands/expire/) and [`CLIENT PAUSE`](https://redis.io/docs/latest/commands/client-pause/).

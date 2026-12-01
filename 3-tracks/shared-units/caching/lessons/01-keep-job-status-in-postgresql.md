@@ -1,29 +1,33 @@
 # 01 Keep job status in PostgreSQL
 
-> Caching · Week 1
+> Shared unit: Caching · Time: ~2 h · Builds on: 00
 
 ## The problem
 
-A dashboard polls the same job status repeatedly. Those identical reads use PostgreSQL connections that could be serving writes or other reads. Establish an authoritative read first so you can count what the cache saves.
+Before you add a cache, you need two things it can't give you.
+
+The first is the **truth**. A cache holds copies; somewhere there has to be the one place the real value lives, the **source of truth**, or **origin**. Here that's PostgreSQL. If Redis lost every key tomorrow, nothing would be lost, only slower.
+
+The second is a way to tell **which** copy you're looking at. A job's status goes from `queued` to `running` to `done`. If a read returns `running`, is that the current state, or a copy from before it finished? With the status alone you can't tell. So every committed change gets a number, a **revision**, that only goes up. A copy with a lower revision than the database's is stale, and tests can prove it.
+
+This lesson builds that origin: one row per job, with a revision that increases even when many writers change the same job at once.
 
 ## The mental model
 
 ~~~text
-reader → PostgreSQL → id, state, revision
-writer → PostgreSQL → next revision
+reader → PostgreSQL → {id, state, revision}
+writer → PostgreSQL → revision + 1, in one statement
 ~~~
 
 ## The pattern
 
-Keep one status row per job. Each committed update advances its revision. The cache will copy the whole row so its tests can tell a stale response from a fresh one.
+**Keep one authoritative row per job, and advance its revision atomically on every write.** "Atomically" matters: the read of the old revision and the write of the new one must be one statement, or two concurrent writers can both read 5 and both write 6.
 
 ## Build it
 
-### Pin the clients
+### Step 1: Start the module and pin the clients
 
-Use pgx for the job table, go-redis for the cache, and Go's singleflight package for concurrent reads.
-
-Create `go.mod`.
+This unit uses three libraries: **pgx** for PostgreSQL, as in Core 03; **go-redis** for Redis, from lesson 02; and Go's **singleflight** package, from lesson 03. Create `go.mod`:
 
 <!-- file: go.mod -->
 ~~~text
@@ -48,7 +52,7 @@ require (
 )
 ~~~
 
-Create `go.sum`.
+And the checksums, so your build fetches exactly what the lessons used. Create `go.sum`:
 
 <!-- file: go.sum -->
 ~~~text
@@ -96,11 +100,9 @@ gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
 gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=
 ~~~
 
-### Define the backing store
+### Step 2: The job store
 
-Use one atomic upsert so concurrent writes have distinct revisions.
-
-Create `internal/jobs/postgres.go`.
+Create `internal/jobs/postgres.go`:
 
 <!-- file: internal/jobs/postgres.go -->
 ~~~go
@@ -157,7 +159,76 @@ func (p Postgres) Save(ctx context.Context, id, state string) (Job, error) {
 }
 ~~~
 
-## Check it
+- `ValidID` and `ValidState` are the rules for input: an ID of up to 80 letters, digits and dashes, and one of three states. The cache uses them in lesson 02, so bad input is refused before it reaches either store.
+- `Job` is the whole row, with JSON tags. The cache will store this exact JSON.
+- `Postgres` wraps a connection pool. Its three methods are the only way the rest of the code touches the table.
+- `Init` creates the table. The `CHECK` constraints mean PostgreSQL itself refuses an unknown state or a revision below 1, whatever the Go code does.
+- `Load` reads one job. If there's no such job, `Scan` returns `pgx.ErrNoRows`.
+- `Save` is the atomic write: an `INSERT ... ON CONFLICT (id) DO UPDATE`, often called an **upsert**. A new job is inserted with revision 1. An existing job has its state replaced and its revision set to `cache_lab_jobs.revision + 1`, the value **in the row**, computed by PostgreSQL inside the statement. `RETURNING revision` hands back the revision this write produced.
+
+### Step 3: A command to drive it
+
+The command grows in lesson 02. This first version talks to PostgreSQL directly. Create `cmd/jobs/main.go`:
+
+<!-- file: cmd/jobs/main.go -->
+~~~go
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"switchyard/caching/internal/jobs"
+)
+
+func run(ctx context.Context, args []string) error {
+	if len(args) == 0 {
+		return errors.New("choose init, get ID, or set ID STATE")
+	}
+	dsn := os.Getenv("CACHE_DATABASE_URL")
+	if dsn == "" {
+		return errors.New("CACHE_DATABASE_URL is required")
+	}
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	origin := jobs.Postgres{DB: db}
+	if args[0] == "init" && len(args) == 1 {
+		return origin.Init(ctx)
+	}
+	if !(args[0] == "get" && len(args) == 2 || args[0] == "set" && len(args) == 3) {
+		return errors.New("choose init, get ID, or set ID STATE")
+	}
+	var job jobs.Job
+	if args[0] == "get" {
+		job, err = origin.Load(ctx, args[1])
+	} else {
+		job, err = origin.Save(ctx, args[1], args[2])
+	}
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(os.Stdout).Encode(job)
+}
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	if err := run(ctx, os.Args[1:]); err != nil {
+		log.Fatal(err)
+	}
+}
+~~~
+
+- `init` creates the table; `get ID` loads a job; `set ID STATE` saves one. Each prints the job as JSON.
+- The database address comes from `CACHE_DATABASE_URL`. `main` gives the whole command a 4-second deadline and turns an error into `log.Fatal`, which prints it and exits 1.
 
 ~~~bash
 go vet ./... && go test -race -count=1 ./...
@@ -165,4 +236,83 @@ go vet ./... && go test -race -count=1 ./...
 
 <!-- run: go vet ./... && go test -race -count=1 ./... -->
 
-An empty package test report at this stage means the source compiled and there are no test functions yet. In the live gate, the first save must produce revision 1 and an update must produce revision 2.
+There are no tests yet, so `go test` reports `[no test files]` for each package. That's expected.
+
+### Step 4: Read and write
+
+Start PostgreSQL on a random loopback port and point the command at it:
+
+~~~bash
+docker run -d --name lab-pg -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=lab -e POSTGRES_DB=caching postgres:17
+until docker exec lab-pg pg_isready -h 127.0.0.1 -d caching; do sleep 1; done
+export CACHE_DATABASE_URL="postgres://postgres:lab@$(docker port lab-pg 5432/tcp)/caching?sslmode=disable"
+go build -o jobs ./cmd/jobs
+./jobs init
+./jobs set job-1 queued
+./jobs set job-1 running
+./jobs get job-1
+~~~
+
+~~~text
+{"id":"job-1","state":"queued","revision":1}
+{"id":"job-1","state":"running","revision":2}
+{"id":"job-1","state":"running","revision":2}
+~~~
+
+The first `set` inserted the job at revision 1, the second advanced it to 2, and `get` reads back what's committed. Now the failures:
+
+~~~bash
+./jobs get nope; echo "exit $?"
+./jobs set job-1 paused; echo "exit $?"
+~~~
+
+~~~text
+no rows in result set
+exit 1
+ERROR: new row for relation "cache_lab_jobs" violates check constraint "cache_lab_jobs_state_check" (SQLSTATE 23514)
+exit 1
+~~~
+
+(Log timestamps trimmed, here and below.) A missing job is an error, not an empty job, and an unknown state is refused by the table's `CHECK` constraint. Lesson 02's code checks the state before it reaches the database, but the constraint stays as the last line of defence.
+
+### Step 5: Twenty writers at once
+
+Start 20 `set` commands in the background for the same new job, wait for all of them, then read it:
+
+~~~bash
+for i in $(seq 20); do ./jobs set job-2 running > /dev/null & done; wait; ./jobs get job-2
+~~~
+
+~~~text
+{"id":"job-2","state":"running","revision":20}
+~~~
+
+Twenty separate processes, racing, and the revision is exactly 20: every write got its own number. PostgreSQL serialised the upserts on that one row, and each computed `revision + 1` from the value the previous one left. Leave `lab-pg` running for lesson 02.
+
+## Check it
+
+1. Why does the job need a revision, when it already has a state?
+2. Suppose `Save` first ran `SELECT revision` and then a separate `UPDATE ... SET revision = $old + 1`. What could the 20-writer test show instead of 20?
+3. Lesson 02's code validates the state before saving. Why keep the `CHECK` constraint too?
+
+<details>
+<summary>Answers</summary>
+
+1. States repeat: a job can be `running` now and `running` after a restart. A revision only increases, so comparing two copies' revisions tells you which is newer. The tests in lesson 04 use it to tell a stale copy from a fresh one.
+2. Fewer than 20. Two writers can both read the same old revision and both write the same new one, so updates are lost. The single upsert computes the new revision from the row inside one statement, so that can't happen.
+3. The database is the one thing every writer goes through: this command, a migration, a person with `psql`, a future service. A constraint holds for all of them. The Go check gives a nicer error sooner, and the constraint guarantees the rule.
+
+</details>
+
+This proves the origin stores one row per job, refuses bad states, and gives every write its own revision, even under concurrency. It doesn't cache anything yet: every read is a database read. Lesson 02 changes that.
+
+## If it goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `CACHE_DATABASE_URL is required` | The variable isn't set in this shell | Run the `export` line again |
+| `relation "cache_lab_jobs" does not exist` | You haven't run `init` | `./jobs init` |
+| `failed to connect ... connection refused` | PostgreSQL isn't ready, or the container was removed | Wait for `pg_isready`, or start it again and re-export the URL (the port changes) |
+| The 20-writer test shows less than 20 | `Save` doesn't compute the revision in one statement | Use the upsert with `revision = cache_lab_jobs.revision + 1` |
+
+Read more: PostgreSQL documentation, [`INSERT ... ON CONFLICT`](https://www.postgresql.org/docs/17/sql-insert.html#SQL-ON-CONFLICT).
