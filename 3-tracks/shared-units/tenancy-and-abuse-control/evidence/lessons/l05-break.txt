@@ -1,0 +1,24 @@
+=== RUN   TestPeekPolicy
+-- who may do what (burst 20)
+no token                           → 401 authentication required
+a made-up token                    → 401 authentication required
+acme reader reads shared           → 200 {"id":"shared","name":"Acme fixture"}
+blue reader reads shared           → 200 {"id":"shared","name":"Blue fixture"}
+acme reader reads blue-only        → 404 job not found
+acme reader reads absent           → 404 job not found
+acme reader creates                → 201
+acme writer sends a tenant field   → 400 invalid job
+acme writer creates new            → 409 job already exists
+acme writer creates new again      → 409 job already exists
+blue reader reads new              → 404 job not found
+-- how much (burst 2, one token a second)
+acme read 1                        → 200 {"id":"shared","name":"Acme fixture"}
+acme read 2                        → 200 {"id":"shared","name":"Acme fixture"}
+acme read 3                        → 429 tenant quota exhausted  (Retry-After: 1)
+no token, acme bucket empty        → 401 authentication required
+blue read 1                        → 200 {"id":"shared","name":"Blue fixture"}
+acme read 4, 0.4 s later           → 429 tenant quota exhausted  (Retry-After: 1)
+acme read 5, 1 s later             → 200 {"id":"shared","name":"Acme fixture"}
+--- PASS: TestPeekPolicy (0.01s)
+PASS
+ok  	switchyard/tenantlab/internal/api	0.014s

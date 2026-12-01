@@ -1,29 +1,61 @@
 # 01 Issue a tenant access token
 
-> Tenancy and abuse control · Week 1
+> Shared unit: Tenancy and abuse control · Time: ~4 h · Builds on: 00
 
 ## The problem
 
-A caller asks to read a job. The service needs a trustworthy way to know which client is calling and which tenant that client belongs to.
+Acme's dashboard asks the jobs API for a job like this:
+
+~~~text
+GET /jobs/shared?tenant=acme
+~~~
+
+It works. Then someone at Blue opens their browser's developer tools, sees their own dashboard send `?tenant=blue`, and changes one word. Now they're reading Acme's job. Nothing was hacked. The API simply believed what the request said.
+
+The tenant has to come from somewhere the caller can't edit. The first idea is to give every client a secret and send it with every request. That works for one service, but it spreads badly: every service that checks requests needs a copy of every client's secret, a leak at any one of them is a leak of all of them, and a secret sent a million times a day doesn't expire.
+
+The usual answer is to send the secret **once**, to one service whose only job is checking secrets, and get back a short-lived **access token**: a statement like "this is client `acme-view`, tenant `acme`, role `reader`, valid for five minutes", with a signature from the issuer. The jobs API then checks the signature. It never sees the secret, and it doesn't need a database of clients.
+
+This lesson builds that issuer.
 
 ## The mental model
 
 ~~~text
-client ID + secret → issuer's provisioned client record
-                     → subject, tenant, role → sign with private key
+client ID + secret ──POST /token──▶ issuer
+                                     │ checks the secret against its provisioned record
+                                     │ reads subject, tenant and role FROM THAT RECORD
+                                     │ signs them with its private key
+client ◀──── access token (5 min) ───┘
+
+anyone ──GET /jwks.json──▶ issuer's PUBLIC keys, to check signatures with
 ~~~
+
+The token format is **JWT** (JSON Web Token). A JWT is three parts joined by dots:
+
+~~~text
+header . payload . signature
+~~~
+
+The header and payload are JSON, encoded as **base64url** (base64 with `-` and `_` instead of `+` and `/`, and no `=` padding, so the token is safe in a URL or header). The signature covers the first two parts. Two consequences shape everything that follows:
+
+- A JWT is **signed, not encrypted**. Anyone holding one can read the payload. Never put a secret in it.
+- Change a single character of the header or payload and the signature no longer matches. That's what makes the tenant in it trustworthy.
+
+The signature here uses **Ed25519**, an asymmetric algorithm. The issuer keeps a **private key** and signs with it. It publishes the matching **public key**, which can check signatures but can't make them, and can't be turned back into the private key. So the issuer can hand its public keys to every API, publicly, as a **JWKS** (JSON Web Key Set), and none of those APIs can mint tokens.
 
 ## The pattern
 
-The issuer authenticates a provisioned client and signs a short-lived JWT. The HTTP handler gets the claims from its own client registry. Keep the Ed25519 private key with the issuer and publish the public keys as a JWKS. The lab uses a fixed issuer and one intended resource audience. [JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html)
+**The tenant and role come from provisioning, never from the request.** The issuer authenticates the client with its secret, then reads who it is from its own records. A field in the request that claims a tenant is ignored.
+
+Then: **sign with a private key that never leaves the issuer, publish only public keys, and keep tokens short-lived.** An access token is a *bearer* token: whoever holds it can use it, like cash. A five-minute lifetime limits what a stolen one is worth.
 
 ## Build it
 
-### Pin the libraries
+### Step 1: Create the module
 
-Use a JWT library for signature and claim handling, pgx for the job store, and go-redis and x/time for the quotas.
+The module pins four libraries: `golang-jwt/jwt` for token signing and checking, `pgx` for PostgreSQL (lesson 04), `go-redis` (lesson 06), and `x/time` for the in-memory rate limiter (lesson 05). Pinning them all now means `go.sum` is written once.
 
-Create `go.mod`.
+Create `go.mod`:
 
 <!-- file: go.mod -->
 ~~~text
@@ -50,11 +82,9 @@ require (
 )
 ~~~
 
-### Keep the pinned dependency checksums
+The second `require` block lists libraries those four depend on. `// indirect` means your code doesn't import them itself.
 
-Record the hashes next to the module file.
-
-Create `go.sum`.
+Create `go.sum`, the checksums Go checks every download against:
 
 <!-- file: go.sum -->
 ~~~text
@@ -106,11 +136,20 @@ gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
 gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=
 ~~~
 
-### Create the signing key ring
+You never edit `go.sum` by hand in your own projects: `go mod tidy` writes it. It's given here so your build uses exactly the versions the lessons were captured with.
 
-Mint a short-lived access token for a provisioned principal and serialize only public fields in the JWKS.
+<details>
+<summary>Hint: <code>missing go.sum entry</code> or <code>verifying module: checksum mismatch</code></summary>
 
-Create `internal/identity/issuer.go`.
+The file was copied incompletely or with changed whitespace. Copy it again, whole. A checksum mismatch means the downloaded code differs from what was recorded, which is exactly what `go.sum` exists to catch; don't "fix" it by deleting the line.
+
+</details>
+
+### Step 2: Principals and identifiers
+
+The issuer lives in one file, `internal/identity/issuer.go`, built in four parts. The first part says what a **principal** is.
+
+Create `internal/identity/issuer.go`:
 
 <!-- file: internal/identity/issuer.go -->
 ~~~go
@@ -145,7 +184,19 @@ type Principal struct {
 func (p Principal) Valid() bool {
 	return ValidID(p.Subject) && ValidID(p.Tenant) && (p.Role == "reader" || p.Role == "writer")
 }
+~~~
 
+- `Lifetime` is how long every token lives: five minutes. The verifier in lesson 02 also uses it, to refuse tokens that claim to live longer.
+- `ValidID` accepts 1–64 characters of letters, digits, `_` and `-`, starting with a letter or digit. Client IDs, tenant names, key IDs and job IDs all go through it. Those values end up in tokens, URLs, SQL parameters and Redis key names, and a short, plain alphabet means none of them can smuggle in a `/`, a `:`, a space or a 10 MB string.
+- `Principal` is *who a request acts as*: the subject (the client's ID), its tenant and its role.
+- `Valid` allows exactly two roles. A principal with role `admin`, or an empty tenant, is invalid everywhere in this unit, so a typo in provisioning fails loudly instead of granting something odd.
+
+### Step 3: The claims and the key ring
+
+Append the types for what goes *in* a token and what the issuer holds:
+
+<!-- append: internal/identity/issuer.go -->
+~~~go
 type Claims struct {
 	Tenant string `json:"tenant"`
 	Role   string `json:"role"`
@@ -176,7 +227,19 @@ type Issuer struct {
 	keys           map[string]*signingKey
 	active         string
 }
+~~~
 
+- `Claims` is the token's payload. `Tenant` and `Role` are this lab's own claims. `jwt.RegisteredClaims` is embedded, so its fields appear at the same level in the JSON: `iss` (issuer), `sub` (subject), `aud` (audience: which service the token is for), `exp` (expires at) and `iat` (issued at). Those are the standard names from the JWT specification.
+- `jwk` is one public key in the published set. `kid` names the key, `kty: "OKP"` and `crv: "Ed25519"` say what kind of key it is, `use: "sig"` and `alg: "EdDSA"` say it's only for checking signatures, and `x` is the 32-byte public key itself, base64url-encoded. The private part of an Ed25519 key would be called `d`. There is no `d` field in this struct, so there's no way to publish it by accident.
+- `signingKey` pairs a private key with `latestExp`: the expiry of the last token it signed. Lesson 03 uses that to decide when a key can be thrown away.
+- `Issuer` has a name and an audience (written into every token), a map of keys by ID, the ID of the **active** key (the one that signs), and a mutex, because the HTTP server will call it from many goroutines at once.
+
+### Step 4: The key's life
+
+A key goes through three stages: it's **staged** (published, but not yet signing), **activated** (signing new tokens), then **retired** (deleted, once no token it signed can still be in use). Append them:
+
+<!-- append: internal/identity/issuer.go -->
+~~~go
 func NewIssuer(name, audience string) *Issuer {
 	return &Issuer{name: name, audience: audience, keys: make(map[string]*signingKey)}
 }
@@ -219,7 +282,20 @@ func (i *Issuer) Retire(id string, now time.Time) error {
 	delete(i.keys, id)
 	return nil
 }
+~~~
 
+- `Stage` generates a fresh Ed25519 key pair from the operating system's random source and adds it to the ring. It refuses an invalid ID, a duplicate, or a fifth key (four is plenty for a rotation, and a bounded set keeps the published JWKS small).
+- `Activate` makes a staged key the signing key. It refuses a key that was never staged.
+- `Retire` deletes a key, but refuses if it's the active key or if `now` is before the expiry of the last token it signed.
+
+Why stage before activating, and why wait before retiring, is lesson 03. For now: the server will stage one key and activate it at startup.
+
+### Step 5: Sign tokens and publish the public keys
+
+Append the last part:
+
+<!-- append: internal/identity/issuer.go -->
+~~~go
 func (i *Issuer) Issue(p Principal, now time.Time) (string, error) {
 	if !p.Valid() {
 		return "", errors.New("invalid provisioned principal")
@@ -260,11 +336,38 @@ func (i *Issuer) JWKS() ([]byte, error) {
 }
 ~~~
 
-### Bind credentials to a principal
+`Issue`:
 
-Accept fixture credentials through the loopback token endpoint. Set the token response to no-store. The request carries no tenant or role fields.
+1. Refuses an invalid principal before doing anything else.
+2. Takes the lock and finds the active key. With no active key it returns an error, so it can never sign with nothing.
+3. Builds the claims. `now` is a parameter rather than `time.Now()` inside, so tests can pin the clock; the token expires `Lifetime` after it.
+4. Adds two header fields. `kid` names the signing key, so a verifier holding several public keys knows which one to use. `typ: "at+jwt"` marks it as an *access token*, the type defined in RFC 9068; lesson 02 refuses tokens of any other type.
+5. Signs, and if that worked, moves the key's `latestExp` forward.
 
-Create `internal/identity/http.go`.
+`JWKS` builds the published set from each key's **public** half (`key.private.Public()`), sorts it by ID so the output is stable, and encodes it as JSON.
+
+Check that it compiles:
+
+~~~bash
+go vet ./... && go build ./...
+~~~
+
+<!-- run: go vet ./... && go build ./... -->
+
+No output means no problems.
+
+<details>
+<summary>Hint: <code>"…" imported and not used</code> or <code>undefined: …</code></summary>
+
+One of the four parts is missing or was pasted out of order. The imports in part 1 are only all used once part 4 is in place. Compare the end of your file with the end of part 4.
+
+</details>
+
+### Step 6: The token endpoint
+
+The issuer needs an HTTP face: a route that exchanges a client's ID and secret for a token, and one that publishes the keys.
+
+Create `internal/identity/http.go`:
 
 <!-- file: internal/identity/http.go -->
 ~~~go
@@ -320,13 +423,187 @@ func (i *Issuer) Routes(clients map[string]Credential, now func() time.Time) htt
 }
 ~~~
 
-## Check it
+- `Credential` is a provisioned client: the SHA-256 hash of its secret, and its principal. Storing a hash means the server's memory (or a config dump) never holds the secret itself.
+- `GET /jwks.json` serves the public key set.
+- `POST /token` reads the client ID and secret with HTTP **Basic** authentication: the `Authorization: Basic …` header that `curl -u id:secret` sends.
+- It hashes the presented secret and compares hashes with `subtle.ConstantTimeCompare`. An ordinary `==` stops at the first different byte, so a wrong secret that shares a long prefix with the right one takes measurably longer to reject. Over many tries, an attacker can use that timing to guess a secret byte by byte. Constant-time comparison takes the same time whatever matches.
+- It computes the hash and the comparison **before** deciding, even for an unknown client (whose `Secret` is all zeros), and then checks all three conditions together. Unknown client, missing header and wrong secret all get the same `401` and the same `WWW-Authenticate` header, so the response doesn't tell a caller which client IDs exist.
+- On success it issues a token for `client.Principal`, the record. Nothing from the request body is read. Lesson 07's server fills `clients` from a file.
+- `Cache-Control: no-store` tells browsers and proxies not to keep a copy of a response that contains a live token.
+- The reply has the standard OAuth fields: `access_token`, `token_type: "Bearer"` and `expires_in` (seconds).
 
-~~~bash
-go vet ./... && go test -race -count=1 ./...
+### Step 7: Look inside a token
+
+There's nothing to call these from yet: the server arrives in lesson 07. But a Go test can call the routes directly, with `httptest`, and print what comes back. This one is a **probe**, not a real test: it prints rather than checks, so you can see a token being made. Lesson 03 replaces it with real tests.
+
+Create `internal/identity/peek_test.go`:
+
+<!-- file: internal/identity/peek_test.go -->
+~~~go
+package identity
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"fmt"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+// TestPeekIssue is a lesson probe. It prints what the issuer hands out.
+// Lesson 03 replaces it with real tests.
+func TestPeekIssue(t *testing.T) {
+	issuer := NewIssuer("switchyard-lab", "tenant-jobs")
+	if err := issuer.Stage("k1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := issuer.Activate("k1"); err != nil {
+		t.Fatal(err)
+	}
+	clients := map[string]Credential{"acme-view": {
+		Secret:    sha256.Sum256([]byte("acme-view-test-secret")),
+		Principal: Principal{Subject: "acme-view", Tenant: "acme", Role: "reader"},
+	}}
+	clock := func() time.Time { return time.Unix(1_767_225_600, 0) } // 2026-01-01 00:00 UTC
+	routes := issuer.Routes(clients, clock)
+	send := func(method, path, user, secret, body string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(method, path, strings.NewReader(body))
+		if user != "" {
+			request.SetBasicAuth(user, secret)
+		}
+		recorder := httptest.NewRecorder()
+		routes.ServeHTTP(recorder, request)
+		return recorder
+	}
+
+	keys := send("GET", "/jwks.json", "", "", "")
+	fmt.Printf("GET /jwks.json → %d\n%s\n\n", keys.Code, keys.Body)
+
+	refused := send("POST", "/token", "acme-view", "wrong-secret", "")
+	fmt.Printf("POST /token, wrong secret → %d, WWW-Authenticate: %s\n\n",
+		refused.Code, refused.Header().Get("WWW-Authenticate"))
+
+	issued := send("POST", "/token", "acme-view", "acme-view-test-secret", `{"tenant":"blue","role":"writer"}`)
+	fmt.Printf("POST /token, right secret → %d, Cache-Control: %s\n%s\n",
+		issued.Code, issued.Header().Get("Cache-Control"), issued.Body)
+	if issued.Code != 200 {
+		t.Fatal("no token issued")
+	}
+
+	_, rest, _ := strings.Cut(issued.Body.String(), `"access_token":"`)
+	token, _, _ := strings.Cut(rest, `"`)
+	parts := strings.Split(token, ".")
+	fmt.Printf("the token has %d parts\n", len(parts))
+	for i, name := range []string{"header", "payload"} {
+		decoded, err := base64.RawURLEncoding.DecodeString(parts[i])
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Printf("%-10s %s\n", name+":", decoded)
+	}
+	signature, _ := base64.RawURLEncoding.DecodeString(parts[2])
+	fmt.Printf("%-10s %d bytes\n", "signature:", len(signature))
+}
 ~~~
 
-<!-- run: go vet ./... && go test -race -count=1 ./... -->
+- It provisions one client, `acme-view`, a reader in tenant `acme`, with a test-only secret.
+- The clock is fixed at 2026-01-01 00:00 UTC (Unix time 1767225600), so the token's times are the same on every run.
+- It asks for the key set, then for a token with the wrong secret, then with the right one. The successful request also sends a body asking for tenant `blue` and role `writer`.
+- It splits the token at the dots and decodes the first two parts with `base64.RawURLEncoding` (base64url, no padding).
 
+~~~bash
+go test -count=1 -v -run TestPeekIssue ./internal/identity
+~~~
 
-The local issuer generates its keys in memory. The token endpoint uses fixture client credentials as a small teaching interface. The unit runs on loopback with generated credentials. Use the Core 08 TLS lessons for transport protection across machines.
+<!-- run: go test -count=1 -v -run TestPeekIssue ./internal/identity -->
+
+~~~text
+=== RUN   TestPeekIssue
+GET /jwks.json → 200
+{"keys":[{"kid":"k1","kty":"OKP","crv":"Ed25519","use":"sig","alg":"EdDSA","x":"I6-x2F072iyhW0Ncz-hwwZK7Bgq7uAfBZMas-RJCsho"}]}
+
+POST /token, wrong secret → 401, WWW-Authenticate: Basic realm="switchyard-lab"
+
+POST /token, right secret → 200, Cache-Control: no-store
+{"access_token":"eyJhbGciOiJFZERTQSIsImtpZCI6ImsxIiwidHlwIjoiYXQrand0In0.eyJ0ZW5hbnQiOiJhY21lIiwicm9sZSI6InJlYWRlciIsImlzcyI6InN3aXRjaHlhcmQtbGFiIiwic3ViIjoiYWNtZS12aWV3IiwiYXVkIjpbInRlbmFudC1qb2JzIl0sImV4cCI6MTc2NzIyNTkwMCwiaWF0IjoxNzY3MjI1NjAwfQ.20-aLflwFHbCK_umwqE8DSbBc7XPuwYJDgXCIEomNql4qJM7QQC_i8u7radnMnQb-6Fbb_ZeymTAiAjV12buBg","expires_in":300,"token_type":"Bearer"}
+
+the token has 3 parts
+header:    {"alg":"EdDSA","kid":"k1","typ":"at+jwt"}
+payload:   {"tenant":"acme","role":"reader","iss":"switchyard-lab","sub":"acme-view","aud":["tenant-jobs"],"exp":1767225900,"iat":1767225600}
+signature: 64 bytes
+--- PASS: TestPeekIssue (0.00s)
+PASS
+ok  	switchyard/tenantlab/internal/identity	0.011s
+~~~
+
+Your `x` value and the token's last part differ: each run generates a new key. Read it top to bottom:
+
+- The key set has one key, `k1`, with only public fields. No `d`.
+- The wrong secret got `401` and a `WWW-Authenticate` header naming the scheme to use.
+- The right secret got `200`, a token, and `no-store`.
+- The header says how it was signed (`EdDSA`), with which key (`k1`), and what it is (`at+jwt`).
+- The payload says tenant **`acme`**, role **`reader`**, although the request body asked for `blue` and `writer`. The record decided.
+- `exp − iat` is 300 seconds: five minutes.
+- The signature is 64 bytes, the size of every Ed25519 signature.
+
+You just read the whole payload without any key. So can anyone who sees the token: in a log line, a browser's history, an error report. That's why the token holds only the principal, and why it expires quickly.
+
+## Break it
+
+Delete the three lines that call `issuer.Activate("k1")` in the probe, so the key is staged but never activated, and run it again:
+
+~~~text
+=== RUN   TestPeekIssue
+GET /jwks.json → 200
+{"keys":[{"kid":"k1","kty":"OKP","crv":"Ed25519","use":"sig","alg":"EdDSA","x":"XEHUdKM-0ectq6KqNQc7ri6m7tQuJ294WLMlv2AOm5Q"}]}
+
+POST /token, wrong secret → 401, WWW-Authenticate: Basic realm="switchyard-lab"
+
+POST /token, right secret → 503, Cache-Control:
+token unavailable
+
+    peek_test.go:47: no token issued
+--- FAIL: TestPeekIssue (0.00s)
+FAIL
+FAIL	switchyard/tenantlab/internal/identity	0.009s
+FAIL
+~~~
+
+The key set still lists `k1`: staging publishes. But nothing signs, so the token route answers `503 token unavailable` instead of issuing something unsigned or crashing. Failing closed like this is what you want from security code: when something is missing, refuse.
+
+Put the three lines back before you go on.
+
+## Check it
+
+1. A client sends `{"tenant":"blue"}` in its `/token` request. Where in the code is that ignored, and where does the tenant come from instead?
+2. Someone copies an access token out of a log file. What can they learn from it, what can they do with it, and for how long?
+3. Why hash the stored secret, and why compare hashes in constant time?
+4. Why is it safe to publish `x` to the world, and what would publishing `d` allow?
+5. Why does every token carry a `kid` in its header?
+
+<details>
+<summary>Answers</summary>
+
+1. The `/token` handler never reads the body. It issues a token for `client.Principal`, the provisioned record found by the client ID that the secret authenticated.
+2. They can read the subject, tenant, role and times, since the payload is only encoded. They can call the API as that client, with that client's role, until `exp`: at most five minutes after it was issued. That's why the lifetime is short and responses aren't cached.
+3. Hashing means the server never holds the secret itself, only something that can check it. A constant-time comparison takes the same time whichever bytes differ, so response timing can't be used to guess the secret byte by byte.
+4. `x` is the public key: it checks signatures but can't make them, and the private key can't be computed from it. `d` is the private key: anyone holding it could sign tokens for any tenant and role.
+5. So a verifier holding several public keys (during a rotation, lesson 03) knows which one to check the signature with, instead of trying them all.
+
+</details>
+
+This proves the issuer mints tokens only for provisioned clients, takes the principal from its records, and publishes only public keys. It doesn't prove anything *checks* those tokens yet. That's lesson 02.
+
+## If it goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `invalid provisioned principal` from `Issue` | A role other than `reader`/`writer`, or an ID outside `ValidID`'s alphabet | Fix the principal; an ID like `acme view` or `acme.view` is refused |
+| `POST /token` → `503` | No active key: `Activate` wasn't called, or was called with an ID that wasn't staged | Stage, then activate the same ID |
+| `POST /token` → `401` with the right secret | The `Credential` holds the hash of a different string, or the client ID differs | Compare `sha256.Sum256([]byte(secret))` with the stored hash; check the ID's spelling |
+| `duplicate key ID or key set full` | Staging an ID twice, or a fifth key | Use a new ID; retire an old key first |
+| The decoded payload shows the wrong tenant | The record in `clients` is wrong | The token says what the record says; fix provisioning |
+
+Read more: [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html), the JWT specification, sections 1–4 (short), and [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html), the profile for JWT access tokens that this lab follows.

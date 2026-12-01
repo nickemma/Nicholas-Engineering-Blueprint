@@ -1,0 +1,94 @@
+=== build and start
+$ go build -o bin/tenant-lab ./cmd/tenant-lab && ls -l clients.json | cut -c1-10
+-rw-------
+$ cat lab.log | cut -c21-
+tenant lab listening on 127.0.0.1:8080
+=== issuer
+$ say http://127.0.0.1:8080/jwks.json
+{"keys":[{"kid":"startup","kty":"OKP","crv":"Ed25519","use":"sig","alg":"EdDSA","x":"56SbdIzifpF6XEPdj7Jfn_eRXcOD3hFTMyIGn9b9i1E"}]}
+→ 200
+$ say -X POST http://127.0.0.1:8080/token
+client authentication required
+→ 401
+$ say -u acme-view:guess -X POST http://127.0.0.1:8080/token
+client authentication required
+→ 401
+$ acme_view=$(token acme-view); echo "${acme_view:0:40}... (${#acme_view} characters)"
+eyJhbGciOiJFZERTQSIsImtpZCI6InN0YXJ0dXAi... (324 characters)
+=== jobs
+$ say -H "Authorization: Bearer $acme_view" http://127.0.0.1:8080/jobs/shared
+{"id":"shared","name":"Acme fixture"}
+→ 200
+$ say -H "Authorization: Bearer $blue_view" http://127.0.0.1:8080/jobs/shared
+{"id":"shared","name":"Blue fixture"}
+→ 200
+$ say -H "Authorization: Bearer $acme_view" http://127.0.0.1:8080/jobs/blue-only
+job not found
+→ 404
+$ say http://127.0.0.1:8080/jobs/shared
+authentication required
+→ 401
+$ say -H "Authorization: Bearer $acme_view" -d '{"id":"demo","name":"Demo job"}' http://127.0.0.1:8080/jobs
+permission denied
+→ 403
+$ say -H "Authorization: Bearer $acme_write" -d '{"id":"demo","name":"Demo job"}' http://127.0.0.1:8080/jobs
+→ 201
+$ say -H "Authorization: Bearer $acme_view" http://127.0.0.1:8080/jobs/demo
+{"id":"demo","name":"Demo job"}
+→ 200
+$ say -H "Authorization: Bearer $blue_view" http://127.0.0.1:8080/jobs/demo
+job not found
+→ 404
+$ docker exec tenant-pg psql -X -U postgres -d tenancy -c 'SELECT * FROM tenant_lab.jobs ORDER BY tenant, id'
+ tenant |    id     |         name
+--------+-----------+----------------------
+ acme   | demo      | Demo job
+ acme   | shared    | Acme fixture
+ blue   | blue-only | Blue private fixture
+ blue   | shared    | Blue fixture
+(4 rows)
+
+=== local quota
+$ for n in $(seq 7); do curl -s -o /dev/null -w "%{http_code} %header{retry-after}\n" -H "Authorization: Bearer $blue_view" http://127.0.0.1:8080/jobs/shared; done
+200
+200
+200
+200
+200
+429 1
+429 1
+$ kill %1 2>/dev/null; pkill -x tenant-lab; sleep 0.5; cat lab.log | cut -c21-
+tenant lab listening on 127.0.0.1:8080
+=== redis quota, two instances
+$ TENANT_QUOTA_MODE=redis TENANT_REDIS_URL=... ./bin/tenant-lab 2> lab-a.log &
+$ TENANT_QUOTA_MODE=redis TENANT_REDIS_URL=... TENANT_LAB_ADDR=127.0.0.1:8081 ./bin/tenant-lab 2> lab-b.log &
+$ acme_view=$(token acme-view 8080)
+$ say -H "Authorization: Bearer $acme_view" http://127.0.0.1:8081/jobs/shared
+authentication required
+→ 401
+$ acme_view_b=$(token acme-view 8081); for n in $(seq 4); do curl -s -o /dev/null -w "8080 %{http_code} %header{retry-after}\n" -H "Authorization: Bearer $acme_view" http://127.0.0.1:8080/jobs/shared; curl -s -o /dev/null -w "8081 %{http_code} %header{retry-after}\n" -H "Authorization: Bearer $acme_view_b" http://127.0.0.1:8081/jobs/shared; done
+8080 200
+8081 200
+8080 200
+8081 200
+8080 200
+8081 429 1
+8080 429 1
+8081 429 1
+$ docker exec tenant-redis redis-cli --scan --pattern 'switchyard:*'
+switchyard:tenant-quota:v1:acme
+$ docker exec tenant-redis redis-cli HGETALL switchyard:tenant-quota:v1:acme
+tokens
+0.155
+at
+1796139905437
+=== redis paused
+$ docker pause tenant-redis >/dev/null; curl -s -w "→ %{http_code} in %{time_total} s\n" -H "Authorization: Bearer $acme_view" http://127.0.0.1:8080/jobs/shared; docker unpause tenant-redis >/dev/null
+capacity check unavailable
+→ 503 in 0.303151 s
+$ curl -s -w "→ %{http_code}\n" -H "Authorization: Bearer $acme_view" http://127.0.0.1:8080/jobs/shared
+{"id":"shared","name":"Acme fixture"}
+→ 200
+$ pkill -x tenant-lab; sleep 0.5; cut -c21- lab-a.log
+tenant lab listening on 127.0.0.1:8080
+WARN quota unavailable error="read tcp 127.0.0.1:39512->127.0.0.1:32932: i/o timeout"

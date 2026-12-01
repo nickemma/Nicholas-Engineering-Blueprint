@@ -1,0 +1,14 @@
+=== RUN   TestPeekIssue
+GET /jwks.json → 200
+{"keys":[{"kid":"k1","kty":"OKP","crv":"Ed25519","use":"sig","alg":"EdDSA","x":"XEHUdKM-0ectq6KqNQc7ri6m7tQuJ294WLMlv2AOm5Q"}]}
+
+POST /token, wrong secret → 401, WWW-Authenticate: Basic realm="switchyard-lab"
+
+POST /token, right secret → 503, Cache-Control:
+token unavailable
+
+    peek_test.go:47: no token issued
+--- FAIL: TestPeekIssue (0.00s)
+FAIL
+FAIL	switchyard/tenantlab/internal/identity	0.009s
+FAIL

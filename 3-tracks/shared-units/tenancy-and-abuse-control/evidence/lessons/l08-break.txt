@@ -1,0 +1,19 @@
+=== RUN   TestLive
+=== RUN   TestLive/policy_and_tenant_rows
+    live_test.go:118: HTTP policy: authentication and role boundaries held; the job ID resolved inside its tenant
+=== RUN   TestLive/database_policy
+    live_test.go:152: tenant "" saw 1 rows, want 0: <nil>
+=== RUN   TestLive/shared_quota
+    live_test.go:203: shared quota: two API instances accepted 2 hot-tenant reads total; 14 returned 429 with Retry-After; quiet tenant succeeded
+=== RUN   TestLive/quota_unavailable
+2026/12/01 07:34:22 WARN quota unavailable error="read tcp 127.0.0.1:51830->127.0.0.1:32929: i/o timeout"
+    live_test.go:221: unavailable quota failed closed with 503 in 305ms
+--- FAIL: TestLive (0.48s)
+    --- PASS: TestLive/policy_and_tenant_rows (0.09s)
+    --- FAIL: TestLive/database_policy (0.01s)
+    --- PASS: TestLive/shared_quota (0.06s)
+    --- PASS: TestLive/quota_unavailable (0.31s)
+FAIL
+FAIL	switchyard/tenantlab/internal/api	0.508s
+…
+subprocess.CalledProcessError: Command '('go', 'test', '-race', '-count=1', '-v', './internal/api', '-run', '^TestLive$')' returned non-zero exit status 1.

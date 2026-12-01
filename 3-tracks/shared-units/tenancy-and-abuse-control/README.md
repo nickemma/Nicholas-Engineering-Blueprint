@@ -39,7 +39,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Build a shared workspace reservation API with scoped data and limits.
+- [Exercises](exercises.md). Optional: extend the jobs API (a tenant-scoped job list, separate read and write budgets), build a workspace reservation API, and run a rotation drill with cached key sets.
 - [Self-check](self-check.md). Evaluate each decision point from memory.
 
 Continue with the [retention and aggregate privacy exercise](retention-and-aggregate-privacy.md) after the tenant and quota gate.

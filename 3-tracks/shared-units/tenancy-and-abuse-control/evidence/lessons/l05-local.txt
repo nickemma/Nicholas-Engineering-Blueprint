@@ -1,0 +1,5 @@
+=== RUN   TestLocalBucketRefills
+    local_test.go:25: the noisy tenant exhausted its bucket; a different tenant kept its budget
+--- PASS: TestLocalBucketRefills (0.00s)
+PASS
+ok  	switchyard/tenantlab/internal/quota	1.034s

@@ -1,0 +1,16 @@
+=== RUN   TestPeekVerify
+genuine token                → accepted: {Subject:acme-view Tenant:acme Role:reader}
+same token, 5 min later      → refused: token has invalid claims: token is expired
+reader edited to writer      → refused: token signature is invalid: ed25519: verification error
+alg "none", no signature     → refused: token signature is invalid: signing method none is invalid
+HS256 keyed with public key  → refused: token signature is invalid: signing method HS256 is invalid
+signed by an unknown key     → refused: token is unverifiable: error while executing keyfunc: unknown key ID
+typ JWT, not at+jwt          → refused: token is unverifiable: error while executing keyfunc: invalid access token header
+audience reports             → accepted: {Subject:acme-view Tenant:acme Role:reader}
+one-hour lifetime            → refused: invalid token lifetime
+role admin                   → refused: invalid token principal
+
+empty key set: invalid public key set; genuine token afterwards: <nil>
+--- PASS: TestPeekVerify (0.00s)
+PASS
+ok  	switchyard/tenantlab/internal/identity	0.012s

@@ -1,0 +1,16 @@
+=== RUN   TestPeekIssue
+GET /jwks.json → 200
+{"keys":[{"kid":"k1","kty":"OKP","crv":"Ed25519","use":"sig","alg":"EdDSA","x":"I6-x2F072iyhW0Ncz-hwwZK7Bgq7uAfBZMas-RJCsho"}]}
+
+POST /token, wrong secret → 401, WWW-Authenticate: Basic realm="switchyard-lab"
+
+POST /token, right secret → 200, Cache-Control: no-store
+{"access_token":"eyJhbGciOiJFZERTQSIsImtpZCI6ImsxIiwidHlwIjoiYXQrand0In0.eyJ0ZW5hbnQiOiJhY21lIiwicm9sZSI6InJlYWRlciIsImlzcyI6InN3aXRjaHlhcmQtbGFiIiwic3ViIjoiYWNtZS12aWV3IiwiYXVkIjpbInRlbmFudC1qb2JzIl0sImV4cCI6MTc2NzIyNTkwMCwiaWF0IjoxNzY3MjI1NjAwfQ.20-aLflwFHbCK_umwqE8DSbBc7XPuwYJDgXCIEomNql4qJM7QQC_i8u7radnMnQb-6Fbb_ZeymTAiAjV12buBg","expires_in":300,"token_type":"Bearer"}
+
+the token has 3 parts
+header:    {"alg":"EdDSA","kid":"k1","typ":"at+jwt"}
+payload:   {"tenant":"acme","role":"reader","iss":"switchyard-lab","sub":"acme-view","aud":["tenant-jobs"],"exp":1767225900,"iat":1767225600}
+signature: 64 bytes
+--- PASS: TestPeekIssue (0.00s)
+PASS
+ok  	switchyard/tenantlab/internal/identity	0.011s

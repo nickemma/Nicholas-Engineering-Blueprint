@@ -1,0 +1,35 @@
+=== redis
+edf54335d16b6b7ef0a41615a4db5d16ad835a0e3e312f5679a7fce8870739a1
+PONG
+=== peek
+=== RUN   TestPeekShared
+-- one at a time: burst 2, one token a second
+take 1 on instance a → allowed=true retry=0s err=<nil>
+take 2 on instance b → allowed=true retry=0s err=<nil>
+take 3 on instance a → allowed=false retry=993ms err=<nil>
+Redis peek:1796139806119:acme: tokens=0.007 at=1796139806133, expires in 1.999s
+take 4 on instance b, 1.1 s later → allowed=true retry=0s err=<nil>
+-- 16 at once, 8 through each instance
+hot tenant: map[allowed=false err=<nil>:14 allowed=true err=<nil>:2]
+quiet tenant → allowed=true err=<nil>
+-- Redis paused for 1 s
+take during the pause → allowed=false err=read tcp 127.0.0.1:35958->127.0.0.1:32932: i/o timeout after 301ms
+--- PASS: TestPeekShared (1.46s)
+PASS
+ok  	switchyard/tenantlab/internal/quota	1.474s
+=== break
+=== RUN   TestPeekShared
+-- one at a time: burst 2, one token a second
+take 1 on instance a → allowed=true retry=0s err=<nil>
+take 2 on instance b → allowed=true retry=0s err=<nil>
+take 3 on instance a → allowed=true retry=0s err=<nil>
+Redis peek:1796139808738:acme: tokens=0.006 at=1796139808749, expires in 1.999s
+take 4 on instance b, 1.1 s later → allowed=true retry=0s err=<nil>
+-- 16 at once, 8 through each instance
+hot tenant: map[allowed=false err=<nil>:12 allowed=true err=<nil>:4]
+quiet tenant → allowed=true err=<nil>
+-- Redis paused for 1 s
+take during the pause → allowed=false err=read tcp 127.0.0.1:37456->127.0.0.1:32932: i/o timeout after 301ms
+--- PASS: TestPeekShared (1.44s)
+PASS
+ok  	switchyard/tenantlab/internal/quota	1.448s

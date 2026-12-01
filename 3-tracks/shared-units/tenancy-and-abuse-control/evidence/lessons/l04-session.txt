@@ -1,0 +1,150 @@
+=== ready
+55733ee6e9e7972e27bcd8fa66261dfdee4023c9c91f59f23b8a39a610bffc71
+127.0.0.1:5432 - no response
+127.0.0.1:5432 - no response
+127.0.0.1:5432 - accepting connections
+=== role
+CREATE ROLE tenant_api LOGIN NOSUPERUSER NOBYPASSRLS;
+CREATE ROLE
+=== schema
+$ docker exec -i tenant-pg psql -X -q -v ON_ERROR_STOP=1 -U postgres -d tenancy < db/schema.sql
+[exit 0]
+=== seed
+INSERT INTO tenant_lab.jobs (tenant, id, name) VALUES
+  ('acme', 'shared', 'Acme fixture'),
+  ('blue', 'shared', 'Blue fixture'),
+  ('blue', 'blue-only', 'Blue private fixture');
+INSERT 0 3
+SELECT * FROM tenant_lab.jobs ORDER BY tenant, id;
+ tenant |    id     |         name
+--------+-----------+----------------------
+ acme   | shared    | Acme fixture
+ blue   | blue-only | Blue private fixture
+ blue   | shared    | Blue fixture
+(3 rows)
+
+=== scoped
+SELECT quote_nullable(current_setting('switchyard.tenant', true)) AS tenant, count(*) FROM tenant_lab.jobs;
+ tenant | count
+--------+-------
+ NULL   |     0
+(1 row)
+
+BEGIN;
+BEGIN
+SELECT set_config('switchyard.tenant', 'acme', true);
+ set_config
+------------
+ acme
+(1 row)
+
+SELECT * FROM tenant_lab.jobs;
+ tenant |   id   |     name
+--------+--------+--------------
+ acme   | shared | Acme fixture
+(1 row)
+
+COMMIT;
+COMMIT
+SELECT quote_nullable(current_setting('switchyard.tenant', true)) AS tenant, count(*) FROM tenant_lab.jobs;
+ tenant | count
+--------+-------
+ ''     |     0
+(1 row)
+
+BEGIN;
+BEGIN
+SELECT set_config('switchyard.tenant', 'blue', true);
+ set_config
+------------
+ blue
+(1 row)
+
+SELECT * FROM tenant_lab.jobs ORDER BY id;
+ tenant |    id     |         name
+--------+-----------+----------------------
+ blue   | blue-only | Blue private fixture
+ blue   | shared    | Blue fixture
+(2 rows)
+
+COMMIT;
+COMMIT
+=== writes
+BEGIN;
+BEGIN
+SELECT set_config('switchyard.tenant', 'acme', true);
+ set_config
+------------
+ acme
+(1 row)
+
+INSERT INTO tenant_lab.jobs (tenant, id, name) VALUES ('blue', 'planted', 'written for blue by acme');
+ERROR:  new row violates row-level security policy for table "jobs"
+ROLLBACK;
+ROLLBACK
+INSERT INTO tenant_lab.jobs (tenant, id, name) VALUES ('acme', 'unscoped', 'no tenant context');
+ERROR:  new row violates row-level security policy for table "jobs"
+UPDATE tenant_lab.jobs SET name = 'renamed' WHERE id = 'shared';
+ERROR:  permission denied for table jobs
+BEGIN;
+BEGIN
+SELECT set_config('switchyard.tenant', 'acme', true);
+ set_config
+------------
+ acme
+(1 row)
+
+INSERT INTO tenant_lab.jobs (tenant, id, name) VALUES ('acme', 'shared', 'again');
+ERROR:  duplicate key value violates unique constraint "jobs_pkey"
+ROLLBACK;
+ROLLBACK
+=== owner
+SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname IN ('postgres', 'tenant_api') ORDER BY rolname;
+  rolname   | rolsuper | rolbypassrls
+------------+----------+--------------
+ postgres   | t        | t
+ tenant_api | f        | f
+(2 rows)
+
+SELECT current_user, count(*) FROM tenant_lab.jobs;
+ current_user | count
+--------------+-------
+ postgres     |     3
+(1 row)
+
+=== leak
+SELECT set_config('switchyard.tenant', 'acme', false);
+ set_config
+------------
+ acme
+(1 row)
+
+SELECT tenant, id FROM tenant_lab.jobs;
+ tenant |   id
+--------+--------
+ acme   | shared
+(1 row)
+
+BEGIN;
+BEGIN
+SELECT set_config('switchyard.tenant', 'blue', true);
+ set_config
+------------
+ blue
+(1 row)
+
+SELECT tenant, id FROM tenant_lab.jobs ORDER BY id;
+ tenant |    id
+--------+-----------
+ blue   | blue-only
+ blue   | shared
+(2 rows)
+
+COMMIT;
+COMMIT
+SELECT quote_nullable(current_setting('switchyard.tenant', true)) AS tenant, id FROM tenant_lab.jobs;
+ tenant |   id
+--------+--------
+ 'acme' | shared
+(1 row)
+
