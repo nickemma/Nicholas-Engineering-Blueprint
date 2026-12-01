@@ -1,0 +1,52 @@
+PASS  tasks get: one task, in the same form as list
+PASS  tasks update: new title saved, done state kept
+PASS  tasks delete: removed for good, the others untouched and not renumbered
+PASS  tasks: unknown IDs exit 1, wrong usage exits 2, each with a reason
+PASS  tasks: a failed command leaves tasks.json exactly as it was
+PASS  tasks: -file works with the new commands, and only touches that file
+PASS  loganalyse -min-status 500: only failing requests counted, the same with 1, 2 and 8 workers
+FAIL  loganalyse -top 5: busiest paths, ties in alphabetical order (loganalyse -workers 1 -top 5)
+      want:
+      lines: 200000
+      malformed: 39
+      status 200: 167965
+      status 404: 27996
+      status 500: 4000
+      slowest: 996 ms /p4 (line 485)
+      top paths:
+        15383 /p3
+        15383 /p5
+        15382 /p0
+        15382 /p2
+        15382 /p6
+      got:
+      lines: 200000
+      malformed: 39
+      status 200: 167965
+      status 404: 27996
+      status 500: 4000
+      slowest: 996 ms /p4 (line 485)
+FAIL  loganalyse -min-status 404 -top 2: both together (loganalyse -workers 1 -min-status 404 -top 2)
+      want:
+      lines: 200000
+      malformed: 39
+      matched: 31996
+      status 404: 27996
+      status 500: 4000
+      slowest: 996 ms /p1 (line 4473)
+      top paths:
+        2462 /p11
+        2462 /p3
+      got:
+      lines: 200000
+      malformed: 39
+      matched: 31996
+      status 404: 27996
+      status 500: 4000
+      slowest: 996 ms /p1 (line 4473)
+FAIL  loganalyse -top 100: all 13 paths, no more
+      listed 0 paths
+PASS  loganalyse with no new flags prints what it printed before
+PASS  loganalyse: a bad -min-status or -top exits 2 with a reason
+PASS  the module's gate still passes
+Not yet: fix the FAIL lines above and run it again.

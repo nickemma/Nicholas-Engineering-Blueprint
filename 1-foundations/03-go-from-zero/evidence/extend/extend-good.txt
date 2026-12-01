@@ -1,0 +1,14 @@
+PASS  tasks get: one task, in the same form as list
+PASS  tasks update: new title saved, done state kept
+PASS  tasks delete: removed for good, the others untouched and not renumbered
+PASS  tasks: unknown IDs exit 1, wrong usage exits 2, each with a reason
+PASS  tasks: a failed command leaves tasks.json exactly as it was
+PASS  tasks: -file works with the new commands, and only touches that file
+PASS  loganalyse -min-status 500: only failing requests counted, the same with 1, 2 and 8 workers
+PASS  loganalyse -top 5: busiest paths, ties in alphabetical order, the same with 1, 2 and 8 workers
+PASS  loganalyse -min-status 404 -top 2: both together, the same with 1, 2 and 8 workers
+PASS  loganalyse -top 100: all 13 paths, no more
+PASS  loganalyse with no new flags prints what it printed before
+PASS  loganalyse: a bad -min-status or -top exits 2 with a reason
+PASS  the module's gate still passes
+Extensions done.

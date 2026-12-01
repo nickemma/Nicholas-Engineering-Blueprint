@@ -48,7 +48,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md): `uniqcount`, a streaming `sort | uniq -c` in Go, and `urlcheck`, which checks many URLs at once with a deadline.
+- [Exercises](exercises.md): extend the task engine (`get`, `update`, `delete`) and the log analyser (`-min-status`, `-top`), with a [checker](gate/extend.sh); then two new projects, `uniqcount`, a streaming `sort | uniq -c` in Go, and `urlcheck`, which checks many URLs at once with a deadline. All optional.
 - [Self-check](self-check.md): explain-it questions per lesson, then a test from memory.
 
 ## Next

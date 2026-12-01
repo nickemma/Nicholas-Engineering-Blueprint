@@ -78,3 +78,11 @@ Close the lessons. Without notes:
 2. Write a program that counts the lines in a file given as an argument, streaming it, and exits 1 if the file can't be opened.
 3. Start 10 goroutines that each send their number on a channel, then receive and sum all ten in `main`, without a deadlock and without `time.Sleep`.
 4. Write a counter type that 1,000 goroutines can increment safely, and prove it with `-race`.
+
+## After the extensions
+
+If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:
+
+1. Which decision in your extension would you defend, and what alternative did you reject?
+2. What was the hardest bug, and how did you find it?
+3. How do you know it works? Name the test or check that would fail if someone broke it tomorrow.

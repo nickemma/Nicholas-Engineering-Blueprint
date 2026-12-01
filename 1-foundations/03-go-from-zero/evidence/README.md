@@ -28,3 +28,20 @@ All runs used [Dockerfile](Dockerfile): a fresh Ubuntu 24.04 with the Foundation
 | `gate-tie.txt` | Ties for "slowest" go to whichever line arrives last | The small log, the million-line log, and `go test -race` (the module's own merge test) |
 | `gate-exitcode.txt` | `tasks done 9` exits 0 | The `tasks` session |
 | `gate-race.txt` | A test that updates a shared variable from four goroutines | `go test -race` |
+
+## Extensions checker
+
+[extend/](extend/) holds runs of [the extensions checker](../gate/extend.sh), captured on 2026-11-30 with Go 1.26.6. It ran against a private reference solution, the lessons' code with no extensions, and five broken versions of the reference. The broken versions aren't published as diffs, because a diff would show a solution.
+
+| Run | Broken how | Fails |
+|---|---|---|
+| `extend-good.txt` | Not broken | Nothing: 13 of 13 pass, including the module's gate |
+| `extend-lessons-only.txt` | No extensions yet | Every extension check; the module's gate still passes |
+| `extend-renumber.txt` | `delete` renumbers the remaining tasks | `delete`, `list` and `get` after a delete |
+| `extend-resetdone.txt` | `update` marks the task as not done | `get` after `update`, and `list` |
+| `extend-nomerge.txt` | Per-path counts aren't combined in `Merge` | Every `-top` check |
+| `extend-noties.txt` | Equal counts in whatever order the map gives | `-top` with ties |
+| `extend-savesonfail.txt` | Saves the file even when the ID doesn't exist | "A failed command leaves tasks.json exactly as it was" |
+
+The checker's expected `loganalyse` answers were worked out twice, by the reference and by a separate Python script over the same log, and they agreed.
+

@@ -1,0 +1,144 @@
+FAIL  tasks get 2
+      want exit 0 and:
+      2 [ ] test it both ways
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks get 1
+      want exit 0 and:
+      1 [x] write the gate
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks update 2 test it three ways
+      want exit 0 and:
+      updated 2: test it three ways
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks get 2
+      want exit 0 and:
+      2 [ ] test it three ways
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks update 1 write the gate again
+      want exit 0 and:
+      updated 1: write the gate again
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks get 1
+      want exit 0 and:
+      1 [x] write the gate again
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks delete 2
+      want exit 0 and:
+      deleted 2: test it three ways
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks list
+      want exit 0 and:
+      1 [x] write the gate again
+      3 [ ] read the logs
+      got exit 0 and:
+      1 [x] write the gate
+      2 [ ] test it both ways
+      3 [ ] read the logs
+      stderr: 
+FAIL  tasks get 2
+      want exit 1 and:
+      
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks delete 2
+      want exit 1 and:
+      
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks update 9 anything
+      want exit 1 and:
+      
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+PASS  tasks: a failed command leaves tasks.json exactly as it was
+FAIL  tasks -file other.json delete 1
+      want exit 0 and:
+      deleted 1: elsewhere
+      got exit 2 and:
+      
+      stderr: usage: tasks [-file PATH] add TITLE | list | done ID
+FAIL  tasks -file other.json list
+      want exit 0 and:
+      no tasks
+      got exit 0 and:
+      1 [ ] elsewhere
+      stderr: 
+FAIL  tasks list
+      want exit 0 and:
+      1 [x] write the gate again
+      3 [ ] read the logs
+      got exit 0 and:
+      1 [x] write the gate
+      2 [ ] test it both ways
+      3 [ ] read the logs
+      stderr: 
+FAIL  loganalyse -min-status 500: only failing requests counted (loganalyse -workers 1 -min-status 500)
+      want:
+      lines: 200000
+      malformed: 39
+      matched: 4000
+      status 500: 4000
+      slowest: 996 ms /p6 (line 45350)
+      got:
+      flag provided but not defined: -min-status
+      Usage of /tmp/tmp.azjxMWhWfl/loganalyse:
+        -workers int
+          	how many goroutines parse lines (default 16)
+FAIL  loganalyse -top 5: busiest paths, ties in alphabetical order (loganalyse -workers 1 -top 5)
+      want:
+      lines: 200000
+      malformed: 39
+      status 200: 167965
+      status 404: 27996
+      status 500: 4000
+      slowest: 996 ms /p4 (line 485)
+      top paths:
+        15383 /p3
+        15383 /p5
+        15382 /p0
+        15382 /p2
+        15382 /p6
+      got:
+      flag provided but not defined: -top
+      Usage of /tmp/tmp.azjxMWhWfl/loganalyse:
+        -workers int
+          	how many goroutines parse lines (default 16)
+FAIL  loganalyse -min-status 404 -top 2: both together (loganalyse -workers 1 -min-status 404 -top 2)
+      want:
+      lines: 200000
+      malformed: 39
+      matched: 31996
+      status 404: 27996
+      status 500: 4000
+      slowest: 996 ms /p1 (line 4473)
+      top paths:
+        2462 /p11
+        2462 /p3
+      got:
+      flag provided but not defined: -min-status
+      Usage of /tmp/tmp.azjxMWhWfl/loganalyse:
+        -workers int
+          	how many goroutines parse lines (default 16)
+FAIL  loganalyse -top 100: all 13 paths, no more
+      listed 0 paths
+PASS  loganalyse with no new flags prints what it printed before
+PASS  loganalyse: a bad -min-status or -top exits 2 with a reason
+PASS  the module's gate still passes
+Not yet: fix the FAIL lines above and run it again.
