@@ -2,7 +2,7 @@
 === RUN   TestDecodeChecksKeyAndVersion
 --- PASS: TestDecodeChecksKeyAndVersion (0.00s)
 PASS
-ok  	switchyard/streams/internal/event	1.019s
+ok  	switchyard/streams/internal/event	1.036s
 ?   	switchyard/streams/internal/store	[no test files]
 ?   	switchyard/streams/internal/stream	[no test files]
 writer: rejected the outbox insert and rolled back job history

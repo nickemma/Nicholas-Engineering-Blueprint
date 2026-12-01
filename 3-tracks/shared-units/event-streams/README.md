@@ -37,5 +37,5 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Build an inventory read model and prove it handles duplicate events.
+- [Exercises](exercises.md): extend what you built with a `job-cancelled` event and a `compare` command for rebuilds; then build a warehouse inventory with the same patterns, and prove a failed projector transaction leaves nothing behind. All optional.
 - [Self-check](self-check.md). Reason about each commit boundary from memory.

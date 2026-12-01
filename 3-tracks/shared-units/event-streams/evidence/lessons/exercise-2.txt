@@ -1,0 +1,40 @@
+$ ./streams init
+[exit 0]
+$ ./streams record -id event-1 -job job-a
+[exit 0]
+$ ./streams record -id event-2 -job job-a
+[exit 0]
+$ ./streams relay -limit 5
+published job=job-a partition=1 offset=0
+published job=job-a partition=1 offset=1
+[exit 0]
+$ psql -c "ALTER TABLE job_counts ADD CONSTRAINT lab_cap CHECK (total < 2)"
+ALTER TABLE
+[exit 0]
+$ ./streams project -group live -limit 2
+received id=event-1 partition=1 offset=0 applied=true
+partition 1 offset 1: ERROR: new row for relation "job_counts" violates check constraint "lab_cap" (SQLSTATE 23514)
+[exit 1]
+$ ./streams snapshot -group live
+{"job-a":1}
+[exit 0]
+$ psql -Atc "SELECT event_id FROM event_inbox WHERE projection = 'live' ORDER BY event_id"
+event-1
+[exit 0]
+$ k kafka-consumer-groups.sh --bootstrap-server localhost:19092 --describe --group live
+
+Consumer group 'live' has no active members.
+
+GROUP           TOPIC              PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+live            switchyard-history 1          1               2               1               -               -               -
+[exit 0]
+$ psql -c 'ALTER TABLE job_counts DROP CONSTRAINT lab_cap'
+ALTER TABLE
+[exit 0]
+$ ./streams project -group live -limit 1
+received id=event-2 partition=1 offset=1 applied=true
+[exit 0]
+$ ./streams snapshot -group live
+{"job-a":2}
+[exit 0]
+=== done

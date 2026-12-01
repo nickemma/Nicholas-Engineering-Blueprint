@@ -1,0 +1,5 @@
+--- FAIL: TestDecodeChecksKeyAndVersion (0.00s)
+    event_test.go:21: accepted the wrong partition key
+FAIL
+FAIL	switchyard/streams/internal/event	0.008s
+FAIL

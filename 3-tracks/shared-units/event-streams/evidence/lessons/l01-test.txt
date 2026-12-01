@@ -1,0 +1,4 @@
+=== RUN   TestDecodeChecksKeyAndVersion
+--- PASS: TestDecodeChecksKeyAndVersion (0.00s)
+PASS
+ok  	switchyard/streams/internal/event	1.037s

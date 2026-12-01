@@ -1,0 +1,201 @@
+=== L02 start postgres
+$ ./streams init
+[exit 0]
+$ ./streams record -id event-1 -job job-a
+[exit 0]
+$ ./streams pending
+1
+[exit 0]
+$ ./streams record -id event-1 -job job-a
+[exit 0]
+$ ./streams pending
+1
+[exit 0]
+$ ./streams record -id event-1 -job job-b
+event ID already belongs to a different job
+[exit 1]
+$ ./streams record -id 'event 1' -job job-a
+invalid event or job identity
+[exit 1]
+$ psql -c 'SELECT * FROM job_history' -c 'SELECT seq, event_id, job_id, body, sent_at FROM event_outbox'
+ event_id | job_id 
+----------+--------
+ event-1  | job-a
+(1 row)
+
+ seq | event_id | job_id |                                  body                                   | sent_at 
+-----+----------+--------+-------------------------------------------------------------------------+---------
+   1 | event-1  | job-a  | {"id": "event-1", "job": "job-a", "kind": "job-recorded", "version": 1} | 
+(1 row)
+
+[exit 0]
+=== L02 forced rollback
+$ psql -c "ALTER TABLE event_outbox ADD CONSTRAINT lab_block CHECK (event_id <> 'blocked')"
+ALTER TABLE
+[exit 0]
+$ ./streams record -id blocked -job job-a
+ERROR: new row for relation "event_outbox" violates check constraint "lab_block" (SQLSTATE 23514)
+[exit 1]
+$ psql -Atc "SELECT count(*) FROM job_history WHERE event_id = 'blocked'"
+0
+[exit 0]
+=== L02 break it: commit history, then write the outbox separately
+$ ./streams-dual record -id blocked -job job-a
+ERROR: new row for relation "event_outbox" violates check constraint "lab_block" (SQLSTATE 23514)
+[exit 1]
+$ psql -Atc "SELECT count(*) FROM job_history WHERE event_id = 'blocked'" -c "SELECT count(*) FROM event_outbox WHERE event_id = 'blocked'"
+1
+0
+[exit 0]
+$ ./streams-dual record -id blocked -job job-a
+[exit 0]
+$ psql -c "DELETE FROM job_history WHERE event_id = 'blocked'" -c 'ALTER TABLE event_outbox DROP CONSTRAINT lab_block'
+DELETE 1
+ALTER TABLE
+[exit 0]
+$ ./streams pending
+1
+[exit 0]
+=== L03 start kafka
+$ ./streams init
+[exit 0]
+$ k kafka-topics.sh --bootstrap-server localhost:19092 --describe --topic switchyard-history
+Topic: switchyard-history	TopicId: REu-DgU5QASOvuScgCaNJg	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1
+	Topic: switchyard-history	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: switchyard-history	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: switchyard-history	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+[exit 0]
+$ ./streams pending
+1
+[exit 0]
+$ ./streams relay -crash
+published job=job-a partition=1 offset=0
+[exit 70]
+$ ./streams pending
+1
+[exit 0]
+$ ./streams relay
+published job=job-a partition=1 offset=1
+[exit 0]
+$ ./streams pending
+0
+[exit 0]
+$ ./streams record -id event-2 -job job-a
+[exit 0]
+$ ./streams record -id event-3 -job job-b
+[exit 0]
+$ ./streams relay -limit 10
+published job=job-a partition=1 offset=2
+published job=job-b partition=0 offset=0
+[exit 0]
+$ k kafka-console-consumer.sh --bootstrap-server localhost:19092 --topic switchyard-history --from-beginning --property print.partition=true --property print.offset=true --property print.key=true --max-messages 4
+Partition:1	Offset:0	job-a	{"id": "event-1", "job": "job-a", "kind": "job-recorded", "version": 1}
+Partition:1	Offset:1	job-a	{"id": "event-1", "job": "job-a", "kind": "job-recorded", "version": 1}
+Partition:1	Offset:2	job-a	{"id": "event-2", "job": "job-a", "kind": "job-recorded", "version": 1}
+Partition:0	Offset:0	job-b	{"id": "event-3", "job": "job-b", "kind": "job-recorded", "version": 1}
+Processed a total of 4 messages
+[exit 0]
+$ psql -c 'SELECT seq, event_id, job_id, sent_at IS NOT NULL AS sent FROM event_outbox ORDER BY seq'
+ seq | event_id | job_id | sent 
+-----+----------+--------+------
+   1 | event-1  | job-a  | t
+   4 | event-2  | job-a  | t
+   5 | event-3  | job-b  | t
+(3 rows)
+
+[exit 0]
+=== L04 projector
+$ ./streams project -group live -crash
+received id=event-3 partition=0 offset=0 applied=true
+[exit 71]
+$ ./streams snapshot -group live
+{"job-b":1}
+[exit 0]
+$ k kafka-consumer-groups.sh --bootstrap-server localhost:19092 --describe --group live
+
+GROUP           TOPIC              PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                              HOST            CLIENT-ID
+live            switchyard-history 1          -               3               -               kgo-27def276-1f59-444a-878f-a79ca98e2c72 /172.17.0.1     kgo
+live            switchyard-history 2          -               0               -               kgo-27def276-1f59-444a-878f-a79ca98e2c72 /172.17.0.1     kgo
+live            switchyard-history 0          -               1               -               kgo-27def276-1f59-444a-878f-a79ca98e2c72 /172.17.0.1     kgo
+[exit 0]
+$ ./streams project -group live -limit 2
+received id=event-3 partition=0 offset=0 applied=false
+received id=event-1 partition=1 offset=0 applied=true
+[exit 0]
+$ ./streams snapshot -group live
+{"job-a":1,"job-b":1}
+[exit 0]
+$ k kafka-consumer-groups.sh --bootstrap-server localhost:19092 --describe --group live
+
+Consumer group 'live' has no active members.
+
+GROUP           TOPIC              PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+live            switchyard-history 1          1               3               2               -               -               -
+live            switchyard-history 0          1               1               0               -               -               -
+[exit 0]
+$ ./streams project -group live -limit 2
+received id=event-1 partition=1 offset=1 applied=false
+received id=event-2 partition=1 offset=2 applied=true
+[exit 0]
+$ ./streams snapshot -group live
+{"job-a":2,"job-b":1}
+[exit 0]
+$ psql -c 'SELECT * FROM event_inbox ORDER BY projection, event_id' -c 'SELECT * FROM job_counts ORDER BY projection, job_id'
+ projection | event_id | job_id 
+------------+----------+--------
+ live       | event-1  | job-a
+ live       | event-2  | job-a
+ live       | event-3  | job-b
+(3 rows)
+
+ projection | job_id | total 
+------------+--------+-------
+ live       | job-a  |     2
+ live       | job-b  |     1
+(2 rows)
+
+[exit 0]
+=== L04 break it: no dedup
+$ ./streams-nodedup project -group nodedup -limit 4
+received id=event-3 partition=0 offset=0 applied=true
+received id=event-1 partition=1 offset=0 applied=true
+received id=event-1 partition=1 offset=1 applied=true
+received id=event-2 partition=1 offset=2 applied=true
+[exit 0]
+$ ./streams snapshot -group nodedup
+{"job-a":3,"job-b":1}
+[exit 0]
+=== L05 rebuild
+$ ./streams project -group rebuild -limit 4
+received id=event-3 partition=0 offset=0 applied=true
+received id=event-1 partition=1 offset=0 applied=true
+received id=event-1 partition=1 offset=1 applied=false
+received id=event-2 partition=1 offset=2 applied=true
+[exit 0]
+$ ./streams snapshot -group rebuild
+{"job-a":2,"job-b":1}
+[exit 0]
+$ ./streams snapshot -group live
+{"job-a":2,"job-b":1}
+[exit 0]
+$ k kafka-consumer-groups.sh --bootstrap-server localhost:19092 --list
+rebuild
+nodedup
+live
+console-consumer-15909
+[exit 0]
+$ k kafka-configs.sh --bootstrap-server localhost:19092 --entity-type topics --entity-name switchyard-history --describe --all | grep -E 'retention.(ms|bytes)='
+  delete.retention.ms=86400000 sensitive=false synonyms={DEFAULT_CONFIG:log.cleaner.delete.retention.ms=86400000}
+  local.retention.bytes=-2 sensitive=false synonyms={DEFAULT_CONFIG:log.local.retention.bytes=-2}
+  local.retention.ms=-2 sensitive=false synonyms={DEFAULT_CONFIG:log.local.retention.ms=-2}
+  retention.bytes=-1 sensitive=false synonyms={DEFAULT_CONFIG:log.retention.bytes=-1}
+  retention.ms=604800000 sensitive=false synonyms={}
+[exit 0]
+$ time ./streams project -group live
+poll Kafka: context deadline exceeded
+
+real	0m40.030s
+user	0m0.022s
+sys	0m0.042s
+[exit 1]
+=== done
