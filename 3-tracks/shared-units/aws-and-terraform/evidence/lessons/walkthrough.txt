@@ -1,0 +1,385 @@
+=== L01
+$ terraform -chdir=infra init -no-color
+Initializing the backend...
+
+Initializing provider plugins...
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Installing hashicorp/aws v6.66.0...
+- Installed hashicorp/aws v6.66.0 (signed by HashiCorp)
+
+
+Terraform has been successfully initialized!
+[exit 0]
+$ terraform -chdir=infra validate -no-color
+Success! The configuration is valid.
+
+[exit 0]
+$ time terraform -chdir=infra plan -no-color -input=false $V
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+real	0m3.015s
+user	0m4.087s
+sys	0m0.982s
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color
+tests/peek.tftest.hcl... in progress
+  run "peek"... pass
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+tests/peek.tftest.hcl... tearing down
+tests/peek.tftest.hcl... pass
+
+Success! 1 passed, 0 failed.
+[exit 0]
+$ terraform -chdir=infra plan -no-color -input=false $V -var client_cidr=0.0.0.0/0
+
+Planning failed. Terraform encountered an error while generating this plan.
+
+
+Error: Invalid value for variable
+
+  on variables.tf line 50:
+  50: variable "client_cidr" {
+    ├────────────────
+    │ var.client_cidr is "0.0.0.0/0"
+
+Supply a specific approved IPv4 client range.
+
+This was checked by the validation rule at variables.tf:53,3-13.
+[exit 1]
+$ terraform -chdir=infra plan -no-color -input=false $V -var image=switchyard:latest
+
+Planning failed. Terraform encountered an error while generating this plan.
+
+
+Error: Invalid value for variable
+
+  on variables.tf line 17:
+  17: variable "image" {
+    ├────────────────
+    │ var.image is "switchyard:latest"
+
+Use a pinned image digest.
+
+This was checked by the validation rule at variables.tf:19,3-13.
+[exit 1]
+$ ls -a infra; cat infra/.gitignore
+.
+..
+.gitignore
+.terraform
+.terraform.lock.hcl
+tests
+variables.tf
+versions.tf
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.tfplan
+[exit 0]
+=== L02
+$ time terraform -chdir=infra plan -no-color -input=false $V
+
+Planning failed. Terraform encountered an error while generating this plan.
+
+
+Error: No valid credential sources found
+
+  with provider["registry.terraform.io/hashicorp/aws"],
+  on versions.tf line 10, in provider "aws":
+  10: provider "aws" {
+
+Please see https://registry.terraform.io/providers/hashicorp/aws
+for more information about providing credentials.
+
+Error: failed to refresh cached credentials, no EC2 IMDS role found,
+operation error ec2imds: GetMetadata, request canceled, context deadline
+exceeded
+
+
+real	0m8.960s
+user	0m5.423s
+sys	0m1.310s
+[exit 1]
+$ terraform -chdir=infra test -verbose -no-color | grep -E '^  # .* will be created|^Plan:'
+  # aws_eip.nat will be created
+  # aws_internet_gateway.main will be created
+  # aws_lb.main will be created
+  # aws_lb_listener.https will be created
+  # aws_lb_target_group.api will be created
+  # aws_nat_gateway.egress will be created
+  # aws_route_table.database will be created
+  # aws_route_table.public will be created
+  # aws_route_table.tasks will be created
+  # aws_route_table_association.database[0] will be created
+  # aws_route_table_association.database[1] will be created
+  # aws_route_table_association.public[0] will be created
+  # aws_route_table_association.public[1] will be created
+  # aws_route_table_association.tasks[0] will be created
+  # aws_route_table_association.tasks[1] will be created
+  # aws_security_group.alb will be created
+  # aws_security_group.api will be created
+  # aws_security_group.db will be created
+  # aws_security_group.worker will be created
+  # aws_subnet.private[0] will be created
+  # aws_subnet.private[1] will be created
+  # aws_subnet.public[0] will be created
+  # aws_subnet.public[1] will be created
+  # aws_subnet.tasks[0] will be created
+  # aws_subnet.tasks[1] will be created
+  # aws_vpc.main will be created
+  # aws_vpc_security_group_egress_rule.alb_to_api will be created
+  # aws_vpc_security_group_egress_rule.database will be created
+  # aws_vpc_security_group_egress_rule.rpc will be created
+  # aws_vpc_security_group_egress_rule.tasks_out["api"] will be created
+  # aws_vpc_security_group_egress_rule.tasks_out["worker"] will be created
+  # aws_vpc_security_group_ingress_rule.alb_https will be created
+  # aws_vpc_security_group_ingress_rule.api_from_alb will be created
+  # aws_vpc_security_group_ingress_rule.db_from_api will be created
+  # aws_vpc_security_group_ingress_rule.rpc will be created
+Plan: 35 to add, 0 to change, 0 to destroy.
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_lb_listener.https will be created/,/^    }/p'
+  # aws_lb_listener.https will be created
+  + resource "aws_lb_listener" "https" {
+      + arn                                                                   = (known after apply)
+      + certificate_arn                                                       = "arn:aws:acm:us-east-1:123456789012:certificate/fixture"
+      + id                                                                    = (known after apply)
+      + load_balancer_arn                                                     = (known after apply)
+      + port                                                                  = 443
+      + protocol                                                              = "HTTPS"
+      + region                                                                = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_header_name               = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_issuer_header_name        = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_leaf_header_name          = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_subject_header_name       = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_validity_header_name      = (known after apply)
+      + routing_http_request_x_amzn_tls_cipher_suite_header_name              = (known after apply)
+      + routing_http_request_x_amzn_tls_version_header_name                   = (known after apply)
+      + routing_http_response_access_control_allow_credentials_header_value   = (known after apply)
+      + routing_http_response_access_control_allow_headers_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_methods_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_origin_header_value        = (known after apply)
+      + routing_http_response_access_control_expose_headers_header_value      = (known after apply)
+      + routing_http_response_access_control_max_age_header_value             = (known after apply)
+      + routing_http_response_content_security_policy_header_value            = (known after apply)
+      + routing_http_response_server_enabled                                  = (known after apply)
+      + routing_http_response_strict_transport_security_header_value          = (known after apply)
+      + routing_http_response_x_content_type_options_header_value             = (known after apply)
+      + routing_http_response_x_frame_options_header_value                    = (known after apply)
+      + ssl_policy                                                            = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+      + tags_all                                                              = (known after apply)
+      + tcp_idle_timeout_seconds                                              = (known after apply)
+
+      + default_action {
+          + order            = (known after apply)
+          + target_group_arn = (known after apply)
+          + type             = "forward"
+        }
+    }
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_vpc_security_group_ingress_rule.alb_https will be created/,/^    }/p'
+  # aws_vpc_security_group_ingress_rule.alb_https will be created
+  + resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "198.51.100.10/32"
+      + from_port              = 443
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = (known after apply)
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = (known after apply)
+      + to_port                = 443
+    }
+[exit 0]
+$ echo 'cidrsubnet("10.20.0.0/16", 8, 0)' | terraform -chdir=infra console $V
+"10.20.0.0/24"
+[exit 0]
+$ echo 'cidrsubnet("10.20.0.0/16", 8, 10)' | terraform -chdir=infra console $V
+"10.20.10.0/24"
+[exit 0]
+$ echo 'cidrsubnet("10.20.0.0/16", 8, 21)' | terraform -chdir=infra console $V
+"10.20.21.0/24"
+[exit 0]
+=== L02 break it: database open to the internet
+$ terraform -chdir=infra validate -no-color
+Success! The configuration is valid.
+
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_vpc_security_group_ingress_rule.db_from_api will be created/,/^    }/p'
+  # aws_vpc_security_group_ingress_rule.db_from_api will be created
+  + resource "aws_vpc_security_group_ingress_rule" "db_from_api" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + from_port              = 5432
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = (known after apply)
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = (known after apply)
+      + to_port                = 5432
+    }
+[exit 0]
+=== L03
+$ terraform -chdir=infra test -verbose -no-color | grep -E '^Plan:'
+Plan: 47 to add, 0 to change, 0 to destroy.
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_iam_role_policy.delivery will be created/,/^    }/p'
+  # aws_iam_role_policy.delivery will be created
+  + resource "aws_iam_role_policy" "delivery" {
+      + id          = (known after apply)
+      + name        = "delivery-queue-only"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = [
+                          + "sqs:ReceiveMessage",
+                          + "sqs:DeleteMessage",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:sqs:us-east-1:123456789012:switchyard-delivery"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + role        = (known after apply)
+    }
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_sqs_queue.main\["delivery"\] will be created/,/^    }/p' | grep -E -A5 'name  |visibility|receive_wait|redrive_policy|sqs_managed'
+      + name                              = "switchyard-delivery"
+      + name_prefix                       = "zxa8pbgh"
+      + policy                            = "89ism5za"
+      + receive_wait_time_seconds         = 20
+      + redrive_allow_policy              = "v3vla9sv"
+      + redrive_policy                    = jsonencode(
+            {
+              + deadLetterTargetArn = "arn:aws:sqs:us-east-1:123456789012:switchyard-delivery-dead"
+              + maxReceiveCount     = 5
+            }
+        )
+--
+      + sqs_managed_sse_enabled           = true
+      + tags_all                          = {}
+      + url                               = "0nnkw1mt"
+      + visibility_timeout_seconds        = 60
+    }
+[exit 0]
+=== L04
+$ terraform -chdir=infra test -verbose -no-color | grep -E '^Plan:|desired_count'
+      + desired_count                      = 0
+      + desired_count                 = 0
+Plan: 64 to add, 0 to change, 0 to destroy.
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color -var services_enabled=true | grep -E '^Plan:|desired_count'
+      + desired_count                      = 1
+      + desired_count                 = 1
+Plan: 64 to add, 0 to change, 0 to destroy.
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_db_instance.main will be created/,/^    }/p' | grep -E 'publicly_accessible|storage_encrypted|manage_master_user_password|password|multi_az|deletion_protection|skip_final'
+      + deletion_protection                   = false
+      + manage_master_user_password           = true
+      + multi_az                              = false
+      + password_wo                           = (write-only attribute)
+      + publicly_accessible                   = false
+      + skip_final_snapshot                   = true
+      + storage_encrypted                     = true
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_ecs_task_definition.api will be created/,/^    }/p' | sed -n '/container_definitions/,/)/p'
+      + container_definitions    = jsonencode(
+            [
+              + {
+                  + environment      = [
+                      + {
+                          + name  = "SWITCHYARD_DATABASE_URL"
+                          + value = "postgres://switchyard@switchyard.example.internal:5432/switchyard?sslmode=verify-full&sslrootcert=/rds-ca.pem"
+                        },
+                      + {
+                          + name  = "LISTEN_ADDR"
+                          + value = "0.0.0.0:8080"
+                        },
+                      + {
+                          + name  = "GRPC_ADDR"
+                          + value = "0.0.0.0:9090"
+                        },
+                    ]
+                  + essential        = true
+                  + image            = "123456789012.dkr.ecr.us-east-1.amazonaws.com/switchyard@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  + logConfiguration = {
+                      + logDriver = "awslogs"
+                      + options   = {
+                          + awslogs-group         = "/switchyard/api"
+                          + awslogs-region        = "us-east-1"
+                          + awslogs-stream-prefix = "api"
+                        }
+                    }
+                  + name             = "api"
+                  + portMappings     = [
+                      + {
+                          + containerPort = 8080
+                        },
+                    ]
+                  + secrets          = [
+                      + {
+                          + name      = "PGPASSWORD"
+                          + valueFrom = "arn:aws:secretsmanager:us-east-1:123456789012:secret:fixture:password::"
+                        },
+                    ]
+                  + stopTimeout      = 30
+                },
+            ]
+        )
+[exit 0]
+$ bash -n ops/build-images.sh && echo syntax-ok
+syntax-ok
+[exit 0]
+=== L05
+$ (cd queue && go vet ./... && go test -race -count=1 -v ./...)
+?   	switchyard/cloud/cmd/cloud-delivery	[no test files]
+=== RUN   TestFailedHandlerKeepsMessage
+    delivery_test.go:72: failed handler kept the message eligible for redelivery; success deleted the second receipt
+--- PASS: TestFailedHandlerKeepsMessage (0.00s)
+PASS
+ok  	switchyard/cloud/internal/sqsprobe	1.025s
+[exit 0]
+$ (cd queue && go test -count=1 ./...)   # with DeleteMessage moved before the handler
+?   	switchyard/cloud/cmd/cloud-delivery	[no test files]
+--- FAIL: TestFailedHandlerKeepsMessage (0.00s)
+    delivery_test.go:57: failed handler deleted the message
+FAIL
+FAIL	switchyard/cloud/internal/sqsprobe	0.008s
+FAIL
+[exit 1]
+$ terraform -chdir=infra test -verbose -no-color | grep -E '^Plan:|# aws_budgets|# aws_sns_topic_subscription'
+Plan: 69 to add, 0 to change, 0 to destroy.
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color -var alert_email=ops@example.invalid | grep -E '^Plan:|# aws_budgets|# aws_sns_topic_subscription'
+  # aws_budgets_budget.monthly[0] will be created
+  # aws_sns_topic_subscription.email[0] will be created
+Plan: 71 to add, 0 to change, 0 to destroy.
+[exit 0]
+$ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_cloudwatch_metric_alarm.api_errors will be created/,/^    }/p' | grep -E 'threshold|evaluation_periods|expression|metric_name|period|treat_missing'
+      + evaluation_periods                    = 2
+      + threshold                             = 0.0144
+      + treat_missing_data                    = "notBreaching"
+          + expression  = "errors / requests"
+              + metric_name = "HTTPCode_Target_5XX_Count"
+              + period      = 300
+              + metric_name = "RequestCount"
+              + period      = 300
+[exit 0]
+=== done

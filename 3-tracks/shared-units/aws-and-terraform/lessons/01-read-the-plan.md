@@ -1,12 +1,44 @@
 # 01 Read what Terraform intends to change
 
-A Terraform resource describes intended state. A plan tells you how Terraform would reach it. State gives Terraform the identity of resources it already manages, so protect it like operational data. Keep local state, runtime inputs, and saved plans out of version control. Keep the provider lock file.
+> Shared unit: AWS and Terraform · Time: ~3 h · Builds on: 00
 
-The gate uses the provider's real schema with a mock. In later lessons you will inspect explicit values directly and supply fixture identities for relationships that are normally known during provisioning. A mock plan helps test the configuration. It leaves AWS service behavior to the optional live exercise. [Terraform provider mocks](https://developer.hashicorp.com/terraform/language/tests/mocking)
+## The problem
 
-### versions.tf
+Clicking through the AWS console to build a network, a load balancer and a database works once. Then someone asks: what exactly is running? Why is this port open? Can you build the same thing again for staging? Was that change reviewed? Nobody can say, because the only record is the infrastructure itself.
 
-Create `infra/versions.tf`.
+**Infrastructure as code** fixes that. You write what should exist in files, review them like any code, and a tool makes reality match. Terraform is that tool, and its central idea is three steps:
+
+1. You **declare** what you want: "a VPC with this address range", "a database that isn't public".
+2. Terraform **plans**: it compares your declaration with what exists and lists every action it would take.
+3. Only if the plan is right do you **apply** it.
+
+Step 2 is the safety net, and this unit is mostly about reading it. A plan that says `+ cidr_ipv4 = "0.0.0.0/0"` on a database rule is a public database, caught on paper.
+
+## The mental model
+
+~~~text
+your .tf files ──┐
+                 ├── terraform plan ──→ "+ create / ~ change / - destroy" ──→ you review ──→ terraform apply
+state ───────────┘      (provider asks AWS what exists)
+~~~
+
+Three things Terraform keeps track of:
+
+- **The configuration**: your `.tf` files, in version control.
+- **The lock file**, `.terraform.lock.hcl`: the exact provider version and its checksums, so everyone runs the same code. Also in version control.
+- **The state**: Terraform's record of which real resources it manages, with their IDs and attributes. It can contain sensitive values, so it is **not** in version control. Real teams store it in a protected backend, such as an S3 bucket with locking.
+
+A **provider** is the plugin that knows one platform's API. `hashicorp/aws` knows every AWS resource type: its attributes, which are required, and how to create it.
+
+## The pattern
+
+**Pin the tool and the provider, validate inputs at the boundary, and read every plan before it can change anything.** Inputs that would be dangerous, such as an image without a fixed digest or a client range of "everyone", are refused by the variable itself, before any plan exists.
+
+## Build it
+
+### Step 1: Pin Terraform and the provider
+
+Create `infra/versions.tf`:
 
 <!-- file: infra/versions.tf -->
 ~~~hcl
@@ -27,9 +59,11 @@ provider "aws" {
 }
 ~~~
 
-### .terraform.lock.hcl
+- `required_version` refuses Terraform older than 1.10.
+- `required_providers` names the AWS provider and pins it to exactly `6.66.0`. Provider releases change behaviour, so an exact pin means the plan you review is the plan everyone gets.
+- The `provider "aws"` block configures it: the region comes from a variable, and `default_tags` puts `project` and `managed-by` tags on every resource that supports tags, so you can find (and bill) everything this stack creates.
 
-Create `infra/.terraform.lock.hcl`.
+Create the lock file, `infra/.terraform.lock.hcl`:
 
 <!-- file: infra/.terraform.lock.hcl -->
 ~~~hcl
@@ -61,9 +95,11 @@ provider "registry.terraform.io/hashicorp/aws" {
 }
 ~~~
 
-### .gitignore
+`terraform init` normally writes this. The `h1:` and `zh:` hashes are checksums of the provider package for different platforms; `init` refuses a download that doesn't match. It's here in full so your init uses exactly what the lessons used.
 
-Create `infra/.gitignore`.
+### Step 2: Keep the dangerous files out of Git
+
+Create `infra/.gitignore`:
 
 <!-- file: infra/.gitignore -->
 ~~~text
@@ -74,9 +110,14 @@ terraform.tfvars
 *.tfplan
 ~~~
 
-### variables.tf
+- `.terraform/` is the downloaded provider: 820 MB, and rebuilt by `init`.
+- `*.tfstate` is the state, and `*.tfstate.*` its backups.
+- `terraform.tfvars` is where you'd put real inputs, such as your account's certificate or your email.
+- `*.tfplan` is a saved plan, which contains the values it would apply.
 
-Create `infra/variables.tf`.
+### Step 3: Declare the inputs
+
+Create `infra/variables.tf`:
 
 <!-- file: infra/variables.tf -->
 ~~~hcl
@@ -139,10 +180,165 @@ variable "client_cidr" {
 }
 ~~~
 
-## Check it
+Each `variable` is an input. Some have defaults; the rest must be supplied. The interesting ones have **validation**:
 
-~~~bash
-terraform -chdir=infra fmt -check -recursive
+- `availability_zones` must be exactly two. An availability zone (AZ) is a separate data centre within a region; the load balancer and the database both need subnets in two of them. The zones are named rather than looked up, so a plan works without asking AWS.
+- `image` and `migration_image` must end in `@sha256:` and 64 hex characters: an **image digest**, the content hash of one exact image. A tag such as `:latest` can point at different images on different days, so the plan you reviewed wouldn't pin what runs.
+- `client_cidr` is the address range allowed to reach the load balancer. It must be a valid CIDR and must **not** end in `/0`, which would mean "the entire internet".
+- `services_enabled` starts the services at zero tasks; lesson 04 explains why. `deletion_protection` is off for a lab, and on for anything real.
+
+### Step 4: A plan you can read offline
+
+`terraform plan` asks AWS what already exists, so it needs credentials. To read plans without an account, you'll use Terraform's **test** framework, which can replace the provider with a **mock**. The mock still uses the AWS provider's real schema, so a misspelt attribute or a wrong type still fails. But it answers every question itself and invents IDs and other values that AWS would normally assign.
+
+Create `infra/tests/peek.tftest.hcl`:
+
+<!-- file: infra/tests/peek.tftest.hcl -->
+~~~hcl
+# A look at the plan, offline. The mock provider stands in for AWS, so no
+# account or credentials are needed. Lesson 06 replaces this file.
+mock_provider "aws" {
+  override_during = plan
+  mock_resource "aws_db_instance" {
+    defaults = {
+      address            = "switchyard.example.internal"
+      master_user_secret = [{ secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:fixture" }]
+    }
+  }
+}
+
+variables {
+  image           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/switchyard@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  migration_image = "123456789012.dkr.ecr.us-east-1.amazonaws.com/switchyard-migrations@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/fixture"
+  client_cidr     = "198.51.100.10/32"
+}
+
+run "peek" {
+  command = plan
+}
 ~~~
 
-<!-- run: terraform -chdir=infra fmt -check -recursive -->
+- `mock_provider "aws"` replaces the real provider in this test. `override_during = plan` makes the mock fill in values during planning, rather than leaving them all as "known after apply". The `aws_db_instance` defaults give the database (lesson 04) an address and a secret ARN, because other resources are built from them.
+- `variables` supplies the required inputs, with fixture values: a fake account number and digest, and `198.51.100.10/32`, an address from a range reserved for documentation.
+- `run "peek"` with `command = plan` plans and stops. Nothing is ever applied.
+
+You'll keep this file until lesson 06, which replaces it with the real tests.
+
+### Step 5: Initialise, validate, plan
+
+~~~bash
+terraform -chdir=infra init
+terraform -chdir=infra validate
+~~~
+
+~~~text
+Initializing the backend...
+
+Initializing provider plugins...
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Installing hashicorp/aws v6.66.0...
+- Installed hashicorp/aws v6.66.0 (signed by HashiCorp)
+
+Terraform has been successfully initialized!
+Success! The configuration is valid.
+~~~
+
+`init` read the version from the lock file, downloaded the provider (this takes a minute), and checked its signature. `validate` checks the configuration is internally consistent: names, types, references. `-chdir=infra` runs each command as if from inside `infra/`. Now peek:
+
+~~~bash
+terraform -chdir=infra test -verbose
+~~~
+
+~~~text
+tests/peek.tftest.hcl... in progress
+  run "peek"... pass
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+tests/peek.tftest.hcl... tearing down
+tests/peek.tftest.hcl... pass
+
+Success! 1 passed, 0 failed.
+~~~
+
+There are no resources yet, so the plan is empty. `-verbose` is what prints the plan; lesson 02 fills it.
+
+### Step 6: Let validation refuse bad inputs
+
+A real `terraform plan` works here too while there are no resources to ask AWS about. Use it to try two bad inputs. First save the good fixture values in a shell variable:
+
+~~~bash
+V='-var image=123456789012.dkr.ecr.us-east-1.amazonaws.com/switchyard@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -var migration_image=123456789012.dkr.ecr.us-east-1.amazonaws.com/switchyard-migrations@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -var certificate_arn=arn:aws:acm:us-east-1:123456789012:certificate/fixture -var client_cidr=198.51.100.10/32'
+terraform -chdir=infra plan -input=false $V -var client_cidr=0.0.0.0/0
+~~~
+
+~~~text
+Planning failed. Terraform encountered an error while generating this plan.
+
+Error: Invalid value for variable
+
+  on variables.tf line 50:
+  50: variable "client_cidr" {
+    ├────────────────
+    │ var.client_cidr is "0.0.0.0/0"
+
+Supply a specific approved IPv4 client range.
+
+This was checked by the validation rule at variables.tf:53,3-13.
+~~~
+
+The last `-var` wins, so `client_cidr` was `0.0.0.0/0`, and the variable refused it. Now an image tag instead of a digest:
+
+~~~bash
+terraform -chdir=infra plan -input=false $V -var image=switchyard:latest
+~~~
+
+~~~text
+Planning failed. Terraform encountered an error while generating this plan.
+
+Error: Invalid value for variable
+
+  on variables.tf line 17:
+  17: variable "image" {
+    ├────────────────
+    │ var.image is "switchyard:latest"
+
+Use a pinned image digest.
+
+This was checked by the validation rule at variables.tf:19,3-13.
+~~~
+
+Refused before anything was planned. One thing to know about tests: values set in a test file's `variables` block **win over** `-var` on the command line. So these refusals have to be tried with `plan`, not with `test`. Later lessons use `test -var` only for inputs the peek file doesn't set.
+
+## Check it
+
+1. Which of these belong in Git: `.terraform.lock.hcl`, `terraform.tfstate`, `.terraform/`, `variables.tf`? Why?
+2. Why does `image` insist on a digest rather than a tag?
+3. What does the mock provider check, and what can't it tell you?
+
+<details>
+<summary>Answers</summary>
+
+1. The lock file and `variables.tf`, yes: they define what everyone builds with. The state, no: it can contain sensitive values, and it belongs in a protected backend. `.terraform/`, no: it's 820 MB of downloaded provider that `init` recreates.
+2. A tag is a movable name: `:latest` today and `:latest` tomorrow can be different images. A digest is the hash of one exact image, so the plan you review and the container that runs are guaranteed to match.
+3. It checks your configuration against the real AWS provider schema: attribute names, types, required arguments, references. It can't tell you anything AWS itself decides: whether a name is taken, whether your account has a quota left, whether the certificate exists, or how a service really behaves. That's what the optional cloud exercise is for.
+
+</details>
+
+This proves the provider is pinned, the inputs refuse dangerous values, and you can read a plan without an account. There's nothing to plan yet: lesson 02 adds the network.
+
+## If it goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Error: Unsupported Terraform Core version` | Terraform older than 1.10 | Upgrade Terraform |
+| `the cached package ... does not match any of the checksums` | The lock file was mistyped | Copy it again exactly |
+| `init` takes minutes or fails on download | The provider is about 820 MB | Retry on a better connection; it's downloaded once per directory |
+| A refused input passes with `terraform test -var ...` | The test file's `variables` block overrides `-var` | Try refusals with `terraform plan` |
+| `Error: No configuration files` | You ran from the wrong directory | Run from `~/blueprint/aws`, with `-chdir=infra` |
+
+Read more: Terraform documentation, [Core workflow](https://developer.hashicorp.com/terraform/intro/core-workflow), [Dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock), and [Mocks in tests](https://developer.hashicorp.com/terraform/language/tests/mocking).

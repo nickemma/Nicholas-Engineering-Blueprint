@@ -37,5 +37,5 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercise](exercises.md). Review a second environment.
+- [Exercises](exercises.md): extend what you built with a second queue and a NAT gateway per zone, each proved by your own plan tests; then review a second environment one change at a time. All offline and optional.
 - [Self-check](self-check.md). Explain the plan and delivery behavior.

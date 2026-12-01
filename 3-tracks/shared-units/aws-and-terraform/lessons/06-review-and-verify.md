@@ -1,12 +1,41 @@
 # 06 Review the plan and prove the policy checks
 
-Read the mock's generated identity overrides. Each one gives the plan a fixed value to use where AWS would normally provide an identifier. Compare the resource graph with your diagram. Find the assertions for TLS, private tasks, database ingress, queue permissions, redrive, and budgets.
+> Shared unit: AWS and Terraform · Time: ~3 h · Builds on: 05
 
-The gate also builds a temporary configuration whose PostgreSQL ingress is widened. That intentionally altered plan must fail the same policy assertion. Use the [gate guide](../gate/README.md) to run the full check and consult the [optional cloud exercise](../cloud-exercise.md) before provisioning anything.
+## The problem
 
-### plan.tftest.hcl
+For five lessons you've read plans by eye, and in lesson 02 you saw the limit of that: a database rule opened to `0.0.0.0/0` validated, planned, and looked perfectly ordinary. A reviewer who's tired, or new, or reading the 70th resource, misses it. So does everyone in a hurry.
 
-Create `infra/tests/plan.tftest.hcl`.
+The answer is to write down what must always be true as **tests that read the plan**: the entry point is HTTPS from one range; the database accepts only the API; the delivery role has two actions on one queue. Then every change, by anyone, is checked against them automatically. And, as with every gate in the Blueprint, prove the tests can fail: break the configuration on purpose and require the right test to catch it.
+
+## The mental model
+
+~~~text
+plan.tftest.hcl
+    mock provider + fixed identities  →  plan  →  asserts on planned values
+    run "bootstrap_then_review"        services at 0; entry, database, tasks, roles, queues, alarms
+    run "after_migration"              services at 1; replacement never overlaps; image pinned
+
+gate: fmt → init → validate → test → queue tests → a copy with the database opened → must FAIL on DATABASE_INGRESS
+~~~
+
+## The pattern
+
+**Turn every review rule into an assertion on the plan, give the mock fixed identities so relationships can be compared, and keep a negative control.** An assertion like "the database rule references the API's group" can only be checked if both IDs are known during planning, so the test fixes them with `override_resource`, as you did for the queues in lesson 03.
+
+## Build it
+
+### Step 1: Replace the peek with the real tests
+
+The peek file has done its job. Remove it:
+
+~~~bash
+rm infra/tests/peek.tftest.hcl
+~~~
+
+<!-- run: rm infra/tests/peek.tftest.hcl -->
+
+Create `infra/tests/plan.tftest.hcl`:
 
 <!-- file: infra/tests/plan.tftest.hcl -->
 ~~~hcl
@@ -155,10 +184,114 @@ run "after_migration" {
 }
 ~~~
 
-## Check it
+The top of the file gives the mock **fixed identities**:
+
+- The two security groups get IDs `sg-api` and `sg-db`, so the test can check the database rule names *the API's* group.
+- The task subnets, the three roles and both queues get fixed IDs or ARNs too.
+- The database gets its address and secret, as in the peek.
+
+Without these, every ID would be invented or "known after apply", and "this rule references that group" couldn't be compared. The `variables` add an `alert_email`, so the budget is planned too.
+
+Then two `run` blocks, each a plan with assertions. Each `assert` has a `condition` that must be true, and an `error_message` printed if it isn't. **`bootstrap_then_review`**, with the default inputs, checks:
+
+1. **Services at zero** before the migration.
+2. **The entry**: an HTTPS listener on 443, an internet-facing load balancer, and the ingress rule's range equal to `var.client_cidr`.
+3. **`DATABASE_INGRESS`**:
+   - The database is not public, encrypted, and its subnets have no routes.
+   - Its one ingress rule has **no** address range (`cidr_ipv4` and `cidr_ipv6` are `null`).
+   - That rule references the API's group, belongs to the database's group, and covers port 5432 only.
+
+   The message starts with a fixed tag so the gate can look for it.
+4. **Private tasks**: no public IPs, and the API in the task subnets.
+5. **The delivery role**: exactly the two SQS actions, on the delivery queue's ARN, used as that task's task role. And its execution role is not the API's.
+6. **Queues and bucket**: redrive after 5 receives to the right dead-letter queue, and all four public-access blocks on.
+7. **Alarms and budget**: the dead-letter metric, the 0.0144 threshold, a cost budget with two notifications.
+
+**`after_migration`** sets `services_enabled = true` and checks:
+
+- one task each;
+- the API's deployment at 0% minimum and 100% maximum, so releases never overlap coordinators;
+- the API's image exactly equal to the digest you supplied.
+
+`jsondecode(...)` turns the JSON that `jsonencode` produced back into values, so the test can check one field of a policy or a container definition.
+
+### Step 2: Run the gate
 
 ~~~bash
 bash "$blueprint/3-tracks/shared-units/aws-and-terraform/gate/run.sh" "$PWD"
 ~~~
 
 <!-- run: bash "$BLUEPRINT_ROOT/3-tracks/shared-units/aws-and-terraform/gate/run.sh" "$PWD" -->
+
+~~~text
+Success! The configuration is valid.
+
+tests/plan.tftest.hcl... in progress
+  run "bootstrap_then_review"... pass
+  run "after_migration"... pass
+tests/plan.tftest.hcl... tearing down
+tests/plan.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
+?   	switchyard/cloud/cmd/cloud-delivery	[no test files]
+=== RUN   TestFailedHandlerKeepsMessage
+    delivery_test.go:72: failed handler kept the message eligible for redelivery; success deleted the second receipt
+--- PASS: TestFailedHandlerKeepsMessage (0.00s)
+PASS
+ok  	switchyard/cloud/internal/sqsprobe	1.026s
+DATABASE_INGRESS: PostgreSQL must accept only the API security group.
+negative control: rejected the widened PostgreSQL ingress
+~~~
+
+The gate:
+
+1. Checks formatting and initialises, using the lock file read-only, so a provider that doesn't match the pinned checksums fails.
+2. Validates, and runs both test runs: every assertion holds.
+3. Runs lesson 05's queue test.
+4. Copies the configuration into a temporary directory and makes **lesson 02's "Break it"** change: the database rule gets `cidr_ipv4 = "0.0.0.0/0"` instead of the API's group.
+5. Runs the tests on that copy. They must **fail**, and the failure must contain `DATABASE_INGRESS`, the assertion written to catch exactly this. It does.
+
+Compare with lesson 02. The same broken configuration validated and planned without a word. Now the change can't pass the gate, whoever makes it.
+
+### Step 3: What only AWS can tell you
+
+The tests prove the configuration says what you intended. They can't prove AWS agrees:
+
+- that your account's quotas allow it;
+- that the certificate exists and matches;
+- that the task can really pull its image through the NAT;
+- that the migration succeeds;
+- that the health check passes;
+- that the alarm fires;
+- that the budget email arrives.
+
+If you have a sandbox AWS account, the [optional cloud exercise](../cloud-exercise.md) walks through building the stack for real, checking each of those, and tearing it all down. Read its cost warning first.
+
+## Check it
+
+1. Why does the test override the security groups' IDs? What would the `DATABASE_INGRESS` assertion compare without them?
+2. Why does the gate check that the failure mentions `DATABASE_INGRESS`, rather than just that the tests failed?
+3. Name two facts about this stack that no plan test can establish.
+
+<details>
+<summary>Answers</summary>
+
+1. So "references the API's group" is a comparison of two known values, `sg-api` with `sg-api`. Without the overrides, both IDs would be unknown during planning (or invented independently), and the comparison couldn't be made, or would compare meaningless values.
+2. A copy could fail for an unrelated reason: a syntax error introduced by the change, or a different assertion. Requiring the specific tag proves the test written to catch an open database is the one that caught it.
+3. Any two of: that AWS accepts the resources (quotas, names, the certificate); that the containers start and pass health checks; that the migration succeeds; that the NAT really carries traffic; that alarms fire and emails arrive; what it costs.
+
+</details>
+
+This proves the planned stack meets every rule in the tests, and that the database rule can't be opened without the gate failing. It doesn't prove anything about AWS's behaviour: that's the cloud exercise.
+
+## If it goes wrong
+
+| Symptom | Check |
+|---|---|
+| `Error: Test assertion failed` with one of the messages | Read the message: it names the rule your configuration breaks |
+| `public database mutation passed the gate` | The `DATABASE_INGRESS` assertion no longer checks `cidr_ipv4` is null and the referenced group |
+| `Error: Invalid value for variable` | A fixture value in the test fails a variable's validation |
+| `init` fails with `-lockfile=readonly` | The provider doesn't match the lock file; don't edit the lock file by hand |
+| The tests try to reach AWS and hang | The `mock_provider "aws"` block is missing from the test file |
+
+The [evidence](../evidence/README.md) records a passing run, and the reference captures for every lesson.

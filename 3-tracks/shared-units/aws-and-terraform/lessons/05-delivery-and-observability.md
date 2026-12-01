@@ -1,16 +1,40 @@
 # 05 Exercise queue delivery and observe failures
 
-The independent SQS consumer handles a single synthetic notice per run. Core 03's jobs remain owned by the durable PostgreSQL coordinator. Use the AWS SDK with a local transport fixture to inspect the requests. Return an error before deleting the receipt when the handler fails. Simulate a redelivery with a different receipt and verify that only this successful attempt deletes it.
+> Shared unit: AWS and Terraform · Time: ~4 h · Builds on: 04
 
-Read the CloudWatch alarms for the API, database, and dead-letter queue. Forecast and actual budget notifications warn the operator so they can act. Cost continues to depend on actual provisioned resources and usage.
+## The problem
 
-### alarms.tf
+Two things are still missing before anyone should run this stack.
 
-Create `infra/alarms.tf`.
+The first is **knowing when it's broken**. In a cloud account nobody watches the dashboards at 3 a.m. Something has to notice that requests are failing, that messages are dead-lettering, or that the database is running out of disk, and tell a person.
+
+The second is **knowing what it costs**. A cloud account bills by the hour whether you use it or not. A forgotten NAT gateway and database cost money every day until someone runs `terraform destroy`. A budget warning is the cheapest insurance there is.
+
+And one piece of code: the **delivery task**, a small consumer that reads one message from SQS. It has the same rule as the Messaging unit's worker: never delete a message you haven't successfully handled. This lesson proves that rule with a test that doesn't need AWS.
+
+## The mental model
+
+~~~text
+CloudWatch metrics ──▶ alarm (threshold, periods) ──▶ SNS topic ──▶ email
+AWS billing        ──▶ budget (80% forecast, 100% actual) ──▶ email
+
+SQS receive ──▶ handle ──ok──▶ delete      (gone)
+                       └─err─▶ (no delete)  (visible again after 60 s; dead-lettered after 5)
+~~~
+
+## The pattern
+
+**Alarm on symptoms users feel, with a person on the other end; budget before you build; delete a message only after its work succeeded.** Test the delete rule against a fake SQS endpoint, so you can count exactly which requests the code made.
+
+## Build it
+
+### Step 1: Alarms and a budget
+
+Create `infra/alarms.tf`:
 
 <!-- file: infra/alarms.tf -->
 ~~~hcl
-# Step 10's alerts, in CloudWatch, sent by email through an SNS topic.
+# Alarms in CloudWatch, sent by email through an SNS topic.
 resource "aws_sns_topic" "alarms" {
   name = "switchyard-alarms"
 }
@@ -62,7 +86,7 @@ resource "aws_cloudwatch_metric_alarm" "api_errors" {
   }
 }
 
-# Any dead-lettered message (the game day's finding).
+# Any dead-lettered message: something failed five times and needs a person.
 resource "aws_cloudwatch_metric_alarm" "dead_letters" {
   for_each            = aws_sqs_queue.dead
   alarm_name          = "switchyard-dead-letters-${each.key}"
@@ -133,9 +157,15 @@ resource "aws_budgets_budget" "monthly" {
 }
 ~~~
 
-### go.mod
+- An **SNS topic** is a broadcast channel; alarms publish to it, and subscribers receive the message. The email subscription only exists if `alert_email` is set. AWS emails a confirmation link first, and nothing is delivered until you click it.
+- **`api_errors`** divides the load balancer's 5xx count by its request count, per 5-minute period, using **metric math** (`errors / requests`). It fires when more than 1.44% of requests fail in two periods in a row. That number is a **burn rate**: with an error budget of 0.1% failed requests, failing at 14.4 times that rate would use up a month's budget in about two days. `treat_missing_data = "notBreaching"` means no traffic isn't an outage.
+- **`dead_letters`** fires when any message is visible in a dead-letter queue: something failed five times and needs a person. Its description says what to do.
+- **`db_cpu`** and **`db_storage`** catch the database running hot (over 80% CPU for 10 minutes) or nearly full (under 2 GiB free).
+- **The budget** exists only if there's an email to send to. It warns when spending is *forecast* to pass 80% of the monthly limit, and again when it has *actually* passed 100%. A budget only warns: it never stops anything. The bill keeps growing until the resources are gone.
 
-Create `queue/go.mod`.
+### Step 2: The consumer module
+
+The consumer is a separate Go module, in `queue/`. Create `queue/go.mod`:
 
 <!-- file: queue/go.mod -->
 ~~~text
@@ -165,9 +195,7 @@ require (
 )
 ~~~
 
-### go.sum
-
-Create `queue/go.sum`.
+It uses the AWS SDK for Go v2: its core, its config loader, and the SQS client. Create `queue/go.sum`:
 
 <!-- file: queue/go.sum -->
 ~~~text
@@ -203,9 +231,9 @@ github.com/aws/smithy-go v1.28.1 h1:R/nXH00c8qcfCzQVELtRw+eLQWtzv+VAIEFJ1/xxXlQ=
 github.com/aws/smithy-go v1.28.1/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
 ~~~
 
-### delivery.go
+### Step 3: Receive, handle, then delete
 
-Create `queue/internal/sqsprobe/delivery.go`.
+Create `queue/internal/sqsprobe/delivery.go`:
 
 <!-- file: queue/internal/sqsprobe/delivery.go -->
 ~~~go
@@ -243,9 +271,14 @@ func Once(ctx context.Context, client *sqs.Client, queue string, handle func(str
 }
 ~~~
 
-### delivery_test.go
+- `Once` receives at most one message, waiting up to 5 seconds for one. No message is `false, nil`.
+- A message without a receipt handle or body is an error. The **receipt handle** identifies *this delivery* of the message; it's what `DeleteMessage` needs, and each delivery gets a new one.
+- It calls `handle` with the body. If that fails, `Once` returns the error **without deleting**. The message becomes visible again after the queue's 60-second visibility timeout (lesson 03), and SQS redelivers it.
+- Only after `handle` succeeds does it delete, using the receipt of this delivery.
 
-Create `queue/internal/sqsprobe/delivery_test.go`.
+### Step 4: Test it against a fake SQS
+
+The AWS SDK sends every call as an HTTP request. So the test gives the client a **fixture transport**, an `HTTPClient` that answers requests itself instead of sending them. Create `queue/internal/sqsprobe/delivery_test.go`:
 
 <!-- file: queue/internal/sqsprobe/delivery_test.go -->
 ~~~go
@@ -324,9 +357,14 @@ func TestFailedHandlerKeepsMessage(t *testing.T) {
 }
 ~~~
 
-### main.go
+- `fixtureTransport` turns a function into something with a `Do` method, which is all the SDK needs from an HTTP client.
+- The fixture reads the `X-Amz-Target` header, which names the SQS action. For `ReceiveMessage` it answers with one message, and a **new** receipt each time: `delivery-1`, then `delivery-2`, like real redeliveries. For `DeleteMessage` it records the call and checks the receipt is `delivery-2`.
+- The test calls `Once` twice. The first handler fails: there must be **no** delete. The second succeeds: exactly one delete, of the second receipt. Two receives, one delete, no surprises.
+- `aws.AnonymousCredentials{}` and the endpoint `http://fixture.invalid` mean nothing is signed for, or sent to, AWS.
 
-Create `queue/cmd/cloud-delivery/main.go`.
+### Step 5: The command
+
+Create `queue/cmd/cloud-delivery/main.go`:
 
 <!-- file: queue/cmd/cloud-delivery/main.go -->
 ~~~go
@@ -381,10 +419,96 @@ func main() {
 }
 ~~~
 
-## Check it
+It reads the queue URL from the environment, loads AWS credentials the standard way (inside ECS, from the task role), and handles one message. It only accepts the lab's synthetic notice, `switchyard-delivery-check`, so a stray message can't be mistaken for real work. `signal.NotifyContext` stops it cleanly on `SIGTERM`, which is how ECS stops tasks.
 
 ~~~bash
 (cd queue && go vet ./... && go test -race -count=1 -v ./...)
 ~~~
 
 <!-- run: (cd queue && go vet ./... && go test -race -count=1 -v ./...) -->
+
+~~~text
+?   	switchyard/cloud/cmd/cloud-delivery	[no test files]
+=== RUN   TestFailedHandlerKeepsMessage
+    delivery_test.go:72: failed handler kept the message eligible for redelivery; success deleted the second receipt
+--- PASS: TestFailedHandlerKeepsMessage (0.00s)
+PASS
+ok  	switchyard/cloud/internal/sqsprobe	1.028s
+~~~
+
+### Step 6: Read the alarms and the budget
+
+~~~bash
+terraform -chdir=infra test -verbose | grep -E '^Plan:|# aws_budgets|# aws_sns_topic_subscription'
+terraform -chdir=infra test -verbose -var alert_email=ops@example.invalid | grep -E '^Plan:|# aws_budgets|# aws_sns_topic_subscription'
+~~~
+
+~~~text
+Plan: 69 to add, 0 to change, 0 to destroy.
+  # aws_budgets_budget.monthly[0] will be created
+  # aws_sns_topic_subscription.email[0] will be created
+Plan: 71 to add, 0 to change, 0 to destroy.
+~~~
+
+Without an email there's no budget and no subscription: 69 resources. With one, both appear: 71. Then the error-rate alarm:
+
+~~~bash
+terraform -chdir=infra test -verbose | sed -n '/# aws_cloudwatch_metric_alarm.api_errors will be created/,/^    }/p' \
+  | grep -E 'threshold|evaluation_periods|expression|metric_name|period|treat_missing'
+~~~
+
+~~~text
+      + evaluation_periods                    = 2
+      + threshold                             = 0.0144
+      + treat_missing_data                    = "notBreaching"
+          + expression  = "errors / requests"
+              + metric_name = "HTTPCode_Target_5XX_Count"
+              + period      = 300
+              + metric_name = "RequestCount"
+              + period      = 300
+~~~
+
+## Break it
+
+In a copy of `queue/`, move the `DeleteMessage` call to **before** `handle`: delete first, then process. Run the test:
+
+~~~text
+?   	switchyard/cloud/cmd/cloud-delivery	[no test files]
+--- FAIL: TestFailedHandlerKeepsMessage (0.00s)
+    delivery_test.go:57: failed handler deleted the message
+FAIL
+FAIL	switchyard/cloud/internal/sqsprobe	0.008s
+FAIL
+~~~
+
+The first handler failed, but the message was already gone, so SQS would never deliver it again. That's the "acknowledge first" mistake from the Messaging unit, on a different queue: a lost message, and no error anywhere except in this test.
+
+## Check it
+
+1. The handler fails three times, then succeeds. How many receipts did the message have, and which one was deleted?
+2. Why does the budget alert not stop the spending?
+3. Why does the error alarm use a ratio rather than a count of 5xx responses?
+4. What does the fixture test prove, and what does it not prove about real SQS?
+
+<details>
+<summary>Answers</summary>
+
+1. Four receipts, one per delivery; only the fourth, from the successful attempt, was deleted. Each failure left the message to reappear after the visibility timeout.
+2. A budget is a notification, not a limit: AWS keeps running, and billing, whatever you've created. Only removing the resources stops it, which is why the cloud exercise ends with `terraform destroy` and a check that everything is gone.
+3. A count depends on traffic: 50 errors is terrible out of 100 requests and fine out of a million. The ratio is the share of users affected, which is what the error budget is about.
+4. It proves `Once` makes the right calls in the right order: receive, then delete only after success, with the right receipt. It doesn't prove anything SQS itself does: the visibility timeout, redelivery, the receive count, or moving a message to the dead-letter queue.
+
+</details>
+
+This proves the consumer never deletes a message it failed to handle, and that the planned alarms and budget are what was intended. It doesn't prove the alarms fire or the emails arrive: that needs a real account.
+
+## If it goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `failed handler deleted the message` | `DeleteMessage` runs before or regardless of `handle` | Return on a handler error, before deleting |
+| `expected the receipt from the successful retry` | The delete used an old receipt | Delete with the receipt from this receive |
+| `go: ... checksum mismatch` | `go.sum` was mistyped | Copy it again exactly |
+| No budget in the plan | `alert_email` is empty | Budgets and the email subscription need an address |
+
+Read more: AWS documentation, [Using CloudWatch alarms](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html), [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), and the Google SRE workbook, [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/).
