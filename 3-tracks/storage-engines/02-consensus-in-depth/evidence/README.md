@@ -1,6 +1,6 @@
 # Consensus in depth · Evidence
 
-The reference used Go 1.26.6, Rust 1.94.1, Porcupine 1.3.1, the pinned TLA+ 1.8.0 release artifact, and PostgreSQL 17.11. The Raft runs used local Unix sockets and the Rust writer from Core 07. The TLC transcripts show the verdict and trace from each run.
+The reference used Go 1.26.6, Rust 1.94.1, Porcupine 1.3.1, the TLA+ 1.8.0 pre-release artifact, and PostgreSQL 17.11. The Raft runs used local Unix sockets and the Rust writer from Core 07. The TLC transcripts show the verdict and trace from each run. TLA+ republishes its 1.8.0 pre-release, so the gate now pins the stable 1.7.4 release; on 2026-11-30 it found the same 14,029 generated and 4,687 distinct states and caught the double-vote violation.
 
 | Fixture | Observation |
 |---|---|

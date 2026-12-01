@@ -34,16 +34,16 @@ run_live() {
 run_tlc() {
     local jar=${TLA2TOOLS_JAR:-"$scratch/tla2tools.jar"}
     if [[ -z "${TLA2TOOLS_JAR:-}" ]]; then
-        curl -fsSL --max-time 90 -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+        curl -fsSL --max-time 90 -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
     fi
     local digest
     digest=$(sha256sum "$jar")
-    if [[ ${digest%% *} != fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713 ]]; then
-        echo "TLC jar does not match the pinned 1.8.0 release" >&2
+    if [[ ${digest%% *} != 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88 ]]; then
+        echo "TLC jar does not match the pinned 1.7.4 release" >&2
         return 1
     fi
     local -a tlc=(java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -deadlock -workers 1
-                  -noGenerateSpecTE -metadir "$scratch/states")
+                  -metadir "$scratch/states")
     if ! "${tlc[@]}" -config tla/RaftElection.cfg tla/RaftElection.tla >"$evidence/tlc.txt" 2>&1; then
         cat "$evidence/tlc.txt" >&2
         return 1

@@ -7,7 +7,7 @@ export CONSENSUS_EVIDENCE_DIR="$(mktemp -d)"
 bash "$BLUEPRINT_ROOT/3-tracks/storage-engines/02-consensus-in-depth/gate/run.sh" "$PWD"
 ~~~
 
-Set `TLA2TOOLS_JAR` to an absolute path to the pinned TLC 1.8.0 JAR if you already have a copy. Otherwise the gate downloads and checks it. The `recovery`, `tla`, `range`, and `transfer` modes run individual checks when supplied after the learner directory. The `replay` mode runs the same checks with PostgreSQL enabled through `SWITCHYARD_CONSENSUS_PG_LIVE=1`, as in CI.
+Set `TLA2TOOLS_JAR` to an absolute path to the pinned TLC 1.7.4 JAR (the latest stable TLA+ release) if you already have a copy. Otherwise the gate downloads and checks it. The `recovery`, `tla`, `range`, and `transfer` modes run individual checks when supplied after the learner directory. The `replay` mode runs the same checks with PostgreSQL enabled through `SWITCHYARD_CONSENSUS_PG_LIVE=1`, as in CI.
 
 | Check | Required result |
 |---|---|
