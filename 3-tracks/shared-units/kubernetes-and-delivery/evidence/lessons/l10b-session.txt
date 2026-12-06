@@ -1,0 +1,32 @@
+=== release
+$ bash ops/ci-release.sh switchyard-delivery:release localhost:15119/delivery:release .lab/signing/lab.key .lab/signing/lab.pub .lab/release.ref 2>&1 | grep -E "^ok|^signature|naming to" ; cat .lab/release.ref
+ok  	switchyard/delivery/cmd/frontend	1.037s
+ok  	switchyard/delivery/cmd/peer-bridge	1.035s
+ok  	switchyard/delivery/internal/scaling	1.033s
+ok  	switchyard/delivery/internal/telemetry	1.039s
+#7 naming to docker.io/library/switchyard-delivery:release 0.0s done
+signature and SPDX attestation verified for localhost:15119/delivery@sha256:9299a5a89cb17449d4b34c9e06717ee5a28892a2cec293d45c50b9a1895d0bfb
+localhost:15119/delivery@sha256:9299a5a89cb17449d4b34c9e06717ee5a28892a2cec293d45c50b9a1895d0bfb
+$ for variant in candidate unsigned; do printf "FROM switchyard-delivery:release\nLABEL io.switchyard.lab.fixture=%s\n" "$variant" | docker build -q --provenance=false -t "switchyard-delivery:$variant" - >/dev/null; bash ops/publish.sh "switchyard-delivery:$variant" "localhost:15119/delivery:$variant" 2>/dev/null > ".lab/$variant.ref"; done; bash ops/sign.sh "$(cat .lab/candidate.ref)" .lab/signing/lab.key 2>/dev/null; cat .lab/candidate.ref .lab/unsigned.ref
+localhost:15119/delivery@sha256:891f1afeffc13be373a46710f789f85560bde7ce19454fdb61ed105631dc8945
+localhost:15119/delivery@sha256:02a58a959d48b6ae54839dcc288997ecd569844efbb150b469e01234fc412929
+=== live
+$ time python3 "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/live.py" --stable "$(cat .lab/release.ref)" --candidate "$(cat .lab/candidate.ref)" --unsigned "$(cat .lab/unsigned.ref)" --public-key .lab/signing/lab.pub
+release: verified signature and SPDX attestation; unsigned digest refused
+identity: both stable Pods reported the verified manifest digest
+Grafana: the provisioned delivery dashboard was readable
+baseline: jobs and metadata clients saw committed state
+controller: durable backlog drove scale-up; RBAC denied Deployment edits
+tracing: Collector received the stable frontend span as a child of the entry span
+canary: candidate was running and unready; promotion stopped and stable served the original job
+alert: canary fired while stable stayed healthy
+rollback: restored the known digest and cleared the canary alert
+durability: replacement voter reused its claim and applied the committed prefix
+Pod Security: rejected a root-user fixture at admission
+entry path allowed
+curl: (28) Connection timed out after 4002 milliseconds
+direct access timed out
+
+real	1m56.818s
+user	0m15.116s
+sys	0m7.542s

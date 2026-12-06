@@ -1,0 +1,85 @@
+=== rules
+$ bash ops/check-alerts.sh
+  SUCCESS
+
+=== install
+$ helm upgrade delivery chart -n delivery-steps --reuse-values | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 14
+$ kubectl -n delivery-steps rollout restart deployment/prometheus deployment/grafana
+deployment.apps/prometheus restarted
+deployment.apps/grafana restarted
+$ kubectl -n delivery-steps rollout status deployment/prometheus --timeout=120s | tail -1; kubectl -n delivery-steps rollout status deployment/grafana --timeout=180s | tail -1
+deployment "prometheus" successfully rolled out
+deployment "grafana" successfully rolled out
+$ kubectl -n delivery-steps get pods -l "app in (collector,prometheus,grafana)"
+NAME                         READY   STATUS    RESTARTS      AGE
+collector-76f4978bb9-l6g6r   1/1     Running   0             63s
+grafana-779d59cbb6-8glpt     0/1     Error     2 (25s ago)   63s
+grafana-d8c6db858-rmjsl      1/1     Running   0             34s
+prometheus-6c5cbffb5-jhngz   1/1     Running   0             34s
+=== scrape
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ kubectl -n delivery-steps port-forward svc/prometheus 19090:9090 >/dev/null &
+$ kubectl -n delivery-steps port-forward svc/grafana 13000:3000 >/dev/null &
+$ curl -s localhost:19090/api/v1/targets | python3 -c "import json, sys; [print(t[\"scrapeUrl\"], t[\"health\"]) for t in json.load(sys.stdin)[\"data\"][\"activeTargets\"]]"
+http://frontend-entry:8080/metrics up
+$ curl -s localhost:19090/api/v1/rules | python3 -c "import json, sys; [print(r[\"name\"], r[\"state\"], r[\"duration\"]) for g in json.load(sys.stdin)[\"data\"][\"groups\"] for r in g[\"rules\"]]"
+DeliveryBudgetBurn inactive 4
+$ curl -s localhost:19090/api/v1/alerts | python3 -c "import json, sys; a = json.load(sys.stdin)[\"data\"][\"alerts\"]; print([(x[\"labels\"][\"track\"], x[\"state\"]) for x in a] or \"no alerts\")"
+no alerts
+$ curl -s localhost:13000/api/dashboards/uid/switchyard-delivery | python3 -c "import json, sys; d = json.load(sys.stdin)[\"dashboard\"]; print(d[\"title\"], \"/\", d[\"panels\"][0][\"title\"])"
+Switchyard delivery / Failed request share by track
+=== fire
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set canaryFault=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 15
+$ for t in $(seq 0 10 80); do printf "%3ss " $t; alerts; (20 rounds of both routes, 0.5 s apart); done
+  0s no alerts
+ 10s [('canary', 'firing')]
+ 20s [('canary', 'firing')]
+ 30s [('canary', 'firing')]
+ 40s [('canary', 'firing')]
+ 50s [('canary', 'firing')]
+ 60s [('canary', 'firing')]
+ 70s [('canary', 'firing')]
+ 80s [('canary', 'firing')]
+$ curl -s localhost:18080/metrics | grep canary
+delivery_attempts_total{track="canary",result="good"} 0
+delivery_attempts_total{track="canary",result="bad"} 180
+$ curl -s "localhost:19090/api/v1/query" --data-urlencode "query=sum by (track) (rate(delivery_attempts_total{result=\"bad\"}[20s])) / clamp_min(sum by (track) (rate(delivery_attempts_total[20s])), 1e-9)" | python3 -c "import json, sys; [print(x[\"metric\"][\"track\"], round(float(x[\"value\"][1]), 3)) for x in json.load(sys.stdin)[\"data\"][\"result\"]]"
+stable 0.0
+canary 1.0
+=== clear
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set canaryFault=false | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 16
+$ kubectl -n delivery-steps rollout status deployment/frontend-canary --timeout=60s | tail -1
+deployment "frontend-canary" successfully rolled out
+$ for t in $(seq 0 10 90); do printf "%3ss " $t; alerts; (20 rounds of both routes, 0.5 s apart); done
+  0s [('canary', 'firing')]
+ 10s [('canary', 'firing')]
+ 20s no alerts
+ 30s no alerts
+ 40s no alerts
+ 50s no alerts
+ 60s no alerts
+ 70s no alerts
+ 80s no alerts
+ 90s no alerts
+=== break
+$ for rule in burn naive; do echo "== $rule"; docker run --rm --network none --user "$(id -u):$(id -g)" --entrypoint /bin/promtool -v "$PWD/.lab/blip:/lab:ro" -w /lab prom/prometheus:v3.15.0 test rules blip-$rule.yaml; done
+== burn
+  SUCCESS
+
+== naive
+
+
+  FAILED:
+    alertname: DeliveryBudgetBurn, time: 26s,
+        exp:[],
+        got:[
+            0:
+              Labels:{alertname="DeliveryBudgetBurn", severity="lab", track="canary"}
+              Annotations:{}
+            ]

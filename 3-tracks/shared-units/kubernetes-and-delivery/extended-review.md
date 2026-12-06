@@ -22,7 +22,7 @@ More questions on this module, beyond the [self-check](self-check.md). Answer fr
 
 ### Lesson 05: Roll out a canary with Helm
 
-8. How does a canary behind the same Service split traffic, and what limits it?
+8. This unit's canary gets traffic only on an explicit `/candidate/` route. What does that give up compared with sending a random share of real users to it, and what does it gain?
 9. What's the difference between `--reuse-values` and `--reset-then-reuse-values`?
 
 ### Lesson 06: Build once and promote by digest
@@ -36,13 +36,13 @@ More questions on this module, beyond the [self-check](self-check.md). Answer fr
 ### Lesson 09: Reconcile worker replicas against backlog
 
 12. What makes the reconciler level-triggered? Why does that make it safe to crash and restart?
-13. Why scale up at once and down slowly? Why scale down to the window's *largest* recommendation?
+13. Why scale up at once and down slowly? Why does a bad sample reset the count of quiet readings?
 14. What RBAC does the autoscaler have, exactly?
 15. Why must the chart stop setting `replicas`? What happened on the upgrade that stopped setting it?
 
 ### Lesson 10: Enforce the deployment boundary
 
-16. What does a default-deny NetworkPolicy do, and why must DNS have its own?
+16. This unit's policies allow listed ingress to selected Pods. What would a default-deny policy for the whole namespace add, and why would DNS then need its own egress rule?
 17. What does Pod Security's `restricted` level require?
 18. Why remove a token from a Pod whose account can do almost nothing?
 
@@ -57,12 +57,12 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 01 | Liveness vs readiness: what goes wrong if a liveness probe checks a database? | | |
 | 02 | What does an HTTP router in front of Services see that a Service can't, and what does it cost? | | |
 | 03 | Why run migrations as a Job, and why were the API Pods ready with no schema? | | |
-| 05 | Why can't this kind of canary take 1% of traffic? | | |
+| 05 | Why can a rolling update hide a failed canary, and which signal still caught it? | | |
 | 06 | Tags and digests: what is each, and which do you deploy? | | |
 | 06 | Why build once and pass the file between jobs? | | |
-| 07 | What did `--reuse-values` do wrong? | | |
+| 06 | Why must a promotion done with `kubectl set image` be recorded in Helm, and what did `--force-conflicts` do? | | |
 | 09 | What makes the reconciler level-triggered, and why is that safe to restart? | | |
-| 09 | Why does scale-down wait, and why to the window's *largest* recommendation? | | |
+| 09 | Why does scale-down wait for three quiet readings, and what resets the count? | | |
 | 09 | What can the reconciler's service account do, and what can't it? | | |
 
 ### Evidence checklist
@@ -70,13 +70,13 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | Claim | Command, test or capture | Result |
 |---|---|---|
 | A drain refused by the disruption budget | | |
-| The canary's share of traffic | | |
+| A failed canary: its route `503`, stable `200`, and `rollout status` timing out | | |
 | The same digest under two tags; a tag moved | | |
-| One job's trace across the API and the worker | | |
+| One request's spans from the entry and a stable frontend, with the parent link | | |
 | Every promtool test passing; one that failed first, and why | | |
-| The page firing during a database outage, with timings | | |
+| The canary alert firing and clearing, with stable never alerting | | |
 | A burst: the reconciler's decisions and the backlog over time | | |
-| Ports from another namespace, before and after network policy | | |
+| A client Pod before and after network policy: entry allowed, jobs and PostgreSQL timing out | | |
 | A root Pod refused by Pod Security | | |
 
 ### Rebuild from memory

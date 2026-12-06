@@ -1,0 +1,48 @@
+=== test
+$ (cd delivery && go test -race -count=1 -v ./internal/telemetry)
+=== RUN   TestTraceContinuesAcrossHop
+    trace_test.go:19: frontend span kept the edge trace ID and used the edge span as its parent
+--- PASS: TestTraceContinuesAcrossHop (0.00s)
+PASS
+ok  	switchyard/delivery/internal/telemetry	1.036s
+=== install
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set observability.enabled=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 13
+$ kubectl -n delivery-steps rollout status deployment/collector --timeout=120s
+Waiting for deployment "collector" rollout to finish: 0 of 1 updated replicas are available...
+deployment "collector" successfully rolled out
+$ kubectl -n delivery-steps rollout status deployment/frontend-entry --timeout=120s | tail -1; kubectl -n delivery-steps rollout status deployment/frontend-stable --timeout=120s | tail -1
+deployment "frontend-entry" successfully rolled out
+deployment "frontend-stable" successfully rolled out
+$ kubectl -n delivery-steps get pods -l "app in (collector,prometheus,grafana)"
+NAME                          READY   STATUS    RESTARTS      AGE
+collector-76f4978bb9-l6g6r    1/1     Running   0             16s
+grafana-779d59cbb6-8glpt      0/1     Running   0             16s
+prometheus-6dd87df48f-fc8ss   0/1     Running   2 (13s ago)   16s
+$ kubectl -n delivery-steps get deployment frontend-entry -o jsonpath="{.spec.template.spec.containers[0].args}{\"\\n\"}"
+["-name=frontend-entry","-upstream=http://frontend-stable:8080","-candidate=http://frontend-canary:8080","-otlp=http://collector:4318/v1/traces"]
+=== trace
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ curl -s -D - -o /dev/null localhost:18080/health | grep -i x-lab-trace
+X-Lab-Trace: 2b61d95484a9abfd04f5b4bae98eb8cb
+X-Lab-Trace: 2b61d95484a9abfd04f5b4bae98eb8cb
+$ trace=<the X-Lab-Trace value>
+$ kubectl -n delivery-steps logs deployment/collector | grep -B5 -A3 "Trace ID       : $trace" | grep -E "service.name|Trace ID|Parent ID|    ID  |Name  "
+     -> service.name: Str(frontend-stable)
+    Trace ID       : 2b61d95484a9abfd04f5b4bae98eb8cb
+    Parent ID      : 00ddfbe2f1102910
+    ID             : cf1f023931efabe7
+    Name           : frontend-stable
+     -> service.name: Str(frontend-entry)
+    Trace ID       : 2b61d95484a9abfd04f5b4bae98eb8cb
+    Parent ID      :
+    ID             : 00ddfbe2f1102910
+    Name           : frontend-entry
+=== incoming
+$ curl -s -D - -o /dev/null -H "traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" localhost:18080/health | grep -i x-lab-trace
+X-Lab-Trace: 0af7651916cd43dd8448eb211c80319c
+X-Lab-Trace: 0af7651916cd43dd8448eb211c80319c
+$ curl -s -D - -o /dev/null -H "traceparent: 00-00000000000000000000000000000000-b7ad6b7169203331-01" localhost:18080/health | grep -i x-lab-trace
+X-Lab-Trace: b48abcc516e00114da3639c352cbd8b2
+X-Lab-Trace: b48abcc516e00114da3639c352cbd8b2

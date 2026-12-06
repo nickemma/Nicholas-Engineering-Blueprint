@@ -1,0 +1,68 @@
+=== test
+$ (cd delivery && go vet ./... && go test -race -count=1 -v ./internal/scaling)
+=== RUN   TestPolicy
+    policy_test.go:22: bounded recommendations, stabilized scale-down, and refused invalid readings
+--- PASS: TestPolicy (0.00s)
+PASS
+ok  	switchyard/delivery/internal/scaling	1.022s
+=== install
+$ bash ops/build-image.sh switchyard-delivery:full full 2>&1 | tail -1
+#7 DONE 0.1s
+$ bash ops/publish.sh switchyard-delivery:full localhost:15119/delivery:full | tee .lab/full.ref
+The push refers to repository [localhost:15119/delivery]
+496bdd98c93c: Waiting
+26538842dfbf: Layer already exists
+496bdd98c93c: Pushed
+full: digest: sha256:9299a5a89cb17449d4b34c9e06717ee5a28892a2cec293d45c50b9a1895d0bfb size: 675
+localhost:15119/delivery@sha256:9299a5a89cb17449d4b34c9e06717ee5a28892a2cec293d45c50b9a1895d0bfb
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set image="$(cat .lab/full.ref)" --set scaler.enabled=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 17
+$ kubectl -n delivery-steps rollout status deployment/worker-scaler --timeout=120s | tail -1; kubectl -n delivery-steps rollout status deployment/jobs --timeout=180s | tail -1
+deployment "worker-scaler" successfully rolled out
+deployment "jobs" successfully rolled out
+$ kubectl -n delivery-steps get deployment worker
+NAME     READY   UP-TO-DATE   AVAILABLE   AGE
+worker   1/1     1            1           10m
+=== rbac
+$ kubectl -n delivery-steps auth can-i update deployments/worker --subresource=scale --as=system:serviceaccount:delivery-steps:worker-scaler
+yes
+$ kubectl -n delivery-steps auth can-i update deployments/worker --as=system:serviceaccount:delivery-steps:worker-scaler
+no
+$ kubectl -n delivery-steps auth can-i update deployments/jobs --subresource=scale --as=system:serviceaccount:delivery-steps:worker-scaler
+no
+$ kubectl -n delivery-steps auth can-i get pods --as=system:serviceaccount:delivery-steps:worker-scaler
+no
+=== burst
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ kubectl -n delivery-steps port-forward svc/jobs 18081:8080 >/dev/null &
+$ for n in $(seq 30); do curl -s -o /dev/null -H 'Content-Type: application/json' localhost:18080/jobs -d '{"description":"burst","duration_ms":5000}'; done; curl -s localhost:18081/metrics | grep '^jobs_queue_depth'
+jobs_queue_depth 29
+$ watch: worker replicas and queue depth every 10 s
+  0s replicas=4 ready=1 depth=29
+ 10s replicas=4 ready=4 depth=21
+ 20s replicas=4 ready=4 depth=13
+ 30s replicas=2 ready=2 depth=5
+ 40s replicas=1 ready=1 depth=1
+ 50s replicas=1 ready=1 depth=0
+ 60s replicas=1 ready=1 depth=0
+ 70s replicas=1 ready=1 depth=0
+ 80s replicas=1 ready=1 depth=0
+ 90s replicas=1 ready=1 depth=0
+100s replicas=1 ready=1 depth=0
+110s replicas=1 ready=1 depth=0
+$ kubectl -n delivery-steps logs deployment/worker-scaler
+2026/12/06 13:52:30 reconcile: Get "http://jobs:8080/metrics": dial tcp 10.96.85.144:8080: connect: connection refused
+2026/12/06 13:52:36 worker replicas 1 -> 4 (backlog=29)
+2026/12/06 13:53:06 worker replicas 4 -> 2 (backlog=5)
+2026/12/06 13:53:16 worker replicas 2 -> 1 (backlog=1)
+=== break
+$ kubectl -n delivery-steps patch role worker-scaler --type=json -p '[{"op":"remove","path":"/rules/0/resourceNames"}]'
+role.rbac.authorization.k8s.io/worker-scaler patched
+$ kubectl -n delivery-steps auth can-i update deployments/jobs --subresource=scale --as=system:serviceaccount:delivery-steps:worker-scaler
+yes
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --force-conflicts | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 18
+$ kubectl -n delivery-steps auth can-i update deployments/jobs --subresource=scale --as=system:serviceaccount:delivery-steps:worker-scaler
+no

@@ -1,0 +1,58 @@
+=== bridge
+$ kubectl -n delivery-steps port-forward pod/metadata-1 19443:9443 >/dev/null &
+$ curl -s -o /dev/null -w '%{http_code}\n' --resolve metadata-1.metadata.delivery-steps.svc.cluster.local:19443:127.0.0.1 --cacert .lab/step-secrets/peers/ca.crt --cert .lab/step-secrets/peers/0.crt --key .lab/step-secrets/peers/0.key https://metadata-1.metadata.delivery-steps.svc.cluster.local:19443/raft -d '{"From":3,"To":2}'
+403
+$ curl -s -o /dev/null -w '%{http_code}\n' --resolve metadata-1.metadata.delivery-steps.svc.cluster.local:19443:127.0.0.1 --cacert .lab/step-secrets/peers/ca.crt --cert .lab/step-secrets/peers/0.crt --key .lab/step-secrets/peers/0.key https://metadata-1.metadata.delivery-steps.svc.cluster.local:19443/raft -d '{"From":1,"To":3}'
+400
+$ curl -sS -o /dev/null --cacert .lab/step-secrets/peers/ca.crt --cert .lab/step-secrets/peers/0.crt --key .lab/step-secrets/peers/0.key https://127.0.0.1:19443/raft -d '{"From":1,"To":2}'
+curl: (60) SSL: no alternative certificate subject name matches target host name '127.0.0.1'
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+$ curl -sS -o /dev/null --resolve metadata-1.metadata.delivery-steps.svc.cluster.local:19443:127.0.0.1 --cacert .lab/step-secrets/peers/ca.crt --cert .lab/step-secrets/gateway/writer.crt --key .lab/step-secrets/gateway/writer.key https://metadata-1.metadata.delivery-steps.svc.cluster.local:19443/raft -d '{"From":1,"To":2}'
+curl: (56) OpenSSL SSL_read: OpenSSL/3.0.13: error:0A000418:SSL routines::tlsv1 alert unknown ca, errno 0
+=== replace
+=== vars f=1 leader=0
+$ kubectl -n delivery-steps logs metadata-$leader -c metad | tail -3
+applied peer=1 index=1 term=4 digest=a334c557c1484dbcff8fafaf2e64164efb883f52629233633103e0b8735f1f79
+applied peer=1 index=2 term=4 digest=11d224f4a0ed754e043a6e895f29d71073fc96fe78ec7a8edf24bce753dd8736
+applied peer=1 index=3 term=4 digest=656586b1a61d9939cb66a9188e8bcf44fb29916179bb8c7517d1453e171ac3f5
+$ kubectl -n delivery-steps get pvc wal-metadata-$f -o jsonpath="{.metadata.uid}{\"\\n\"}"
+01fee717-d829-4f43-bf8c-52e88c5d50c2
+$ kubectl -n delivery-steps get pod metadata-$f -o jsonpath="{.metadata.uid}{\"\\n\"}"
+92541b77-cd48-436a-bb73-fbe9b74ba978
+$ kubectl -n delivery-steps exec metadata-$f -c metad -- ls -l /data/raft.klog
+-rw-r--r-- 1 65532 65532 536 Dec  6 13:43 /data/raft.klog
+$ kubectl -n delivery-steps delete pod metadata-$f
+pod "metadata-1" deleted from delivery-steps namespace
+$ kubectl -n delivery-steps wait --for=condition=Ready pod/metadata-$f --timeout=120s
+pod/metadata-1 condition met
+$ kubectl -n delivery-steps get pod metadata-$f -o jsonpath="{.metadata.uid}{\"\\n\"}"
+d87b7545-e2e7-4c3a-b38e-2a416a3a23ba
+$ kubectl -n delivery-steps get pvc wal-metadata-$f -o jsonpath="{.metadata.uid}{\"\\n\"}"
+01fee717-d829-4f43-bf8c-52e88c5d50c2
+$ kubectl -n delivery-steps exec metadata-$f -c metad -- ls -l /data/raft.klog
+-rw-r--r-- 1 65532 65532 536 Dec  6 13:43 /data/raft.klog
+$ kubectl -n delivery-steps logs metadata-$f -c metad
+recovered peer=2 bytes=0
+listening peer=2
+applied peer=2 index=1 term=4 digest=a334c557c1484dbcff8fafaf2e64164efb883f52629233633103e0b8735f1f79
+applied peer=2 index=2 term=4 digest=11d224f4a0ed754e043a6e895f29d71073fc96fe78ec7a8edf24bce753dd8736
+applied peer=2 index=3 term=4 digest=656586b1a61d9939cb66a9188e8bcf44fb29916179bb8c7517d1453e171ac3f5
+=== leader
+$ kubectl -n delivery-steps delete pod metadata-$leader
+pod "metadata-0" deleted from delivery-steps namespace
+$ kubectl -n delivery-steps wait --for=condition=Ready pod/metadata-$leader --timeout=120s
+pod/metadata-0 condition met
+$ for i in 0 1 2; do kubectl -n delivery-steps logs metadata-$i -c metad | grep elected | tail -1 | sed "s/^/metadata-$i: /"; done
+metadata-2: elected peer=3 term=5
+$ for i in 0 1 2; do kubectl -n delivery-steps port-forward pod/metadata-$i 1844$i:8443 >/dev/null & done
+$ for i in 0 1 2; do printf 'metadata-%s: ' $i; curl -s -w ' → %{http_code}\n' --cacert .lab/step-secrets/gateway/ca.crt --cert .lab/step-secrets/gateway/reader.crt --key .lab/step-secrets/gateway/reader.key https://127.0.0.1:1844$i/command -d '{"Op":"get","Key":"release"}'; done
+metadata-0: upstream unavailable
+ → 503
+metadata-1: upstream unavailable
+ → 503
+metadata-2: {"found":true,"value":"lesson-04"}
+ → 200

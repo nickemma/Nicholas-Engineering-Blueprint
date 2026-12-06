@@ -1,0 +1,73 @@
+=== upgrade
+$ kind load docker-image --name blueprint-delivery switchyard-delivery:frontend
+Image: "switchyard-delivery:frontend" with ID "sha256:6f6ab505bc9a81278b756962b2c09112a30e4f11483750ad54e52924ec34ccfe" not yet present on node "blueprint-delivery-control-plane", loading...
+$ helm upgrade --install delivery chart -n delivery-steps --set database.enabled=false --set image=switchyard-delivery:frontend --set frontendStartupDelay=10s | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 2
+=== starting
+$ kubectl -n delivery-steps get pods -l "app in (frontend-stable,frontend-canary,frontend-entry)"
+NAME                               READY   STATUS    RESTARTS   AGE
+frontend-canary-7ff49c4c8c-vswsw   0/1     Running   0          5s
+frontend-entry-75d6d99bf6-lwqdz    1/1     Running   0          5s
+frontend-stable-6764b7fd59-7jc4c   0/1     Running   0          5s
+frontend-stable-6764b7fd59-7xk5d   0/1     Running   0          5s
+$ kubectl -n delivery-steps get endpointslice -l kubernetes.io/service-name=frontend-stable -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready}{"\n"}{end}'
+frontend-stable-6764b7fd59-7xk5d ready=false
+frontend-stable-6764b7fd59-7jc4c ready=false
+=== ready
+$ kubectl -n delivery-steps get pods -l "app in (frontend-stable,frontend-canary,frontend-entry)"
+NAME                               READY   STATUS    RESTARTS   AGE
+frontend-canary-7ff49c4c8c-vswsw   1/1     Running   0          17s
+frontend-entry-75d6d99bf6-lwqdz    1/1     Running   0          17s
+frontend-stable-6764b7fd59-7jc4c   1/1     Running   0          17s
+frontend-stable-6764b7fd59-7xk5d   1/1     Running   0          17s
+$ kubectl -n delivery-steps get endpointslice -l kubernetes.io/service-name=frontend-stable -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready}{"\n"}{end}'
+frontend-stable-6764b7fd59-7xk5d ready=true
+frontend-stable-6764b7fd59-7jc4c ready=true
+$ kubectl -n delivery-steps get svc
+NAME              TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE
+frontend-canary   ClusterIP   10.96.39.243    <none>        8080/TCP            17s
+frontend-entry    ClusterIP   10.96.31.135    <none>        8080/TCP            17s
+frontend-stable   ClusterIP   10.96.174.146   <none>        8080/TCP            17s
+jobs              ClusterIP   10.96.186.249   <none>        8080/TCP,9090/TCP   27s
+=== dns
+$ kubectl -n delivery-steps run dns-check --rm -i --restart=Never --image=curlimages/curl:8.18.0 --command -- sh -c "nslookup frontend-stable.delivery-steps.svc.cluster.local | grep -A1 ^Name; curl -s http://frontend-entry:8080/health; echo"
+Name:	frontend-stable.delivery-steps.svc.cluster.local
+Address: 10.96.174.146
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+pod "dns-check" deleted from delivery-steps namespace
+=== client
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ curl -s -i localhost:18080/health | grep -E "^HTTP|X-Lab-Trace|^\{"
+HTTP/1.1 200 OK
+X-Lab-Trace: fb5d74d624b6337b319500f1bb3b4bc5
+X-Lab-Trace: fb5d74d624b6337b319500f1bb3b4bc5
+{"status":"ok","service":"switchyard"}
+$ curl -s localhost:18080/candidate/health
+{"status":"ok","service":"switchyard"}
+$ curl -s localhost:18080/metrics
+# TYPE delivery_attempts_total counter
+delivery_attempts_total{track="stable",result="good"} 2
+delivery_attempts_total{track="stable",result="bad"} 0
+delivery_attempts_total{track="canary",result="good"} 1
+delivery_attempts_total{track="canary",result="bad"} 0
+=== break
+$ kubectl -n delivery-steps patch service frontend-stable -p '{"spec":{"selector":{"app":"frontend-stabel"}}}'
+service/frontend-stable patched
+$ kubectl -n delivery-steps get endpointslice -l kubernetes.io/service-name=frontend-stable -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready}{"\n"}{end}'
+$ curl -s -w "→ %{http_code}\n" localhost:18080/health
+{"status":"ok","service":"switchyard"}
+→ 200
+$ sleep 32
+$ curl -s -w "→ %{http_code}\n" localhost:18080/health
+upstream unavailable
+→ 503
+$ curl -s -w "→ %{http_code}\n" localhost:18080/candidate/health
+{"status":"ok","service":"switchyard"}
+→ 200
+$ kubectl -n delivery-steps patch service frontend-stable -p '{"spec":{"selector":{"app":"frontend-stable"}}}'
+service/frontend-stable patched
+$ curl -s -w "→ %{http_code}\n" localhost:18080/health
+{"status":"ok","service":"switchyard"}
+→ 200

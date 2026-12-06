@@ -1,0 +1,140 @@
+=== secrets
+$ bash ops/lab-secrets.sh delivery-steps "$PWD/.lab/step-secrets" 2>&1 | grep -v "^[.+*-]*$"
+Certificate request self-signature ok
+subject=CN = gateway
+Certificate request self-signature ok
+subject=CN = reader
+Certificate request self-signature ok
+subject=CN = writer
+Certificate request self-signature ok
+subject=CN = metadata-0
+Certificate request self-signature ok
+subject=CN = metadata-1
+Certificate request self-signature ok
+subject=CN = metadata-2
+secret/switchyard-db created
+secret/switchyard-gateway created
+secret/switchyard-peers created
+$ ls .lab/step-secrets .lab/step-secrets/peers | head -20
+.lab/step-secrets:
+db-password
+db-url
+gateway
+peers
+
+.lab/step-secrets/peers:
+0.crt
+0.csr
+0.ext
+0.key
+1.crt
+1.csr
+1.ext
+1.key
+2.crt
+2.csr
+2.ext
+2.key
+ca.crt
+$ kubectl -n delivery-steps get secrets
+NAME                             TYPE                 DATA   AGE
+sh.helm.release.v1.delivery.v1   helm.sh/release.v1   1      3s
+switchyard-db                    Opaque               2      0s
+switchyard-gateway               Opaque               3      0s
+switchyard-peers                 Opaque               7      0s
+$ kubectl -n delivery-steps get secret switchyard-db -o jsonpath="{.data}" | cut -c1-60; echo ...
+{"password":"YjA0ZTQwYWMwYjlkZTZlY2E2MmNhZmVhYTk3Yzk5ODFhMjB
+...
+=== install
+$ bash ops/stage-db.sh && ls chart/files/db chart/files/db/migrations
+chart/files/db:
+migrate.sql
+migrations
+
+chart/files/db/migrations:
+001_jobs.sql
+002_queued_jobs.sql
+003_job_effects.sql
+004_submission_keys.sql
+005_lease_tokens.sql
+$ helm upgrade --install delivery chart -n delivery-steps --set image=switchyard-delivery:frontend --set database.enabled=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 2
+$ kubectl -n delivery-steps get pods -l "app in (jobs,postgres,migrate,worker)"
+NAME                      READY   STATUS             RESTARTS     AGE
+jobs-77476d4697-lp4hc     0/1     CrashLoopBackOff   1 (5s ago)   6s
+migrate-2nfd8             1/1     Running            0            6s
+postgres-0                0/1     Running            0            6s
+worker-84b4fbcbf6-55b7b   1/1     Running            0            11s
+=== settled
+$ kubectl -n delivery-steps wait --for=condition=complete job/migrate --timeout=150s
+job.batch/migrate condition met
+$ kubectl -n delivery-steps rollout status deploy/jobs --timeout=120s
+Waiting for deployment "jobs" rollout to finish: 0 of 1 updated replicas are available...
+deployment "jobs" successfully rolled out
+$ kubectl -n delivery-steps get pods -l "app in (jobs,postgres,migrate,worker)"
+NAME                      READY   STATUS      RESTARTS      AGE
+jobs-77476d4697-lp4hc     1/1     Running     2 (14s ago)   15s
+migrate-2nfd8             0/1     Completed   0             15s
+postgres-0                1/1     Running     0             15s
+worker-84b4fbcbf6-55b7b   1/1     Running     0             20s
+$ kubectl -n delivery-steps logs deploy/jobs --previous | tail -1
+cannot reach PostgreSQL during startup
+$ kubectl -n delivery-steps logs job/migrate | tail -4
+INSERT 0 1
+CREATE SEQUENCE
+INSERT 0 1
+COMMIT
+$ kubectl -n delivery-steps get pvc,pv
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-2ef2a212-690f-41cc-a13e-200b29cd7c7f   512Mi      RWO            standard       <unset>                 15s
+
+NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                            STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+persistentvolume/pvc-2ef2a212-690f-41cc-a13e-200b29cd7c7f   512Mi      RWO            Delete           Bound    delivery-steps/data-postgres-0   standard       <unset>                          12s
+=== jobs
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ curl -s -H 'Content-Type: application/json' localhost:18080/jobs -d '{"description":"delivery","duration_ms":0}'
+{"id":1,"state":"queued","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:42:32.54961Z","updated_at":"2026-12-06T13:42:32.54961Z"}
+$ curl -s localhost:18080/jobs/1
+{"id":1,"state":"completed","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:42:32.54961Z","updated_at":"2026-12-06T13:42:32.563137Z"}
+=== restarts
+$ kubectl -n delivery-steps delete pod -l app=worker
+pod "worker-84b4fbcbf6-55b7b" deleted from delivery-steps namespace
+$ kubectl -n delivery-steps delete pod -l app=jobs
+pod "jobs-77476d4697-lp4hc" deleted from delivery-steps namespace
+$ kubectl -n delivery-steps rollout status deploy/jobs --timeout=120s
+Waiting for deployment "jobs" rollout to finish: 0 of 1 updated replicas are available...
+deployment "jobs" successfully rolled out
+$ kubectl -n delivery-steps delete pod postgres-0
+pod "postgres-0" deleted from delivery-steps namespace
+$ kubectl -n delivery-steps wait --for=condition=Ready pod/postgres-0 --timeout=120s
+pod/postgres-0 condition met
+$ kubectl -n delivery-steps get pvc
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-2ef2a212-690f-41cc-a13e-200b29cd7c7f   512Mi      RWO            standard       <unset>                 24s
+$ curl -s localhost:18080/jobs/1
+{"id":1,"state":"completed","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:42:32.54961Z","updated_at":"2026-12-06T13:42:32.563137Z"}
+=== break
+$ kubectl -n delivery-steps scale statefulset postgres --replicas=0
+statefulset.apps/postgres scaled
+$ kubectl -n delivery-steps wait --for=delete pod/postgres-0 --timeout=60s
+pod/postgres-0 condition met
+$ kubectl -n delivery-steps get pods -l "app in (jobs,postgres)"
+NAME                    READY   STATUS    RESTARTS   AGE
+jobs-77476d4697-zp8rk   1/1     Running   0          9s
+$ kubectl -n delivery-steps get pvc
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-2ef2a212-690f-41cc-a13e-200b29cd7c7f   512Mi      RWO            standard       <unset>                 28s
+$ curl -s -w "→ %{http_code}\n" localhost:18080/health
+{"status":"ok","service":"switchyard"}
+→ 200
+$ curl -s -w "→ %{http_code}\n" localhost:18080/jobs/1
+{"error":"the service is busy; retry later"}
+→ 503
+$ kubectl -n delivery-steps scale statefulset postgres --replicas=1
+statefulset.apps/postgres scaled
+$ kubectl -n delivery-steps wait --for=condition=Ready pod/postgres-0 --timeout=120s
+pod/postgres-0 condition met
+$ curl -s -w "→ %{http_code}\n" localhost:18080/jobs/1
+{"id":1,"state":"completed","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:42:32.54961Z","updated_at":"2026-12-06T13:42:32.563137Z"}
+→ 200

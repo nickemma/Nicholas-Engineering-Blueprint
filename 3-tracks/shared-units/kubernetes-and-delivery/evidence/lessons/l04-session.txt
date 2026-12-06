@@ -1,0 +1,60 @@
+=== install
+$ kind load docker-image --name blueprint-delivery switchyard-delivery:metadata
+Image: "switchyard-delivery:metadata" with ID "sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2" not yet present on node "blueprint-delivery-control-plane", loading...
+$ helm upgrade --install delivery chart -n delivery-steps --set image=switchyard-delivery:metadata --set database.enabled=true --set metadata.enabled=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 4
+$ kubectl -n delivery-steps rollout status statefulset/metadata --timeout=180s
+Waiting for 3 pods to be ready...
+Waiting for 2 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 3 new pods have been updated...
+$ kubectl -n delivery-steps get pods -l app=metadata
+NAME         READY   STATUS    RESTARTS   AGE
+metadata-0   3/3     Running   0          9s
+metadata-1   3/3     Running   0          9s
+metadata-2   3/3     Running   0          9s
+$ kubectl -n delivery-steps get pvc
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-2ef2a212-690f-41cc-a13e-200b29cd7c7f   512Mi      RWO            standard       <unset>                 52s
+wal-metadata-0    Bound    pvc-1ccc1e6c-74f3-451e-b866-298ebe11009b   128Mi      RWO            standard       <unset>                 9s
+wal-metadata-1    Bound    pvc-01fee717-d829-4f43-bf8c-52e88c5d50c2   128Mi      RWO            standard       <unset>                 9s
+wal-metadata-2    Bound    pvc-c8ae0719-1495-42bc-9c07-ee7043f4817b   128Mi      RWO            standard       <unset>                 9s
+$ kubectl -n delivery-steps get endpointslice -l kubernetes.io/service-name=metadata -o jsonpath="{range .items[*].endpoints[*]}{.hostname} {.addresses[0]}{\"\\n\"}{end}"
+metadata-0 10.244.0.42
+metadata-1 10.244.0.44
+metadata-2 10.244.0.43
+=== election
+$ for i in 0 1 2; do echo "--- metadata-$i"; kubectl -n delivery-steps logs metadata-$i -c metad; done
+--- metadata-0
+recovered peer=1 bytes=0
+listening peer=1
+elected peer=1 term=4
+applied peer=1 index=1 term=4 digest=a334c557c1484dbcff8fafaf2e64164efb883f52629233633103e0b8735f1f79
+--- metadata-1
+recovered peer=2 bytes=0
+listening peer=2
+applied peer=2 index=1 term=4 digest=a334c557c1484dbcff8fafaf2e64164efb883f52629233633103e0b8735f1f79
+--- metadata-2
+recovered peer=3 bytes=0
+listening peer=3
+applied peer=3 index=1 term=4 digest=a334c557c1484dbcff8fafaf2e64164efb883f52629233633103e0b8735f1f79
+=== write
+$ for i in 0 1 2; do kubectl -n delivery-steps port-forward pod/metadata-$i 1844$i:8443 >/dev/null & done
+$ for i in 0 1 2; do printf 'metadata-%s: ' $i; curl -s -w ' → %{http_code}\n' --cacert .lab/step-secrets/gateway/ca.crt --cert .lab/step-secrets/gateway/writer.crt --key .lab/step-secrets/gateway/writer.key https://127.0.0.1:1844$i/command -d '{"Op":"put","Key":"release","Value":"lesson-04"}'; done
+metadata-0: {"found":true,"value":"lesson-04"}
+ → 200
+metadata-1: upstream unavailable
+ → 503
+metadata-2: upstream unavailable
+ → 503
+$ for i in 0 1 2; do printf 'metadata-%s: ' $i; curl -s -w ' → %{http_code}\n' --cacert .lab/step-secrets/gateway/ca.crt --cert .lab/step-secrets/gateway/reader.crt --key .lab/step-secrets/gateway/reader.key https://127.0.0.1:1844$i/command -d '{"Op":"get","Key":"release"}'; done
+metadata-0: {"found":true,"value":"lesson-04"}
+ → 200
+metadata-1: upstream unavailable
+ → 503
+metadata-2: upstream unavailable
+ → 503
+$ curl -s -w ' → %{http_code}\n' --cacert .lab/step-secrets/gateway/ca.crt --cert .lab/step-secrets/gateway/reader.crt --key .lab/step-secrets/gateway/reader.key https://127.0.0.1:18440/command -d '{"Op":"put","Key":"release","Value":"lesson-04"}'
+command forbidden
+ → 403

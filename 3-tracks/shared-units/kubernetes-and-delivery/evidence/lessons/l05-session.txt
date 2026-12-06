@@ -1,0 +1,95 @@
+=== render
+$ helm template delivery chart --set canaryFault=true --show-only templates/frontend.yaml | grep -E "^  name: |name: frontend-|-fail-ready|image:"
+metadata: {name: frontend-stable}
+metadata: {name: frontend-canary}
+metadata: {name: frontend-entry}
+metadata: {name: frontend-stable}
+        image: "switchyard-delivery:lab"
+metadata: {name: frontend-canary}
+        image: "switchyard-delivery:lab"
+        - "-fail-ready"
+metadata: {name: frontend-entry}
+        image: "switchyard-delivery:lab"
+$ helm template delivery chart --set canaryFault=true --show-only templates/frontend.yaml | grep -c -- "-fail-ready"
+1
+=== before
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ curl -s localhost:18080/jobs/1; echo
+{"id":1,"state":"completed","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:42:32.54961Z","updated_at":"2026-12-06T13:42:32.563137Z"}
+
+$ probe
+/jobs/1 → 200
+/candidate/jobs/1 → 200
+=== fault
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set canaryFault=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 5
+$ kubectl -n delivery-steps rollout status deployment/frontend-canary --timeout=15s
+Waiting for deployment "frontend-canary" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "frontend-canary" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "frontend-canary" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "frontend-canary" rollout to finish: 0 of 1 updated replicas are available...
+error: timed out waiting for the condition
+$ kubectl -n delivery-steps get pods -l "app in (frontend-canary,frontend-stable)"
+NAME                               READY   STATUS    RESTARTS   AGE
+frontend-canary-bf4dfd69d-tsjqs    0/1     Running   0          15s
+frontend-stable-5f75744d87-7n22l   1/1     Running   0          60s
+frontend-stable-5f75744d87-x4mrh   1/1     Running   0          56s
+$ kubectl -n delivery-steps get endpointslice -l kubernetes.io/service-name=frontend-canary -o jsonpath="{range .items[*].endpoints[*]}{.targetRef.name} ready={.conditions.ready}{\"\\n\"}{end}"
+frontend-canary-bf4dfd69d-tsjqs ready=false
+$ probe
+/jobs/1 → 200
+/candidate/jobs/1 → 503
+$ curl -s localhost:18080/candidate/jobs/1; echo
+upstream unavailable
+
+$ curl -s localhost:18080/metrics
+# TYPE delivery_attempts_total counter
+delivery_attempts_total{track="stable",result="good"} 3
+delivery_attempts_total{track="stable",result="bad"} 0
+delivery_attempts_total{track="canary",result="good"} 1
+delivery_attempts_total{track="canary",result="bad"} 2
+=== restore
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set canaryFault=false | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 6
+$ kubectl -n delivery-steps rollout status deployment/frontend-canary --timeout=60s
+Waiting for deployment "frontend-canary" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "frontend-canary" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "frontend-canary" rollout to finish: 0 of 1 updated replicas are available...
+deployment "frontend-canary" successfully rolled out
+$ probe
+/jobs/1 → 200
+/candidate/jobs/1 → 200
+$ helm history delivery -n delivery-steps --max 3
+REVISION	UPDATED                 	STATUS    	CHART                    	APP VERSION	DESCRIPTION
+4       	Sun Dec  6 05:42:57 2026	superseded	switchyard-delivery-0.1.0	           	Upgrade complete
+5       	Sun Dec  6 05:43:42 2026	superseded	switchyard-delivery-0.1.0	           	Upgrade complete
+6       	Sun Dec  6 05:43:59 2026	deployed  	switchyard-delivery-0.1.0	           	Upgrade complete
+=== break
+$ kubectl -n delivery-steps patch deployment frontend-canary --type=json -p '[{"op":"replace","path":"/spec/strategy","value":{"type":"RollingUpdate"}},{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"-fail-ready"}]'
+deployment.apps/frontend-canary patched
+$ kubectl -n delivery-steps rollout status deployment/frontend-canary --timeout=15s
+Waiting for deployment "frontend-canary" rollout to finish: 1 old replicas are pending termination...
+error: timed out waiting for the condition
+$ kubectl -n delivery-steps get pods -l app=frontend-canary
+NAME                              READY   STATUS    RESTARTS   AGE
+frontend-canary-66f9f6455-cjwnd   1/1     Running   0          22s
+frontend-canary-bf4dfd69d-9f4tg   0/1     Running   0          16s
+$ probe
+/jobs/1 → 200
+/candidate/jobs/1 → 200
+$ kubectl -n delivery-steps patch deployment frontend-canary --type=json -p '[{"op":"replace","path":"/spec/strategy","value":{"type":"Recreate"}}]'
+deployment.apps/frontend-canary patched
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --force-conflicts | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 7
+$ kubectl -n delivery-steps rollout status deployment/frontend-canary --timeout=60s
+Waiting for deployment "frontend-canary" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "frontend-canary" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "frontend-canary" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "frontend-canary" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "frontend-canary" rollout to finish: 0 of 1 updated replicas are available...
+deployment "frontend-canary" successfully rolled out
+$ kubectl -n delivery-steps get deployment frontend-canary -o jsonpath="{.spec.strategy.type} {.spec.template.spec.containers[0].args}{\"\\n\"}"
+Recreate ["-name=frontend-canary","-upstream=http://jobs:8080","-startup-delay=0s"]

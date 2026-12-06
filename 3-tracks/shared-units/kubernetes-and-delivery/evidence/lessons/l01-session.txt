@@ -1,0 +1,87 @@
+=== install
+$ kind load docker-image --name blueprint-delivery switchyard-delivery:lab
+Image: "switchyard-delivery:lab" with ID "sha256:93e8d73e2dc41285438f5ac30b86aa438e9c019def95a43420826d294be05500" not yet present on node "blueprint-delivery-control-plane", loading...
+$ kubectl create namespace delivery-steps
+namespace/delivery-steps created
+$ helm upgrade --install delivery chart -n delivery-steps --set database.enabled=false
+Release "delivery" does not exist. Installing it now.
+NAME: delivery
+LAST DEPLOYED: Sun Dec  6 05:39:03 2026
+NAMESPACE: delivery-steps
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+$ kubectl -n delivery-steps rollout status deploy/jobs --timeout=120s
+Waiting for deployment "jobs" rollout to finish: 0 of 1 updated replicas are available...
+deployment "jobs" successfully rolled out
+$ kubectl -n delivery-steps get deploy,rs,pods,svc
+NAME                     READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/jobs     1/1     1            1           3s
+deployment.apps/worker   1/1     1            1           3s
+
+NAME                                DESIRED   CURRENT   READY   AGE
+replicaset.apps/jobs-79cfdd8467     1         1         1       3s
+replicaset.apps/worker-65f5f588c5   1         1         1       3s
+
+NAME                          READY   STATUS    RESTARTS   AGE
+pod/jobs-79cfdd8467-mvgds     1/1     Running   0          3s
+pod/worker-65f5f588c5-wn7d9   1/1     Running   0          3s
+
+NAME           TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)             AGE
+service/jobs   ClusterIP   10.96.85.53   <none>        8080/TCP,9090/TCP   3s
+=== probes
+$ kubectl -n delivery-steps describe pod -l app=jobs | grep -E "Liveness|Readiness|Startup"
+    Liveness:   http-get http://:http/health delay=0s timeout=1s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/health delay=0s timeout=1s period=2s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:http/health delay=0s timeout=1s period=2s successThreshold=1 failureThreshold=25
+$ kubectl -n delivery-steps logs deploy/jobs --tail=3
+{"time":"2026-12-06T13:39:06.169366089Z","level":"INFO","msg":"request","method":"GET","route":"GET /health","status":200,"duration_ms":0}
+{"time":"2026-12-06T13:39:08.170351942Z","level":"INFO","msg":"request","method":"GET","route":"GET /health","status":200,"duration_ms":0}
+{"time":"2026-12-06T13:39:10.170037477Z","level":"INFO","msg":"request","method":"GET","route":"GET /health","status":200,"duration_ms":0}
+$ kubectl -n delivery-steps logs deploy/worker
+{"time":"2026-12-06T13:39:06.630894511Z","level":"INFO","msg":"registered","worker":"worker-1","heartbeat":"1s"}
+=== job
+$ kubectl -n delivery-steps port-forward svc/jobs 18080:8080 >/dev/null &
+$ curl -s -H 'Content-Type: application/json' localhost:18080/jobs -d '{"description":"delivery","duration_ms":0}'
+{"id":1,"state":"queued","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:39:13.038215445Z","updated_at":"2026-12-06T13:39:13.038215445Z"}
+$ curl -s localhost:18080/jobs/1
+{"id":1,"state":"completed","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:39:13.038215445Z","updated_at":"2026-12-06T13:39:13.03923046Z"}
+=== replace
+$ kubectl -n delivery-steps delete pod -l app=jobs
+pod "jobs-79cfdd8467-mvgds" deleted from delivery-steps namespace
+$ kubectl -n delivery-steps rollout status deploy/jobs --timeout=60s
+Waiting for deployment "jobs" rollout to finish: 0 of 1 updated replicas are available...
+deployment "jobs" successfully rolled out
+$ kubectl -n delivery-steps get pods
+NAME                      READY   STATUS    RESTARTS   AGE
+jobs-79cfdd8467-rws9v     1/1     Running   0          3s
+worker-65f5f588c5-wn7d9   1/1     Running   0          14s
+$ kubectl -n delivery-steps port-forward svc/jobs 18080:8080 >/dev/null &
+$ curl -s localhost:18080/jobs/1
+{"error":"job not found"}
+=== break
+$ kubectl -n delivery-steps patch deployment jobs --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/livenessProbe/httpGet/path","value":"/healthz"}]'
+deployment.apps/jobs patched
+$ kubectl -n delivery-steps get pods -l app=jobs
+NAME                    READY   STATUS    RESTARTS      AGE
+jobs-76d888cf77-dm4bl   1/1     Running   2 (14s ago)   74s
+$ kubectl -n delivery-steps describe pod -l app=jobs | sed -n "/^Events:/,\$p"
+Events:
+  Type     Reason     Age                From               Message
+  ----     ------     ----               ----               -------
+  Normal   Scheduled  74s                default-scheduler  Successfully assigned delivery-steps/jobs-76d888cf77-dm4bl to blueprint-delivery-control-plane
+  Normal   Pulled     14s (x3 over 74s)  kubelet            spec.containers{jobs}: Container image "switchyard-delivery:lab" already present on machine and can be accessed by the pod
+  Normal   Created    14s (x3 over 74s)  kubelet            spec.containers{jobs}: Container created
+  Normal   Started    14s (x3 over 74s)  kubelet            spec.containers{jobs}: Container started
+  Normal   Killing    14s (x2 over 44s)  kubelet            spec.containers{jobs}: Container jobs failed liveness probe, will be restarted
+  Warning  Unhealthy  14s (x2 over 44s)  kubelet            spec.containers{jobs}: Readiness probe failed: Get "http://10.244.0.8:8080/health": dial tcp 10.244.0.8:8080: connect: connection refused
+  Warning  Unhealthy  4s (x7 over 64s)   kubelet            spec.containers{jobs}: Liveness probe failed: HTTP probe failed with statuscode: 404
+$ kubectl -n delivery-steps rollout undo deployment/jobs
+deployment.apps/jobs rolled back
+$ kubectl -n delivery-steps rollout status deploy/jobs --timeout=60s
+Waiting for deployment "jobs" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "jobs" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "jobs" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "jobs" rollout to finish: 0 of 1 updated replicas are available...
+deployment "jobs" successfully rolled out

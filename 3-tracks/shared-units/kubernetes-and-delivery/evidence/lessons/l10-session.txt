@@ -1,0 +1,60 @@
+=== render
+$ helm lint chart --set networkPolicy=true | tail -1
+1 chart(s) linted, 0 chart(s) failed
+$ helm template delivery chart --set networkPolicy=true --show-only templates/policy.yaml | grep -E "^  name:|name: [a-z-]+-ingress"
+metadata: {name: jobs-ingress}
+metadata: {name: frontend-ingress}
+metadata: {name: postgres-ingress}
+metadata: {name: metadata-peer-ingress}
+=== before
+$ client policy-client policy-client 65532 | kubectl -n delivery-steps apply -f - && kubectl -n delivery-steps wait --for=jsonpath="{.status.phase}"=Succeeded pod/policy-client --timeout=60s && kubectl -n delivery-steps logs policy-client; kubectl -n delivery-steps delete pod policy-client >/dev/null
+pod/policy-client created
+pod/policy-client condition met
+entry  → 200
+jobs   → 200
+postgres → Time-out
+=== psa
+$ kubectl label namespace delivery-steps pod-security.kubernetes.io/enforce=restricted
+namespace/delivery-steps labeled
+$ client root-client root-client 0 | kubectl -n delivery-steps apply --dry-run=server -f -
+Error from server (Forbidden): error when creating "STDIN": pods "root-client" is forbidden: violates PodSecurity "restricted:latest": runAsUser=0 (pod must not set runAsUser=0)
+=== policy
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set networkPolicy=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 19
+$ kubectl -n delivery-steps get networkpolicy
+NAME                    POD-SELECTOR                               AGE
+frontend-ingress        app in (frontend-canary,frontend-stable)   1s
+jobs-ingress            app=jobs                                   1s
+metadata-peer-ingress   app=metadata                               1s
+postgres-ingress        app=postgres                               1s
+$ client policy-client policy-client 65532 | kubectl -n delivery-steps apply -f - && kubectl -n delivery-steps wait --for=jsonpath="{.status.phase}"=Succeeded pod/policy-client --timeout=60s && kubectl -n delivery-steps logs policy-client; kubectl -n delivery-steps delete pod policy-client >/dev/null
+pod/policy-client created
+pod/policy-client condition met
+entry  → 200
+curl: (28) Connection timed out after 4002 milliseconds
+jobs   → 000
+postgres → Connection timed out after 4001 milliseconds
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ curl -s localhost:18080/jobs/1; echo
+{"id":1,"state":"completed","description":"delivery","duration_ms":0,"created_at":"2026-12-06T13:42:32.54961Z","updated_at":"2026-12-06T13:42:32.563137Z"}
+
+=== break
+$ client impostor frontend-stable 65532 | kubectl -n delivery-steps apply -f - && kubectl -n delivery-steps wait --for=jsonpath="{.status.phase}"=Succeeded pod/impostor --timeout=60s && kubectl -n delivery-steps logs impostor; kubectl -n delivery-steps delete pod impostor >/dev/null
+pod/impostor created
+pod/impostor condition met
+entry  → 200
+jobs   → 200
+postgres → Connection timed out after 4002 milliseconds
+=== gate
+$ SWITCHYARD_DELIVERY_PROMTOOL=1 bash "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/run.sh" "$PWD" 2>&1 | grep -vE "^(=== RUN|--- PASS|PASS|ok |\?)"
+==> Linting chart
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+chart rendered durable storage, peer discovery, observability, and scoped worker scaling
+promotion check kept stable unchanged when candidate readiness failed
+FAIL unready candidate changed stable
+negative control: caught a promotion script that bypassed readiness
+  SUCCESS
+

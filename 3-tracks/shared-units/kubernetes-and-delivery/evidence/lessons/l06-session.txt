@@ -1,0 +1,142 @@
+=== setup
+$ bash ops/registry.sh blueprint-delivery 15119
+lab registry: localhost:15119
+$ mkdir -p .lab/signing && openssl rand -hex 16 > .lab/signing/password && chmod 600 .lab/signing/password
+$ export COSIGN_PASSWORD="$(cat .lab/signing/password)"
+$ cosign generate-key-pair --output-key-prefix .lab/signing/lab
+Private key written to .lab/signing/lab.key
+Public key written to .lab/signing/lab.pub
+$ stat -c "%A %5s %n" .lab/signing/*
+-rw-------   653 .lab/signing/lab.key
+-rw-r--r--   178 .lab/signing/lab.pub
+-rw-------    33 .lab/signing/password
+$ cat .lab/signing/lab.pub
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExETz6pRSOrTUSI10M2I6ysasfANC
+Pom6iJqxlYvTkH5eiGrPDoOBrI5WGfBJKRfCcYLN0iKLEppWKVha7WnETA==
+-----END PUBLIC KEY-----
+=== publish
+$ bash ops/publish.sh switchyard-delivery:metadata localhost:15119/delivery:stable | tee .lab/stable.ref
+The push refers to repository [localhost:15119/delivery]
+26538842dfbf: Pushed
+6fa6a81cbdc1: Pushed
+stable: digest: sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2 size: 675
+localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+=== sign
+$ bash ops/sign.sh "$(cat .lab/stable.ref)" .lab/signing/lab.key
+Flag --use-signing-config has been deprecated, an offline signing flag will be added in the future; TUF will continue to provide a signing config by default if one is not provided manually
+Flag --tlog-upload has been deprecated, prefer using a --signing-config file with no transparency log services
+Signing artifact...
+Pushing signature to: localhost:15119/delivery
+Flag --use-signing-config has been deprecated, an offline signing flag will be added in the future; TUF will continue to provide a signing config by default if one is not provided manually
+Flag --tlog-upload has been deprecated, prefer using a --signing-config file with no transparency log services
+Using payload from: /tmp/tmp.zuTAiDbD9i
+Signing artifact...
+$ bash ops/verify-release.sh "$(cat .lab/stable.ref)" .lab/signing/lab.pub
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the signature.
+
+Verification for localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The signatures were verified against the specified public key
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the attestation.
+
+Verification for localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The signatures were verified against the specified public key
+signature and SPDX attestation verified for localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+$ cosign tree --allow-insecure-registry "$(cat .lab/stable.ref)"
+📦 Supply Chain Security Related artifacts for an image: localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+└── 🔗 https://sigstore.dev/cosign/sign/v1 artifacts via OCI referrer: localhost:15119/delivery@sha256:ca567f385c6009629b0fc1861e1f435e009538731f6142c29113d25384af67fb
+   └── 🍒 sha256:619ba5287ca93a3cbbbf6033dfaf345e46d9c57cfd5be4f26c371937f48eb623
+└── 🔗 https://spdx.dev/Document artifacts via OCI referrer: localhost:15119/delivery@sha256:e2a0dcb5c93094db1827df660ddbb00dceafceb4d515fc50e7a7cf5b24d345a4
+   └── 🍒 sha256:d87a97d47ce1185e43122841542fad4c4398bcda8fd7be1893628ed5cdbffa81
+=== sbom
+$ SYFT_CHECK_FOR_APP_UPDATE=false syft -q "registry:$(cat .lab/stable.ref)" -o json | python3 -c "import json, sys, collections; a = json.load(sys.stdin)[\"artifacts\"]; print(len(a), \"packages:\", dict(collections.Counter(x[\"type\"] for x in a))); print(sorted({x[\"name\"] for x in a if x[\"type\"] == \"go-module\"})[:8])"
+128 packages: {'deb': 92, 'go-module': 36}
+['github.com/beorn7/perks', 'github.com/cespare/xxhash/v2', 'github.com/jackc/pgpassfile', 'github.com/jackc/pgservicefile', 'github.com/jackc/pgx/v5', 'github.com/jackc/puddle/v2', 'github.com/munnerz/goautoneg', 'github.com/prometheus/client_golang']
+=== variants
+$ for variant in candidate unsigned; do printf "FROM switchyard-delivery:metadata\nLABEL io.switchyard.lab.fixture=%s\n" "$variant" | docker build -q --provenance=false -t "switchyard-delivery:$variant" - >/dev/null; bash ops/publish.sh "switchyard-delivery:$variant" "localhost:15119/delivery:$variant" 2>/dev/null > ".lab/$variant.ref"; done; cat .lab/stable.ref .lab/candidate.ref .lab/unsigned.ref
+localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+localhost:15119/delivery@sha256:1777cbdfe0ebd3eb735918fbf854530c7c08cc699878bc1c5dbcd2b1597eb317
+localhost:15119/delivery@sha256:950c43f71ab955e4e7f6d1f178f8ca899f2683434dba26c8a262b98e6db04847
+$ bash ops/sign.sh "$(cat .lab/candidate.ref)" .lab/signing/lab.key 2>/dev/null
+$ bash ops/verify-release.sh "$(cat .lab/unsigned.ref)" .lab/signing/lab.pub; echo "exit $?"
+WARNING: Skipping tlog verification is an insecure practice that lacks transparency and auditability verification for the signature.
+Error: no signatures found
+error during command execution: no signatures found
+exit 10
+=== deploy
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set image="$(cat .lab/stable.ref)" --set stableImage="$(cat .lab/stable.ref)" --set canaryImage="$(cat .lab/candidate.ref)" | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 8
+$ for d in deployment/frontend-stable deployment/frontend-canary deployment/frontend-entry deployment/jobs deployment/worker statefulset/metadata; do kubectl -n delivery-steps rollout status $d --timeout=300s | tail -1; done
+deployment "frontend-stable" successfully rolled out
+deployment "frontend-canary" successfully rolled out
+deployment "frontend-entry" successfully rolled out
+deployment "jobs" successfully rolled out
+deployment "worker" successfully rolled out
+partitioned roll out complete: 3 new pods have been updated...
+$ kubectl -n delivery-steps get deployment,statefulset -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[0].image
+NAME              IMAGE
+frontend-canary   localhost:15119/delivery@sha256:1777cbdfe0ebd3eb735918fbf854530c7c08cc699878bc1c5dbcd2b1597eb317
+frontend-entry    localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+frontend-stable   localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+jobs              localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+worker            localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+metadata          localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+postgres          postgres:17
+=== promote
+$ kubectl -n delivery-steps get deployment frontend-stable -o jsonpath="{.spec.template.spec.containers[0].image}{\"\\n\"}"
+localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+$ bash ops/promote.sh delivery-steps "$(cat .lab/stable.ref)" .lab/signing/lab.pub 2>&1 | grep -v "^WARNING\|^$\|^Verification\|^The following\|^  -"; echo "exit ${PIPESTATUS[0]}"
+signature and SPDX attestation verified for localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+the running candidate must use the approved digest
+exit 2
+$ bash ops/promote.sh delivery-steps "$(cat .lab/unsigned.ref)" .lab/signing/lab.pub 2>&1 | grep -v "^WARNING"; echo "exit ${PIPESTATUS[0]}"
+Error: no signatures found
+error during command execution: no signatures found
+exit 10
+$ bash ops/promote.sh delivery-steps "$(cat .lab/candidate.ref)" .lab/signing/lab.pub 2>&1 | grep -v "^WARNING\|^$\|^Verification\|^The following\|^  -" | grep -v '^Waiting'; echo "exit ${PIPESTATUS[0]}"
+signature and SPDX attestation verified for localhost:15119/delivery@sha256:1777cbdfe0ebd3eb735918fbf854530c7c08cc699878bc1c5dbcd2b1597eb317
+deployment "frontend-canary" successfully rolled out
+deployment.apps/frontend-stable image updated
+deployment "frontend-stable" successfully rolled out
+exit 0
+$ kubectl -n delivery-steps get deployment frontend-stable -o jsonpath="{.spec.template.spec.containers[0].image}{\"\\n\"}"
+localhost:15119/delivery@sha256:1777cbdfe0ebd3eb735918fbf854530c7c08cc699878bc1c5dbcd2b1597eb317
+=== record
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set stableImage="$(cat .lab/candidate.ref)"
+Release "delivery" has been upgraded. Happy Helming!
+NAME: delivery
+LAST DEPLOYED: Sun Dec  6 05:45:17 2026
+NAMESPACE: delivery-steps
+STATUS: deployed
+REVISION: 9
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --force-conflicts --set stableImage="$(cat .lab/candidate.ref)" | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 10
+$ helm get values delivery -n delivery-steps | grep -E "stableImage|canaryImage"
+canaryImage: localhost:15119/delivery@sha256:1777cbdfe0ebd3eb735918fbf854530c7c08cc699878bc1c5dbcd2b1597eb317
+stableImage: localhost:15119/delivery@sha256:1777cbdfe0ebd3eb735918fbf854530c7c08cc699878bc1c5dbcd2b1597eb317
+=== break
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set canaryImage="$(cat .lab/stable.ref)" --set canaryFault=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 11
+$ bash ops/promote.sh delivery-steps "$(cat .lab/stable.ref)" .lab/signing/lab.pub 2>&1 | grep -v "^WARNING\|^$\|^Verification\|^The following\|^  -"; echo "exit ${PIPESTATUS[0]}"
+signature and SPDX attestation verified for localhost:15119/delivery@sha256:b99b35db9183da3f673def5180773d2185d9a73dc52e260c00968a4b9a32e1a2
+Waiting for deployment "frontend-canary" rollout to finish: 0 of 1 updated replicas are available...
+error: timed out waiting for the condition
+exit 1
+$ kubectl -n delivery-steps get deployment frontend-stable -o jsonpath="{.spec.template.spec.containers[0].image}{\"\\n\"}"
+localhost:15119/delivery@sha256:1777cbdfe0ebd3eb735918fbf854530c7c08cc699878bc1c5dbcd2b1597eb317
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set canaryImage="$(cat .lab/candidate.ref)" --set canaryFault=false | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 12
+$ kubectl -n delivery-steps rollout status deployment/frontend-canary --timeout=60s | tail -1
+deployment "frontend-canary" successfully rolled out

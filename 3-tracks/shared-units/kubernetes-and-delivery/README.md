@@ -46,7 +46,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercise](exercises.md). Package a separate service and practice a failed rollout.
+- [Exercises](exercises.md). Optional: extend the delivery path (scaling bounds you can set, promotion only for a quiet canary), then ship a second service through the whole path.
 - [Build the Kubernetes workload lab](deep-dives/workloads-and-rollouts.md). Follow a Deployment, DaemonSet and Job through a failed rollout and rollback.
 - [Rebuild with Tilt and plan a remote cluster](deep-dives/development-and-provisioning.md). Verify a source change on kind and test an EKS plan with a mock provider.
 - [Rotate a mounted Sealed Secret](deep-dives/rotate-a-sealed-secret.md). Verify live rotation and that a Secret copied to the wrong name cannot unseal.
