@@ -1,0 +1,40 @@
+== echo/
+FAIL  echo -max-conns 0
+      want exit 2 and a reason on standard error, before listening; got exit 2
+      stdout: 
+      stderr: flag provided but not defined: -max-conns
+      Usage of /tmp/tmp.V0JwA8mA73/echo:
+FAIL  echo -max-conns -3
+      want exit 2 and a reason on standard error, before listening; got exit 2
+      stdout: 
+      stderr: flag provided but not defined: -max-conns
+      Usage of /tmp/tmp.V0JwA8mA73/echo:
+FAIL  echo -max-conns 2 starts and prints 'listening on 127.0.0.1:PORT'
+      stdout: 
+      stderr: flag provided but not defined: -max-conns
+      Usage of /tmp/tmp.V0JwA8mA73/echo:
+        -addr string
+== measure/
+FAIL  measure.py --by-size runs
+      exit 2: usage: measure.py [-h] [--host HOST] --port PORT [--requests REQUESTS]
+                        [--connections CONNECTIONS] [--csv CSV] [--plot PLOT]
+      measure.py: error: unrecognized arguments: --by-size
+FAIL  measure.py --compare runs
+      exit 2: usage: measure.py [-h] [--host HOST] --port PORT [--requests REQUESTS]
+                        [--connections CONNECTIONS] [--csv CSV] [--plot PLOT]
+      measure.py: error: unrecognized arguments: --compare /tmp/tmp.V0JwA8mA73/a.csv
+PASS  with neither option, it prints what it printed before
+FAIL  --compare missing.csv: exit 1 with a message naming the file, before connecting
+      exit 2 (want 1)
+      connections opened: 0 (want 0)
+      stdout: 
+      stderr:                   [--connections CONNECTIONS] [--csv CSV] [--plot PLOT]
+      measure.py: error: unrecognized arguments: --compare /tmp/tmp.V0JwA8mA73/missing.csv
+FAIL  --compare bad.csv: exit 1 with a message naming the file, before connecting
+      exit 2 (want 1)
+      connections opened: 0 (want 0)
+      stdout: 
+      stderr:                   [--connections CONNECTIONS] [--csv CSV] [--plot PLOT]
+      measure.py: error: unrecognized arguments: --compare /tmp/tmp.V0JwA8mA73/bad.csv
+PASS  the module's gate still passes
+Not yet: fix the FAIL lines above and run it again.

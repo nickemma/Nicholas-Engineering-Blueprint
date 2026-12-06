@@ -1,0 +1,32 @@
+== echo/
+PASS  -max-conns below 1 is refused with exit 2, before listening
+PASS  -max-conns 2: the first 2 clients are served
+PASS  client 3 gets 'error: too many connections (2)', then the end of the stream
+PASS  client 3 is turned away at once
+PASS  the clients already connected keep being served
+PASS  when a client leaves, its slot goes to a new client
+== measure/
+FAIL  --by-size: one line per size, smallest first, matching the CSV
+      want:
+      size 16: 250 requests, p50 1.489 ms, p99 3.767 ms
+      size 256: 250 requests, p50 1.460 ms, p99 3.078 ms
+      size 4096: 250 requests, p50 1.513 ms, p99 3.906 ms
+      size 16384: 250 requests, p50 1.530 ms, p99 3.382 ms
+      got:
+      size 16: 250 requests, p50 1.489 ms, p99 3.767 ms
+      size 256: 250 requests, p50 1.460 ms, p99 3.767 ms
+      size 4096: 250 requests, p50 1.513 ms, p99 3.767 ms
+      size 16384: 250 requests, p50 1.530 ms, p99 3.767 ms
+PASS  --compare: p50 and p99 against the earlier run, with the change in percent
+PASS  with neither option, it prints what it printed before
+PASS  --compare missing.csv: exit 1 with a message naming the file, before connecting
+PASS  --compare bad.csv: exit 1 with a message naming the file, before connecting
+FAIL  the module's gate still passes
+      FAIL  pytest
+            ......................F..                                                [100%]
+            =================================== FAILURES ===================================
+            ________________________ test_by_size_groups_and_orders ________________________
+            
+                def test_by_size_groups_and_orders():
+                    sizes = [256, 16, 256, 16, 4096]
+Not yet: fix the FAIL lines above and run it again.

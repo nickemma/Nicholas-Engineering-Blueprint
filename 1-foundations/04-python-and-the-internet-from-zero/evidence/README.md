@@ -35,3 +35,24 @@ All runs used [Dockerfile](Dockerfile): a fresh Ubuntu 24.04 with the Foundation
 | `gate-readn.txt` | `read(65536)` instead of `readline()` | Replies in two pieces; the module's own test. It passes against the real server |
 | `gate-quantiles.txt` | Percentiles from `statistics.quantiles` | The module's own tests. The printed p50 and p99 happened to match the CSV in this run; on the host they differed by 0.001 ms |
 | `gate-traceback.txt` | No `try`/`except` in `main` | A traceback instead of a one-line message, for a wrong reply and for a refused connection |
+
+## Extensions
+
+[extend/](extend/) holds runs of [the extensions checker](../gate/extend.sh), captured on 2026-12-06 with Go 1.27.4 and Python 3.14 on the host (not in the container). It ran against a private reference solution, the lessons' code with no extensions, and six broken versions of the reference. The broken versions aren't published as diffs, because a diff would show a solution. Where "the module's gate" also fails, it's the reference's own new tests catching the bug, as yours should.
+
+| Run | Broken how | Fails |
+|---|---|---|
+| `extend-good.txt` | Not broken | Nothing: 12 of 12 pass, including the module's gate |
+| `extend-lessons-only.txt` | No extensions yet | Every extension check; the module's gate still passes |
+| `extend-silent.txt` | Turns the extra client away without the error line | The third client's error line |
+| `extend-offbyone.txt` | Room for one connection more than the limit | The third client is served instead of turned away |
+| `extend-noleave.txt` | Never gives a slot back when a client leaves | A new client after one leaves |
+| `extend-latecompare.txt` | Reads the `--compare` file after the run | Both bad `--compare` files: the script connects first |
+| `extend-groupp99.txt` | Each size's p99 taken over all requests | `--by-size` |
+| `extend-flipped.txt` | The change in percent has the wrong sign | `--compare` |
+
+Two findings while building them:
+
+- **A default limit equal to the gate's load fails the gate.** With `-max-conns 100`, the gate's 100 simultaneous clients sometimes met a connection from its previous check that the server hadn't yet seen close, and client 99 was turned away. The default is 1000.
+- **Go's own flag errors look like a refusal.** The lessons' server, which has no `-max-conns`, also exits with status 2 and a message when given one (`flag provided but not defined`). The checker requires the refusal to come from the server itself.
+

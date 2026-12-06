@@ -77,3 +77,11 @@ Close the lessons. Without notes:
 2. Write a Go TCP server that reads lines up to 1 KiB and replies to each with its length (`5\n` for `hello\n`), one goroutine per connection, with a test that runs it on port 0.
 3. Write a Python `asyncio` client that connects to that server 20 times at once, sends one line on each, and checks every reply.
 4. Given a list of 10 numbers, compute p50 and p90 by nearest rank on paper, then check your answer with your `percentile` function.
+
+## After the extensions
+
+If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:
+
+1. Which decision in your extension would you defend, and what alternative did you reject?
+2. What was the hardest bug, and how did you find it?
+3. How do you know it works? Name the test or check that would fail if someone broke it tomorrow.

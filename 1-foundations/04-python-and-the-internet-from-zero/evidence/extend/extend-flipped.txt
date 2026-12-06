@@ -1,0 +1,35 @@
+== echo/
+PASS  -max-conns below 1 is refused with exit 2, before listening
+PASS  -max-conns 2: the first 2 clients are served
+PASS  client 3 gets 'error: too many connections (2)', then the end of the stream
+PASS  client 3 is turned away at once
+PASS  the clients already connected keep being served
+PASS  when a client leaves, its slot goes to a new client
+== measure/
+PASS  --by-size: one line per size, smallest first, matching the CSV
+FAIL  --compare: p50 and p99 against the earlier run, with the change in percent
+      want these lines, in order:
+      compared with /tmp/tmp.UVCyuHU0g1/a.csv (1000 requests):
+      p50 1.434 ms, was 1.500 ms (-4.4%)
+      p99 3.075 ms, was 2.902 ms (+6.0%)
+      got:
+      1000 requests over 10 connections in 0.163 s
+      p50 1.434 ms
+      p99 3.075 ms
+      max 29.208 ms
+      compared with /tmp/tmp.UVCyuHU0g1/a.csv (1000 requests):
+      p50 1.434 ms, was 1.500 ms (+4.4%)
+      p99 3.075 ms, was 2.902 ms (-6.0%)
+      wrote /tmp/tmp.UVCyuHU0g1/b.csv and /tmp/tmp.UVCyuHU0g1/b.png
+PASS  with neither option, it prints what it printed before
+PASS  --compare missing.csv: exit 1 with a message naming the file, before connecting
+PASS  --compare bad.csv: exit 1 with a message naming the file, before connecting
+FAIL  the module's gate still passes
+      FAIL  pytest
+            ........................F                                                [100%]
+            =================================== FAILURES ===================================
+            ______________________ test_change_is_signed_and_rounded _______________________
+            
+                def test_change_is_signed_and_rounded():
+            >       assert change(1.1, 1.0) == "+10.0%"
+Not yet: fix the FAIL lines above and run it again.

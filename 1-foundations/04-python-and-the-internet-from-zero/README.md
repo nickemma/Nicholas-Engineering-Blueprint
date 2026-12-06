@@ -48,7 +48,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md): `linechat`, a chat server over TCP in Go where a slow client mustn't hold up the others, and `httptime`, an HTTP client from bare sockets in Python.
+- [Exercises](exercises.md). Optional: extend your echo server (a connection limit) and your measurement script (a breakdown by size and a comparison with an earlier run), with a checker; then `linechat`, a chat server over TCP in Go where a slow client mustn't hold up the others, and `httptime`, an HTTP client from bare sockets in Python.
 - [Self-check](self-check.md): explain-it questions per lesson, then a test from memory.
 
 ## Next

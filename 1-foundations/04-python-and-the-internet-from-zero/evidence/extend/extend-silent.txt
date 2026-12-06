@@ -1,0 +1,23 @@
+== echo/
+PASS  -max-conns below 1 is refused with exit 2, before listening
+PASS  -max-conns 2: the first 2 clients are served
+FAIL  client 3 gets 'error: too many connections (2)', then the end of the stream
+      got b'', then b''
+PASS  client 3 is turned away at once
+PASS  the clients already connected keep being served
+PASS  when a client leaves, its slot goes to a new client
+== measure/
+PASS  --by-size: one line per size, smallest first, matching the CSV
+PASS  --compare: p50 and p99 against the earlier run, with the change in percent
+PASS  with neither option, it prints what it printed before
+PASS  --compare missing.csv: exit 1 with a message naming the file, before connecting
+PASS  --compare bad.csv: exit 1 with a message naming the file, before connecting
+FAIL  the module's gate still passes
+      FAIL  go test -race
+            --- FAIL: TestMaxConnsTurnsAwayTheExtraClient (0.00s)
+                main_test.go:179: third client got ""
+            FAIL
+            FAIL	echo	0.193s
+            FAIL
+      PASS  the server starts and prints 'listening on 127.0.0.1:45221'
+Not yet: fix the FAIL lines above and run it again.
