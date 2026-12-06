@@ -48,7 +48,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md): `diskwatch`, a disk-space alarm, and `whoisusing`, which finds the processes holding a file open.
+- [Exercises](exercises.md). Optional: extend your monitor (a watch mode with a peak) and your rotator (refuse before changing anything), then build `diskwatch`, a disk-space alarm, and `whoisusing`, which finds the processes holding a file open.
 - [Self-check](self-check.md): explain-it questions per lesson, then a test from memory.
 
 ## Next

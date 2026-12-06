@@ -60,3 +60,11 @@ Close the lessons. Without notes:
 3. Make a file only you can read and write, using numbers with `chmod`.
 4. Start `sleep 300` in the background, stop it with `SIGTERM`, and print its exit code.
 5. Sketch, in shell, the five steps of a rotator that keeps three copies, compresses all but the newest, and loses no lines. Then explain each step's reason in one sentence.
+
+## After the extensions
+
+If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:
+
+1. Which decision in your extension would you defend, and what alternative did you reject?
+2. What was the hardest bug, and how did you find it?
+3. How do you know it works? Name the check in your test script that would fail if someone broke it tomorrow.
