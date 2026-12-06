@@ -4,7 +4,11 @@
 
 ## The problem
 
-A pool reuses connections instead of dialing PostgreSQL for every query. When all its connections are in use, another caller must wait. If it spends the entire request deadline waiting for a connection, the application loses its chance to report why it couldn't do the work.
+Every query needs a connection to PostgreSQL, and opening one is slow: a network round trip, authentication, a new server process. So the driver keeps a **pool** of open connections and lends them out. That works well until a burst arrives and every connection is busy.
+
+Then the next request waits for one to come back. Switchyard gives each HTTP request 2 seconds. If a request spends all 2 seconds waiting in the pool's queue, the client gets a timeout and Switchyard has nothing useful to say: it never reached the database, never learned anything, and couldn't even tell the client to come back later. Meanwhile more requests join the same queue, and the burst becomes an outage.
+
+A pool needs a limit on how long anyone waits for it, well inside the request's deadline. This lesson gives it one, turns "the pool is exhausted" into a fast, honest `503` with a hint to retry, and adds the counters that show it happening.
 
 ## The mental model
 

@@ -4,7 +4,11 @@
 
 ## The problem
 
-Core 01 first marks a job completed, then puts its effect in an in-memory ledger. In PostgreSQL those two operations could be two separate writes. If the process stops between them, a reader sees a completed job with no recorded effect.
+A worker finishes a job. Switchyard does two things: marks the job `completed`, and records what the job produced. In Core 01 both happened in memory, one after the other, and nothing could come between them.
+
+In PostgreSQL they're two writes. Now imagine the process is killed, or the connection drops, after the first and before the second. The database says the job is completed, and there's no record of its result. A client reading it sees a finished job with nothing to show for it, and nothing will ever retry it, because as far as anyone can tell it's done. The opposite order is no better: a result for a job that still says `running`.
+
+Some changes are only correct together. This lesson puts them in one **transaction**, so other readers see both or neither, and lets the database stop two competing updates from both succeeding.
 
 ## The mental model
 

@@ -4,7 +4,11 @@
 
 ## The problem
 
-PostgreSQL commits a new job. The connection to the client drops before it gets `201 Created`. The client retries after Switchyard restarts. Core 01's in-memory keys disappeared with the old process, so Switchyard could create a second job.
+A client submits a job with an idempotency key, the way Core 01 taught it to. PostgreSQL commits the new row. Then, before the `201 Created` reaches the client, the connection drops. The client did the right thing: it waits and retries with the same key.
+
+In Core 01, Switchyard remembered keys in a map, so a retry got the original answer back. But this retry arrives after a restart, and the map died with the old process. The key looks new, so Switchyard creates a **second** job. The client asked once and got two, and whatever the job does now happens twice.
+
+The fix is to make the key as durable as the job: record the key and the job's original response in the same transaction that creates the job, so a retry, before or after any restart, finds the committed answer. This lesson does that, and makes workers find their work in the database too.
 
 ## The mental model
 

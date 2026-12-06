@@ -6,7 +6,11 @@
 
 ## The problem
 
-Switchyard answered `201 Created`. Can you still find the job after the control plane restarts? In Core 01, the jobs repository was a map inside the Go process. A new process starts with an empty map.
+You submit a job. Switchyard answers `201 Created` and gives you job 1. Then you deploy a fix, which means stopping the process and starting a new one, and ask for job 1 again: `404`. Nothing crashed, nothing logged an error, and the job you were promised is simply gone.
+
+That's Core 01 working as designed. The jobs repository was a map inside the Go process, and a map lives exactly as long as its process. A new process starts with an empty map.
+
+The obvious fix is "put it in a database". But a database in a container has the same question one level down: Docker can restart the container, or delete it and create a new one from the same image, and those two don't keep the same things. Before you trust PostgreSQL with Switchyard's jobs, you need to know which of your data survives which of those events, and you'll find out by writing a marker and looking for it afterwards, not by assuming.
 
 ## The mental model
 

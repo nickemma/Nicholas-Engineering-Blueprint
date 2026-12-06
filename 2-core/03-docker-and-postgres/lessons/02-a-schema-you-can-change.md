@@ -4,7 +4,11 @@
 
 ## The problem
 
-A new database is empty. An existing one already holds jobs you have promised to keep. Switchyard needs a repeatable way to bring both databases to the schema its new code expects.
+Your Go code now expects a `jobs` table with a `state` column, a duration, an index on the queue. Where does that table come from?
+
+On your laptop you could type `CREATE TABLE` into `psql` once. But Switchyard will run against more than one database: a fresh one in a test, your local one that already holds last week's jobs, and later a production one holding jobs you have promised to keep. A fresh database needs every change from the start. An existing one needs only the changes it hasn't had, and must never lose a row along the way. Typing commands by hand, you'll eventually run one twice, or skip one, or run them against the wrong database.
+
+And the table isn't just storage. A row with an unknown state, or a negative duration, is a bug no matter which program wrote it. This lesson makes schema changes **numbered, recorded and repeatable**, and puts the rules every row must obey into the database itself.
 
 ## The mental model
 

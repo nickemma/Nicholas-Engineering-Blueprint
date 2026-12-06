@@ -4,7 +4,11 @@
 
 ## The problem
 
-Core 01 relied on a mutex around the in-memory repository's conditional update. Two requests can still read the same old state, so only the first update with that expected state may succeed. When the jobs live in PostgreSQL, the test should ask the same question and the database has to enforce the condition.
+In Core 01, two requests could try to move the same job at the same moment: one marking it running, one cancelling it. The in-memory repository settled it with a mutex and a check: "update this job only if it's still in the state I read." The first request won; the second got a conflict instead of silently overwriting the first.
+
+Now the jobs move to PostgreSQL, and the mutex can't come with them. It lives in one process, and the database is shared by every process that connects. If the new repository reads a row, checks the state in Go, and then writes, two requests can both read `queued`, both pass the check, and both write. The test suite would never notice unless it asks the same question it asked of the map.
+
+So this lesson writes the contract down once, as tests at the repository's interface, and runs them against both implementations. The map passes with its mutex; PostgreSQL has to pass by making the check and the write one statement.
 
 ## The mental model
 

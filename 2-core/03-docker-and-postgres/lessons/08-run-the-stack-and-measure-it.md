@@ -4,7 +4,11 @@
 
 ## The problem
 
-Running a binary, applying migrations, and starting workers by hand leaves several chances to pick the wrong address, miss a schema change, or lose a data directory. It also makes a backend comparison hard to reproduce.
+By now, running Switchyard on PostgreSQL takes several careful steps: start the database with its volume, wait until it accepts connections, apply the migrations, start the API with the right address, start a worker that can find the API. Done by hand, each is a chance to get something slightly wrong: an old schema, a different port, a data directory that isn't the one you think.
+
+And you want a number: what did moving from memory to PostgreSQL cost? A comparison is only worth something if both runs are set up the same way, in the same conditions, more than once. Two hand-built setups on different afternoons can't give you that.
+
+This lesson writes the whole stack down as one Compose file, so it starts the same way every time, in the right order. Then it measures both backends under the same load, with Core 02's `kload`, in an order chosen at random.
 
 ## The mental model
 

@@ -4,7 +4,11 @@
 
 ## The problem
 
-The database knows a job is running. The control plane dies, and the new process has an empty lease map. A worker might still hold the old job. Switchyard must make the job eligible again and refuse a report made under the old lease.
+A worker has job 7 and is halfway through it. The database says `running`. Then the control plane is killed and restarted.
+
+The new process knows nothing about who holds what: Core 01 kept leases in memory. Job 7 will sit in `running` forever, because nothing will ever hand it out again. And the old worker may not be dead at all. It may have been cut off for a while, and it may come back and report "done" for a job that someone else is now running.
+
+A restart has to do two things before it accepts any traffic: give interrupted jobs back to the queue, and make sure a report from before the restart can't be mistaken for one from after it. This lesson does the first from the database's state at start-up, and the second with a **fencing token**: a number that grows with every grant, so a report carrying an old one is refused.
 
 ## The mental model
 
