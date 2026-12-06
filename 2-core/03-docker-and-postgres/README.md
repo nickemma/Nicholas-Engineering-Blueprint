@@ -52,7 +52,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- **[Exercise](exercises.md).** Build a small reservation service with Compose and PostgreSQL. Concurrent attempts to reserve the last seat yield one winner. Retrying the winner's request after restart returns the original reservation.
+- **[Exercises](exercises.md).** Optional: extend Switchyard on PostgreSQL (job priority with a migration and an index; a batched purge of old finished jobs). Then build a small reservation service with Compose and PostgreSQL. Concurrent attempts to reserve the last seat yield one winner. Retrying the winner's request after restart returns the original reservation.
 - **[Self-check](self-check.md).** Explain a failed pool acquisition, a rolled-back completion, and a recovered lease using evidence from your runs. From memory, design a transaction and a restart test for a duplicate submission.
 
 ## Next
