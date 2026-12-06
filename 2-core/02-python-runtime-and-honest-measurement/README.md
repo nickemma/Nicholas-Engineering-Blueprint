@@ -49,7 +49,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md): `logstat`, a log analyser and health prober for Switchyard's JSON logs (after lesson 07).
+- [Exercises](exercises.md). Optional: extend `kload` (random arrivals with a seed; a regression budget for `compare`), with a checker; then `logstat`, a log analyser and health prober for Switchyard's JSON logs (after lesson 07).
 - [Self-check](self-check.md): explain-it questions per lesson, then a test from memory.
 
 ## Next

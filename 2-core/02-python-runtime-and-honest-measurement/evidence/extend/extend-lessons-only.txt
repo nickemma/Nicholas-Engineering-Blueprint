@@ -1,0 +1,62 @@
+== Extension 1: random arrivals
+FAIL  --arrivals poisson --seed 42 runs
+      exit 2:
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --arrivals poisson --seed 42
+FAIL  the same seed gives the same schedule; another seed, a different one
+      Traceback (most recent call last):
+        File "/tmp/tmp.a00hBfNAkt/check.py", line 95, in <module>
+          result = globals()[sys.argv[1]](*sys.argv[2:])
+        File "/tmp/tmp.a00hBfNAkt/check.py", line 55, in same
+          equal = scheduled(a) == scheduled(b)
+                  ~~~~~~~~~^^^
+        File "/tmp/tmp.a00hBfNAkt/check.py", line 20, in scheduled
+          with open(path, newline="") as f:
+               ~~~~^^^^^^^^^^^^^^^^^^
+      FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmp.a00hBfNAkt/p1.csv'
+FAIL  without --seed, kload picks one and saves it in the settings
+      exit 2: 
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --arrivals poisson
+PASS  without --arrivals, the schedule is evenly spaced, as before
+FAIL  kload load --arrivals bursty is refused
+      want exit 2 and no results; got exit 2
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --arrivals bursty
+FAIL  kload load --arrivals poisson --seed -1 is refused
+      want exit 2 and no results; got exit 2
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --arrivals poisson --seed -1
+FAIL  kload load --arrivals poisson --seed x is refused
+      want exit 2 and no results; got exit 2
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --arrivals poisson --seed x
+== Extension 2: a regression budget for kload compare
+FAIL  B is 5 ms slower, budget 2 ms: a regression, exit 4
+      want exit 4 and a line starting "regression"; got exit 2:
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --max-slowdown-ms 2
+FAIL  B is 5 ms slower, budget 8 ms: within budget, exit 0
+      want exit 0; got exit 2:
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --max-slowdown-ms 8
+FAIL  B is about 5 ms slower but varies by 2 ms, budget 4 ms: over budget only by the point estimate, not shown, exit 0
+      want exit 0; got exit 2:
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --max-slowdown-ms 4
+FAIL  B is the same as A, budget 0: no regression shown, exit 0
+      want exit 0; got exit 2:
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --max-slowdown-ms 0
+FAIL  B is 3 ms faster, budget 0: exit 0
+      want exit 0; got exit 2:
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --max-slowdown-ms 0
+PASS  without --max-slowdown-ms, compare exits 0 as before
+FAIL  --max-slowdown-ms below 0 exits 2
+      want exit 2; got exit 2:
+      usage: kload [-h] {summarize,smoke,load,analyze,compare} ...
+      kload: error: unrecognized arguments: --max-slowdown-ms -1
+== the module's gate
+PASS  the module's gate still passes
+Not yet: fix the FAIL lines above and run it again.

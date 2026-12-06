@@ -39,3 +39,23 @@ All runs used [Dockerfile](Dockerfile): a fresh Ubuntu 24.04 with the Foundation
 | `neverbehind.txt` | `cmd_load` always returns 0 | Ruff; the module's own test; exit 0 at 20,000 a second, though it printed that it fell behind |
 | `sleepblocks.txt` | `time.sleep` in the dispatcher | Three of the module's tests; accuracy and the freeze, both exit 3 with about 5 s of send lag |
 | `compareflip.txt` | `bootstrap(b, a)` in `cmd_compare` | The module's own test; "B is faster" where B is 2 ms slower |
+
+## Extensions
+
+[extend/](extend/) holds runs of [the extensions checker](../gate/extend.sh), captured on 2026-12-06 with uv 0.12.7 and Python 3.14 on the host (not in the container). It ran against a private reference solution, the lessons' code with no extensions, and five broken versions of the reference. The broken versions aren't published as diffs, because a diff would show a solution. Where "the module's gate" also fails, it's the reference's own new tests catching the bug, as yours should.
+
+| Run | Broken how | Fails |
+|---|---|---|
+| `extend-good.txt` | Not broken | Nothing: 13 of 13 pass, including the module's gate |
+| `extend-lessons-only.txt` | No extensions yet | Every extension check except "as before"; the module's gate still passes |
+| `extend-labelonly.txt` | Prints "poisson" but keeps the evenly spaced schedule | Random gaps, in the CSV and at the server; the seed changes nothing |
+| `extend-seedlost.txt` | Picks a seed but never prints or saves it | The report names no seed; the settings hold none |
+| `extend-unseeded.txt` | Ignores `--seed` | The same seed gives different schedules; `--settings` can't repeat a run |
+| `extend-pointestimate.txt` | Decides on the point estimate, not the interval | Only the noisy case: estimate 4.96 ms, interval 3.69 to 6.25 ms, budget 4 ms |
+| `extend-negbudget.txt` | Accepts a negative budget | The `-1` check |
+
+Two findings while building them:
+
+- **A copied project runs the original's code.** `uv sync` installs the package in editable mode, pointing at the folder it was synced in. A copy of the project with its `.venv` still imports the old folder's `src/`, so tests and the checker can pass against code that isn't there. Each run here used its own fresh `.venv`.
+- **argparse's own errors look like a refusal.** The lessons' `kload`, which knows neither new option, also exits with status 2 when given one (`unrecognized arguments`). The checker requires the refusal to come from an option `kload` knows.
+

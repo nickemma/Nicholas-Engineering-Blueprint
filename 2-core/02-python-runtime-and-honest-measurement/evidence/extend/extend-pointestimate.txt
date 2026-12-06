@@ -1,0 +1,26 @@
+== Extension 1: random arrivals
+PASS  --arrivals poisson: random gaps, in the CSV and at the server, about rate x duration requests
+      1957 requests scheduled; gaps vary by 1.01 of their mean; at the server, 1.11
+PASS  the same seed gives the same schedule; another seed, a different one
+PASS  without --seed, kload picks one, prints it, saves it, and --settings repeats the schedule
+PASS  without --arrivals, the schedule is evenly spaced, as before
+PASS  an unknown --arrivals, or a --seed that isn't a whole number of 0 or more, exits 2 before sending
+== Extension 2: a regression budget for kload compare
+PASS  B is 5 ms slower, budget 2 ms: a regression, exit 4
+PASS  B is 5 ms slower, budget 8 ms: within budget, exit 0
+FAIL  B is about 5 ms slower but varies by 2 ms, budget 4 ms: over budget only by the point estimate, not shown, exit 0
+      want exit 0; got exit 4:
+      p50 A (/tmp/tmp.1bJeRYwWMB/runs/a, 5 runs): 5.25 5.17 5.25 5.27 5.31 ms
+      p50 B (/tmp/tmp.1bJeRYwWMB/runs/e, 5 runs): 8.21 11.70 9.21 12.21 9.71 ms
+      p50 B - A: +4.96 ms, 95% CI [+3.65, +6.27] ms: B is slower
+      p99 A (/tmp/tmp.1bJeRYwWMB/runs/a, 5 runs): 6.37 6.23 6.60 6.43 6.50 ms
+      p99 B (/tmp/tmp.1bJeRYwWMB/runs/e, 5 runs): 9.34 12.76 10.56 13.38 10.90 ms
+      p99 B - A: +4.96 ms, 95% CI [+3.69, +6.25] ms: B is slower
+      regression: B's p99 is slower by at least 3.69 ms, over the 4 ms allowed
+PASS  B is the same as A, budget 0: no regression shown, exit 0
+PASS  B is 3 ms faster, budget 0: exit 0
+PASS  without --max-slowdown-ms, compare exits 0 as before
+PASS  --max-slowdown-ms below 0 exits 2
+== the module's gate
+PASS  the module's gate still passes
+Not yet: fix the FAIL lines above and run it again.
