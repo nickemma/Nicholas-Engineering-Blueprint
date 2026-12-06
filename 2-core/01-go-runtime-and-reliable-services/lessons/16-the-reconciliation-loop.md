@@ -1877,7 +1877,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer, read
 
 	// 1. Stop accepting HTTP requests, so no new jobs arrive.
 	if err := server.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("graceful shutdown: %w", err)
+		server.Close() // the grace period ran out first: drop the remaining connections
 	}
 	if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
 		return err

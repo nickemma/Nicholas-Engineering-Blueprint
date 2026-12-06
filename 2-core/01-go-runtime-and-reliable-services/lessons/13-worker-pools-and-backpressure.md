@@ -865,7 +865,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer, read
 
 	// 1. Stop accepting requests, so no new jobs arrive.
 	if err := server.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("graceful shutdown: %w", err)
+		server.Close() // the grace period ran out first: drop the remaining connections
 	}
 	if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
 		return err
@@ -899,6 +899,7 @@ What's new:
 - Three new settings: `WORKERS`, `QUEUE_CAPACITY` and `JOB_TIMEOUT`. `positiveIntFromEnv` is `durationFromEnv`'s twin for whole numbers; `strconv.Atoi` turns text into an `int`.
 - `prometheus.NewGaugeFunc` is a **gauge**, a metric that goes up *and* down, whose value is computed by calling a function each time Prometheus scrapes. That's ideal for "how many are waiting right now".
 - Each job gets its own deadline, `JOB_TIMEOUT`, derived from `stopRunning`. The HTTP request's deadline no longer applies: the request ended long ago.
+- Step 1 no longer returns an error when `Shutdown` runs out of time. With a short grace period (the tests use 100 ms), an HTTP connection can still count as busy when the deadline arrives. Returning there would skip steps 2 and 3: the running jobs would never be cancelled, and `run` would exit while workers still held them. `server.Close()` drops whatever is left, and shutdown carries on.
 - `Service.Run` is lesson 07's code, unchanged. Only its caller changed, from an HTTP handler to a worker. The layering paid off: the use case didn't care who called it.
 - Jobs still waiting in the queue at exit are **lost**: the queue lives in this process's memory. `jobs_left_in_queue` in the final log line says how many. Core 03 keeps jobs in PostgreSQL, and the *Messaging and resilience* unit moves the queue into a durable broker.
 
