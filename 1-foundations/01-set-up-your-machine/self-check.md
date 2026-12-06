@@ -20,3 +20,11 @@ Close the lesson. Without notes:
 2. Write the command that checks a file against a published SHA-256 checksum, and say what output means "safe to install".
 3. Write the line that adds Go to your `PATH`, and say which file it goes in and how to apply it without opening a new terminal.
 4. Create a new Go module in an empty folder and run a program in it.
+
+## After the extension
+
+If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:
+
+1. Which of your predictions was wrong, and what did you learn from it?
+2. `day1.exe` and `day1-arm64` came from the same `main.go`. What is different about the two files, and how did you check?
+3. A colleague's program runs on their laptop and fails on a server with `Exec format error`. What would you check first, and with which command?

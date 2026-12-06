@@ -44,7 +44,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md): set up a second machine from your own notes.
+- [Exercises](exercises.md). Optional: build `day1` for three other kinds of machine and predict which ones yours can run, then set up a second machine from your own notes.
 - [Self-check](self-check.md): explain-it questions, then a test from memory.
 
 ## Next
