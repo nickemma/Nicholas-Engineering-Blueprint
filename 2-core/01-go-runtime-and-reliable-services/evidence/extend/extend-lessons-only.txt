@@ -1,0 +1,56 @@
+== Extension 1: list jobs
+FAIL  GET /jobs lists every job in ID order, next null
+      GET /jobs: want 200, IDs [1 2 3 4 5] and next null
+      got status 405: Method Not Allowed
+       <nil>
+FAIL  ?state=cancelled lists only cancelled jobs
+      GET /jobs?state=cancelled: want 200, IDs [2 4] and next null
+      got status 405: Method Not Allowed
+       <nil>
+FAIL  ?state=queued&limit=2: the first page, and next to continue from
+      GET /jobs?state=queued&limit=2: want 200, IDs [1 3] and next 3
+      got status 405: Method Not Allowed
+       <nil>
+FAIL  ?state=queued&limit=2&after=3: the last page, next null
+      GET /jobs?state=queued&limit=2&after=3: want 200, IDs [5] and next null
+      got status 405: Method Not Allowed
+       <nil>
+FAIL  a state with no jobs gives "jobs":[], not null
+      status 405: Method Not Allowed
+FAIL  each listed job is exactly what GET /jobs/{id} returns
+      a listed job differs from GET /jobs/{id}
+FAIL  with no limit, a page holds 20 jobs
+      GET /jobs: want 200, IDs [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20] and next 20
+      got status 405: Method Not Allowed
+       <nil>
+FAIL  ?limit=100 holds up to 100
+      GET /jobs?limit=100: want 200, IDs [1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30] and next null
+      got status 405: Method Not Allowed
+       <nil>
+FAIL  a bad state, limit or after gets 400 with an error message
+      GET /jobs?state=done: status 405: Method Not Allowed
+      
+      GET /jobs?state=Queued: status 405: Method Not Allowed
+      
+      GET /jobs?limit=0: status 405: Method Not Allowed
+      
+      GET /jobs?limit=101: status 405: Method Not Allowed
+      
+      GET /jobs?limit=x: status 405: Method Not Allowed
+      
+      GET /jobs?after=-1: status 405: Method Not Allowed
+      
+      GET /jobs?after=x: status 405: Method Not Allowed
+== Extension 2: give up on a job that keeps losing its worker
+FAIL  MAX_ATTEMPTS of 0, 101 or not a number stops the control plane at start-up, naming the setting
+      MAX_ATTEMPTS=0: still running after 3 s
+      MAX_ATTEMPTS=101: still running after 3 s
+      MAX_ATTEMPTS=three: still running after 3 s
+FAIL  a new job reports "attempts": 0
+      state "queued", attempts -1 (-1: no attempts field), failure_reason ""
+FAIL  attempt 1: a worker starts the job, and attempts is 1
+      last seen: state "completed", attempts -1 (-1: no attempts field), failure_reason ""
+PASS  the race detector reported nothing
+== the module's gate
+PASS  the module's gate still passes
+Not yet: fix the FAIL lines above and run it again.

@@ -1,0 +1,36 @@
+== Extension 1: list jobs
+PASS  GET /jobs lists every job in ID order, next null
+PASS  ?state=cancelled lists only cancelled jobs
+PASS  ?state=queued&limit=2: the first page, and next to continue from
+FAIL  ?state=queued&limit=2&after=3: the last page, next null
+      GET /jobs?state=queued&limit=2&after=3: want 200, IDs [5] and next null
+      got status 200: {"jobs":[{"id":3,"state":"queued","description":"extension check","duration_ms":0,"attempts":0,"created_at":"2026-12-06T18:44:10.239717388Z","updated_at":"2026-12-06T18:44:10.239717388Z"},{"id":5,"state":"queued","description":"extension check","duration_ms":0,"attempts":0,"created_at":"2026-12-06T18:44:10.242159867Z","updated_at":"2026-12-06T18:44:10.242159867Z"}],"next":null}
+       <nil>
+PASS  a state with no jobs gives "jobs":[], not null
+PASS  each listed job is exactly what GET /jobs/{id} returns
+PASS  with no limit, a page holds 20 jobs
+PASS  ?limit=100 holds up to 100
+PASS  a bad state, limit or after gets 400 with an error message
+== Extension 2: give up on a job that keeps losing its worker
+PASS  MAX_ATTEMPTS of 0, 101 or not a number stops the control plane at start-up, naming the setting
+PASS  a new job reports "attempts": 0
+PASS  attempt 1: a worker starts the job, and attempts is 1
+PASS  after the first worker dies, the lease expires and the job is queued again, attempts still 1
+PASS  attempt 2: a worker starts the job, and attempts is 2
+PASS  after the second, it fails with "gave up after 2 attempts" instead of going back to the queue
+PASS  the given-up job has no effect
+PASS  a job that runs once completes with attempts 1
+PASS  the failed job is never handed out again
+PASS  the race detector reported nothing
+== the module's gate
+FAIL  the module's gate still passes
+      FAIL  go test -race ./...
+            --- FAIL: TestListPagesAndFilters (0.00s)
+                handler_test.go:346: second page = [3 5] next <nil>
+            FAIL
+            FAIL	switchyard/internal/httpapi	0.096s
+            FAIL
+      sending 10,000 state changes from 32 clients while workers are killed; this takes a minute or two
+      sent 10000 state changes in 1.7 s: 7072 creates, 1713 repeated with the same key, 1215 cancels (977 accepted)
+      settled after 22.8 s: 7072 jobs: 6095 completed, 977 cancelled, 0 failed
+Not yet: fix the FAIL lines above and run it again.

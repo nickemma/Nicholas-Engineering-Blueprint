@@ -1,0 +1,25 @@
+== Extension 1: list jobs
+PASS  GET /jobs lists every job in ID order, next null
+PASS  ?state=cancelled lists only cancelled jobs
+PASS  ?state=queued&limit=2: the first page, and next to continue from
+PASS  ?state=queued&limit=2&after=3: the last page, next null
+PASS  a state with no jobs gives "jobs":[], not null
+PASS  each listed job is exactly what GET /jobs/{id} returns
+PASS  with no limit, a page holds 20 jobs
+PASS  ?limit=100 holds up to 100
+PASS  a bad state, limit or after gets 400 with an error message
+== Extension 2: give up on a job that keeps losing its worker
+FAIL  MAX_ATTEMPTS of 0, 101 or not a number stops the control plane at start-up, naming the setting
+      MAX_ATTEMPTS=101: still running after 3 s
+PASS  a new job reports "attempts": 0
+PASS  attempt 1: a worker starts the job, and attempts is 1
+PASS  after the first worker dies, the lease expires and the job is queued again, attempts still 1
+PASS  attempt 2: a worker starts the job, and attempts is 2
+PASS  after the second, it fails with "gave up after 2 attempts" instead of going back to the queue
+PASS  the given-up job has no effect
+PASS  a job that runs once completes with attempts 1
+PASS  the failed job is never handed out again
+PASS  the race detector reported nothing
+== the module's gate
+PASS  the module's gate still passes
+Not yet: fix the FAIL lines above and run it again.

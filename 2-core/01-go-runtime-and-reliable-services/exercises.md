@@ -1,6 +1,140 @@
 # Exercises: Go runtime and reliable services
 
-Each exercise is a different project that uses this module's ideas, so you can't just retrace the lessons. There's no solution code: each page describes exactly what the finished project does, so you always know what you're aiming at. Lessons 13–16 have no exercise of their own; the module's gate is their test.
+This page has two parts, and neither has solution code.
+
+- **Extend what you built.** You add two features to Switchyard, the service you built in lessons 03–16, without step-by-step help.
+- **Two new projects,** `tempconv` and `shortlinks`, which use this module's ideas on problems the lessons never showed you. Each describes exactly what the finished project does, so you always know what you're aiming at.
+
+Both parts are optional practice. The module is done when [the gate](gate/README.md) passes. Lessons 13–16 have no project of their own; the gate and the second extension are their test.
+
+## Extend what you built
+
+**Time:** about 4 hours for each extension. Both build on the finished module, so start them after lesson 16.
+
+Each extension says what the finished service must do, not how to write it. Everything it needs was taught in this module. The hints are folded away: open one only when you're stuck. The first says where to look, and the second names the idea.
+
+Work on a branch, so the code the next module builds on stays as the lessons left it:
+
+~~~bash
+cd ~/blueprint/switchyard
+git switch -c extend/core-01
+~~~
+
+When you're done, commit there and `git switch main` before you start Core 02.
+
+When you think you're done, run the checker. It builds *your* control plane and worker with the race detector, runs them, and checks each feature with real requests, killing workers where the extension needs it. It contains no solution. At the end it runs the module's gate, because an extension must not break what you already built. It takes about a minute.
+
+~~~bash
+bash gate/extend.sh ~/blueprint/switchyard            # both
+bash gate/extend.sh ~/blueprint/switchyard list       # Extension 1 only
+bash gate/extend.sh ~/blueprint/switchyard attempts   # Extension 2 only
+~~~
+
+### Extension 1: list and page through jobs (after lesson 16)
+
+1. **What you're adding:** a client can fetch one job if it knows the ID, but nobody can ask "what's queued right now?" or "which jobs failed?". You'll add a list, filtered by state, returned one page at a time, so a list of a million jobs never has to fit in one response.
+2. **The finished result:**
+   - `GET /jobs` returns `{"jobs":[...],"next":N}`. Each element of `jobs` is exactly what `GET /jobs/{id}` returns for that job, and the jobs are in ID order, lowest first.
+   - `?state=S` keeps only jobs in state S: `queued`, `running`, `completed`, `failed` or `cancelled`.
+   - `?limit=N` sets the page size, from 1 to 100. Without it, a page holds 20.
+   - `next` is what to pass as `?after=` to get the following page: the ID of the last job on this page. On the last page it's `null`. `?after=ID` starts after that ID; `0` (or leaving it out) starts at the beginning.
+   - A page with nothing on it is `{"jobs":[],"next":null}`: an empty list, never `null`.
+   - **Bad input** gets `400` and `{"error":"..."}` saying what's wrong: a state that isn't one of the five (they're case-sensitive), a limit that isn't a whole number from 1 to 100, or an `after` that isn't a whole number of 0 or more.
+   - The filtering and the paging are done by the repository and the service. The handler only reads the query, calls the service and writes JSON, as lesson 08's handlers do.
+3. **A sample session,** with the control plane running and no workers, so new jobs stay queued:
+
+   ~~~text
+   (no workers running, so new jobs stay queued)
+   $ for i in 1 2 3 4 5; do curl -s -o /dev/null http://127.0.0.1:8080/jobs -H 'Content-Type: application/json' -d '{"description":"resize","duration_ms":0}'; done
+   $ curl -s -X POST http://127.0.0.1:8080/jobs/2/cancel -o /dev/null; curl -s -X POST http://127.0.0.1:8080/jobs/4/cancel -o /dev/null
+   $ curl -s 'http://127.0.0.1:8080/jobs?state=queued&limit=2'
+   {"jobs":[{"id":1,"state":"queued","description":"resize","duration_ms":0,"created_at":"2026-12-06T18:41:47.689787064Z","updated_at":"2026-12-06T18:41:47.689787064Z"},{"id":3,"state":"queued","description":"resize","duration_ms":0,"created_at":"2026-12-06T18:41:47.711547719Z","updated_at":"2026-12-06T18:41:47.711547719Z"}],"next":3}
+
+   $ curl -s 'http://127.0.0.1:8080/jobs?state=queued&limit=2&after=3'
+   {"jobs":[{"id":5,"state":"queued","description":"resize","duration_ms":0,"created_at":"2026-12-06T18:41:47.732399001Z","updated_at":"2026-12-06T18:41:47.732399001Z"}],"next":null}
+
+   $ curl -s 'http://127.0.0.1:8080/jobs?state=failed'
+   {"jobs":[],"next":null}
+
+   $ curl -s -i 'http://127.0.0.1:8080/jobs?limit=500' | sed -n '1p;$p'
+   HTTP/1.1 400 Bad Request
+   {"error":"limit must be a whole number from 1 to 100"}
+
+   $ curl -s 'http://127.0.0.1:8080/jobs?state=finished'
+   {"error":"state must be one of queued, running, completed, failed, cancelled"}
+   ~~~
+4. **Tests you write:** a store test for the new repository method (ID order, the state filter, `after`, and the limit); a service test for the page size and `next`, including a list that ends exactly at a page boundary; and a handler test that walks two pages of queued jobs, checks an empty result is `[]`, and checks each bad query gets `400`. Lessons 05–08's tests keep passing.
+5. **Done when:** `bash gate/extend.sh ~/blueprint/switchyard list` passes, and `gofmt -l`, `go vet` and `go test -race ./...` are clean.
+6. **Stretch goals:**
+   - `?state=` with several states, comma-separated: `?state=failed,cancelled`.
+   - A `next` that's an opaque token instead of an ID, so you could change how paging works later without breaking clients. What would you put in it, and how do you stop a client from editing it?
+
+<details>
+<summary>Hint 1: where to look</summary>
+
+Lesson 06 defines the `Repository` port and the in-memory store behind it. Lesson 05 lists the states, and lesson 16 adds the fifth, `cancelled`. Lesson 08's `getJob`, `parseID` and `writeError` show how a handler reads input, refuses bad input and writes JSON. `r.URL.Query().Get` reads a query parameter.
+
+</details>
+
+<details>
+<summary>Hint 2: the ideas</summary>
+
+A map has no order, so collect the matching IDs, sort them (`slices.Sort`), and take the first `limit`. To know whether there's a next page without counting everything, ask the store for one job more than the page holds: if it comes back, there's another page, and the last job you *keep* gives `next`. `encoding/json` writes a nil slice as `null` and an empty one as `[]`, and a pointer field can be `null` too.
+
+</details>
+
+### Extension 2: give up on a job that keeps losing its worker (after lesson 16)
+
+1. **What you're adding:** lesson 16's reconcile loop hands a job back to the queue whenever its worker's lease expires. That's right for a worker that crashed for its own reasons. But if the *job* is what kills its workers (a payload that crashes the code, a task that always runs out of memory), handing it back forever kills one worker after another. That's a **poison job**. You'll count each job's attempts, and fail it once it has had enough.
+2. **The finished result:**
+   - Every job reports `"attempts"` in its JSON: how many times a worker has started it. A new job has `"attempts":0`.
+   - A new setting, `MAX_ATTEMPTS` (default 3). When a job's lease expires and the job has already been started `MAX_ATTEMPTS` times, the reconcile loop fails it, with `failure_reason` `gave up after N attempts`, instead of handing it back. A job with attempts left is handed back as before.
+   - A failed job is final: it's never handed to a worker again, and it has no effect.
+   - `MAX_ATTEMPTS` that isn't a whole number from 1 to 100 stops the control plane at start-up, with a message naming the setting, like lesson 09's other settings.
+   - The control plane logs a warning when it gives up on a job, with the job's ID and its attempts.
+   - The gate still passes. It kills workers on purpose, and a job that runs out of attempts there is fine: `failed` is a final state.
+3. **A sample session,** with a 5-second job and a worker killed after a second, twice:
+
+   ~~~text
+   $ LEASE_TTL=1s MAX_ATTEMPTS=2 ./switchyard > control-plane.log &
+   $ curl -s http://127.0.0.1:8080/jobs -H 'Content-Type: application/json' -d '{"description":"resize","duration_ms":5000}'
+   {"id":1,"state":"queued","description":"resize","duration_ms":5000,"attempts":0,"created_at":"2026-12-06T18:42:10.958460405Z","updated_at":"2026-12-06T18:42:10.958460405Z"}
+
+   $ ./worker > worker-1.log & sleep 1; kill -9 $!
+   $ curl -s http://127.0.0.1:8080/jobs/1
+   {"id":1,"state":"queued","description":"resize","duration_ms":5000,"attempts":1,"created_at":"2026-12-06T18:42:10.958460405Z","updated_at":"2026-12-06T18:42:12.656948439Z"}
+
+   $ ./worker > worker-2.log & sleep 1; kill -9 $!
+   $ curl -s http://127.0.0.1:8080/jobs/1
+   {"id":1,"state":"failed","description":"resize","duration_ms":5000,"failure_reason":"gave up after 2 attempts","attempts":2,"created_at":"2026-12-06T18:42:10.958460405Z","updated_at":"2026-12-06T18:42:15.823762381Z"}
+
+   $ grep "lease expired" control-plane.log
+   {"time":"2026-12-06T18:42:12.656959871Z","level":"WARN","msg":"lease expired; job handed back","job_id":1,"worker":"worker-1"}
+   {"time":"2026-12-06T18:42:15.823784764Z","level":"WARN","msg":"lease expired; out of attempts, job failed","job_id":1,"attempts":2}
+   $ MAX_ATTEMPTS=0 ./switchyard; echo "exit status: $?"
+   MAX_ATTEMPTS must be a positive whole number, got "0"
+   exit status: 1
+   ~~~
+4. **Tests you write:** a domain test that starting a job counts an attempt and nothing else does; a service test with a limit of 2 that hands a job back once and fails it the second time, with the right reason; a coordinator test, with lesson 16's fake clock, that an expired lease on a job out of attempts fails it and the job is never leased again; and a config test for `MAX_ATTEMPTS`, including 0, 101 and a value that isn't a number.
+5. **Done when:** `bash gate/extend.sh ~/blueprint/switchyard attempts` passes, and `gofmt -l`, `go vet` and `go test -race ./...` are clean.
+6. **Stretch goals:**
+   - Export a counter, `jobs_given_up_total`, next to lesson 16's `jobs_handed_back_total`, and watch it during a gate run.
+   - Hand a job back with a delay that grows with its attempts, so a poison job doesn't take down a fresh worker straight away. Lesson 14's backoff is a starting point.
+
+<details>
+<summary>Hint 1: where to look</summary>
+
+Lesson 05's `Job` and its `Start` method are where a job begins running. Lesson 16's `Reconcile` calls the service's `Requeue` when a lease expires; that call is where the decision belongs. Lesson 09's `loadConfig`, with lesson 13's `positiveIntFromEnv`, reads a setting and refuses a bad one, and lesson 08's `toResponse` decides what a job looks like in JSON.
+
+</details>
+
+<details>
+<summary>Hint 2: the ideas</summary>
+
+Count attempts where a job *starts*, not where it's handed back, so the count is right however the attempt ends. Keep the rule ("this many attempts, then fail") in the service, next to the other state changes, and give it the limit through an option, as `WithDispatcher` gets its queue: the domain stays free of configuration. The coordinator only needs to notice that the job it tried to hand back came back failed, and not put it on the hand-back list.
+
+</details>
+
 
 ## Exercise 1: `tempconv`, a temperature-conversion service (after lesson 04)
 
@@ -88,6 +222,7 @@ Each exercise is a different project that uses this module's ideas, so you can't
 
    - Accept lowercase units too (`c`, `f`, `k`), and decide whether the response echoes the input or the canonical uppercase form. Write the rule down, then test it.
    - Add `GET /units`, returning `[{"symbol":"C","name":"Celsius"}, ...]`.
+   - Convert many values in one request: `POST /convert` with `{"to":"K","values":[{"value":100,"from":"C"},{"value":32,"from":"F"}]}` returns `{"results":[...]}`, one result per value in the same order, each shaped like a `GET /convert` response. Decide what happens when one value in the batch is invalid: refuse the whole batch with `400` naming its position, or return an error in that position and convert the rest. Write the rule down, then test it. Cap the batch (say, 100 values) and the body size, and test both limits. `POST` must then leave the `405` row of the table for `/convert`; update the table and its test.
    - Return errors as JSON (`{"error":"..."}`) with `Content-Type: application/json`, and make every error test check the content type.
 6. **Hints:** reading the query, validating and returning early is lesson 03's `greet`; the `Allow` header and `405` come from the router (lesson 03); `strconv.ParseFloat` turns text into a number and returns an error if it can't; for rounding, look up `math.Round` and think about how to round to 2 places, not 0. Lesson 04 has the three test levels and the CI workflow.
 
@@ -200,4 +335,5 @@ Each exercise is a different project that uses this module's ideas, so you can't
    - Add `expires_at` to `POST /links`. Expired links return `410 Gone`. Inject the clock so the test doesn't wait.
    - Rate-limit `POST /links` to 10 per second per client IP, returning `429` with `Retry-After` (look up the token-bucket algorithm).
    - Add `GET /links?limit=20&after=go-docs` with stable cursor pagination.
+   - Change where a link points: `PATCH /links/{alias}` with `{"url":"..."}` returns `200` and the updated link, keeping its alias, its `visits` and its `created_at`. The new URL obeys the same rule as on create (`400` otherwise); an unknown alias is `404`; a body with any field but `url` is `400`. A visit that arrives while the URL changes must redirect to the old URL or the new one, never to anything else, and must still be counted: test it with many visits and updates at once under `-race`.
 6. **Hints:** "claim an alias exactly once" is a check-then-act problem: revisit lesson 07, where what made the job safe wasn't the mutex. "No lost visits" is a read-modify-write problem: where should the `+1` happen so that it's under one lock? `net/url.Parse` parses URLs, and its result has `Scheme` and `Host` fields. `crypto/rand` generates random aliases; think about what happens on a collision. `http.Redirect(w, r, url, http.StatusFound)` writes a redirect.

@@ -57,7 +57,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md): `tempconv`, a temperature-conversion service (after lesson 04), and `shortlinks`, a URL shortener that must never give an alias out twice or lose a visit (after lesson 12).
+- [Exercises](exercises.md). Optional: extend Switchyard (list and page through jobs; give up on a poison job), with a checker; then `tempconv`, a temperature-conversion service (after lesson 04), and `shortlinks`, a URL shortener that must never give an alias out twice or lose a visit (after lesson 12).
 - [Self-check](self-check.md): explain-it questions per lesson, then a test from memory.
 
 ## Next

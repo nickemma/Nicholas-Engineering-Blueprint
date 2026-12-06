@@ -40,3 +40,21 @@ All runs used [Dockerfile](Dockerfile): a fresh Ubuntu 24.04 with the Foundation
 | `cancelcompletes.txt` | `cancelled` may move to `completed` | The module's own tests; cancelled jobs that completed |
 | `race.txt` | `Stats` reads the maps without the lock | The race detector, and the control plane exits with 66. Every test passes |
 | `leak.txt` | One goroutine per `Lease` call that waits for shutdown | Goroutines: 36 before the load, 6,173 after. Everything else passes |
+
+## Extensions
+
+[extend/](extend/) holds runs of [the extensions checker](../gate/extend.sh), captured on 2026-12-06 with Go 1.27.4 on the host (not in the container). It ran against a private reference solution, the lessons' code with no extensions, and six broken versions of the reference. The broken versions aren't published as diffs, because a diff would show a solution. Where "the module's gate" also fails, it's the reference's own new tests catching the bug, as yours should.
+
+| Run | Broken how | Fails |
+|---|---|---|
+| `extend-good.txt` | Not broken | Nothing: 20 of 20 pass, including the module's gate |
+| `extend-lessons-only.txt` | No extensions yet | Every extension check; the module's gate still passes |
+| `extend-nullist.txt` | An empty page is `"jobs":null` | The empty-list check only |
+| `extend-nonext.txt` | `next` is never sent | Both paging checks |
+| `extend-inclusive.txt` | `after` includes the job it names | The second page repeats job 3 |
+| `extend-notwired.txt` | `MAX_ATTEMPTS` is read but never given to the service | The job goes back to the queue forever |
+| `extend-countonrequeue.txt` | Attempts counted when a job is handed back, not when it starts | The first attempt reads 0 |
+| `extend-nobound.txt` | `MAX_ATTEMPTS=101` is accepted | The start-up check |
+
+The gate's chaos loop kills workers while jobs run, so with the default of 3 attempts a job can, rarely, run out of attempts during the gate. The gate accepts that: `failed` is a final state, and a failed job must have no effect.
+
