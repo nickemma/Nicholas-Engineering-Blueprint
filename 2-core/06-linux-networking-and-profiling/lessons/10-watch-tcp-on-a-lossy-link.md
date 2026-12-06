@@ -2,7 +2,11 @@
 
 ## The problem
 
-A slow response can come from a busy process, packets in flight, or loss recovery. You need evidence from a connection to tell them apart.
+A request to a remote service usually takes 25 ms. Sometimes it takes 250. The service's own logs say it answered in 2 ms every time. So where did the rest go?
+
+It could be your process, busy and slow to read the reply. It could be the network: the data simply takes a round trip to arrive, and a big reply takes several. Or a packet was lost, and TCP waited, then sent it again. All three look the same from the application: a slow `read`.
+
+You can't tell them apart by staring at a duration. You need evidence from the connection itself: what the kernel's socket says about round-trip time and retransmissions, and what a packet capture shows on the wire. This lesson builds a private link where you set the delay, the bandwidth and the loss yourself, then watches a TCP connection cross it, from the handshake to the drops.
 
 ## The mental model
 

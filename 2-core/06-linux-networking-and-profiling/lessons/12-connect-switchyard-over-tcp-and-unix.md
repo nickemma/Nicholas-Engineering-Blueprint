@@ -2,7 +2,11 @@
 
 ## The problem
 
-The Go control plane needs to talk to the Rust process and reject malformed replies. A slow Rust receiver must not tie up unbounded Go handlers.
+The Rust server from lesson 11 is listening. Now Go has to talk to it, from inside Switchyard's HTTP server, where every incoming request might need a round trip to Rust.
+
+Three things can go wrong that lesson 11 didn't have to worry about. Go has to produce the same bytes Rust expects, down to the order of a length's bytes. A reply might be garbled, or acknowledge different bytes from the ones Go sent, and Go must refuse it rather than pass nonsense on to a client. And if Rust slows down, every HTTP handler waiting on it piles up; without a bound, a slow data plane takes the control plane down with it.
+
+This lesson writes the Go client: the same framing contract in Go, a small pool of connections that each carry one complete exchange at a time, and limits on how long anyone waits. A connection whose state is in doubt is closed, never reused.
 
 ## The mental model
 

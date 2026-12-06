@@ -2,7 +2,11 @@
 
 ## The problem
 
-An optimization can improve a microbenchmark while requests still wait on the network. You need a matched end-to-end run.
+The new checksum is several times faster in a microbenchmark. Ship it?
+
+Not on that evidence. A microbenchmark measures a function in isolation, on an idle machine, with warm caches. Requests in production also wait on the network, on other goroutines, on a CPU they share with everything else. A function 10 times faster can make no difference to what a client sees, if it was never where the time went. Or it can matter more than you'd guess, if the CPU was the bottleneck under load.
+
+The only honest answer comes from the whole path, under the conditions you care about, measured fairly: the same offered load for both builds, the same lossy link, the same CPU limit, several runs each in a random order, and a confidence interval on the difference in p99 latency. This lesson runs that comparison, and checks first that both builds still behave correctly, because a faster wrong answer isn't an improvement.
 
 ## The mental model
 

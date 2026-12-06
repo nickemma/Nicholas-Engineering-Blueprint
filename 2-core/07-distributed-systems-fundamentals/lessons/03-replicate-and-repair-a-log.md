@@ -4,7 +4,11 @@
 
 ## The problem
 
-A leader prepares changes while cut off from the majority. When it returns, another leader has used those indexes for different changes. Each peer needs the exact prefix of the leader's log before appending the new suffix.
+A leader takes a client's change and writes it as entry 2 of its log. Before it can copy the entry to the others, the network cuts it off. The other two elect a new leader, which writes a *different* change as its own entry 2. Then the link comes back.
+
+Now two peers disagree about what entry 2 is, and the old leader still believes its version. If peers simply append whatever they're sent, the logs drift apart for good, and each peer's view of the data is a little different, forever.
+
+The leader's log has to win, but not blindly: a follower must keep every entry it shares with the leader and throw away only what conflicts, from the first point of disagreement on. To find that point, each message the leader sends says what the entry *just before* the new ones should be. This lesson builds that check, and the repair that follows when it fails.
 
 ## The mental model
 

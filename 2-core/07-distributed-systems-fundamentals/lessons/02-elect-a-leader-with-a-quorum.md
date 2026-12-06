@@ -4,7 +4,11 @@
 
 ## The problem
 
-Every peer starts with an empty local view. To make a leadership claim usable, require a majority of peers to vote for one candidate in the same term.
+Three peers start up, and none of them knows anything yet. Somebody has to coordinate, so that clients get one answer, not three. Who?
+
+If each peer just decides for itself, two of them can both decide "me": each saw the other go quiet, each took charge. Now there are two leaders, each accepting changes the other doesn't know about. That's the failure a single control plane never had to worry about, and it's worse than having no leader at all: the system looks healthy while it splits in two.
+
+The fix is a vote with a rule that makes a split impossible: a peer becomes leader only with votes from a **majority**, and each peer votes at most once per round. Two majorities of the same group always share at least one peer, so two leaders in the same round would need someone to vote twice. This lesson builds that election.
 
 ## The mental model
 

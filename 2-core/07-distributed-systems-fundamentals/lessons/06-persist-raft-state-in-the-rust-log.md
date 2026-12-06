@@ -4,7 +4,11 @@
 
 ## The problem
 
-The simulated disk keeps a whole batch or discards it. A real writer can die halfway through writing a frame. Go needs a durable success signal from the same writer that synchronized the record.
+The simulated disk from lesson 05 is polite: it keeps a whole batch, or none of it. A real disk isn't. A process can be killed halfway through writing a record, leaving the first half on the platter and the rest nowhere. And Go's `write` returning doesn't mean the data survives a power cut.
+
+You've already built the answer to that, in Rust. Core 04's `klog` frames each record with a length and checksums, syncs it before saying it's saved, and recovers after a torn write by cutting off the incomplete tail. What's missing is the bridge: Raft runs in Go, and the log lives in a Rust process.
+
+This lesson connects them. Go sends each batch to a Rust child over a pipe and waits for one byte back that means "written and synced". At start-up the child recovers the log, repairs a torn tail, and streams every record back so Go can rebuild exactly the state it had promised.
 
 ## The mental model
 

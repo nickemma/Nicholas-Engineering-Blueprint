@@ -4,7 +4,11 @@
 
 ## The problem
 
-The simulator calls the core in order. A live peer receives ticks, HTTP requests, and client proposals concurrently. A slow or unavailable peer must not stall unrelated peers.
+So far one test drove everything: it advanced the clock, delivered messages one at a time and waited for each to finish. Real peers don't get that courtesy. Clock ticks, messages from other peers and client requests all arrive at once, from different goroutines, at any moment.
+
+And one slow peer can hurt the others. If the leader waits on a sluggish follower before talking to the healthy one, a single bad machine stalls the whole cluster, which is exactly what replication was supposed to prevent.
+
+This lesson turns the core into three real processes on your machine, each with its Rust log. One goroutine owns each core, so the core never needs a lock. Everything else talks to it through bounded queues, and each peer gets its own outgoing queue with a deadline, so a slow one drops messages instead of holding up the rest. Clients finally get a key-value service they can call.
 
 ## The mental model
 

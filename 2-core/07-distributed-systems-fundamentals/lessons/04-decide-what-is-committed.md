@@ -4,7 +4,11 @@
 
 ## The problem
 
-A leader has the same earlier-term entry on three of five peers. A later election can still choose a peer with a newer last log term that replaces it. Applying that earlier command now could expose a value another peer will never apply.
+A client's change is on three of five peers. A majority. Can the leader tell the client "done" and apply it?
+
+It seems obvious, and it's the most famous trap in Raft. That entry was written in an earlier term, by an earlier leader. A peer with a newer entry in its log can still win the next election, and it will overwrite the entry everywhere, majority or not. If the leader had already applied it and answered the client, the system would have promised something it then quietly took back.
+
+So "on a majority" isn't enough on its own. This lesson builds the rule that is: a leader counts copies only for entries from its **own** term, and when one of those is on a majority, it and everything before it are committed. Then the lesson reproduces the exact scenario from the Raft paper where the naive rule goes wrong.
 
 ## The mental model
 

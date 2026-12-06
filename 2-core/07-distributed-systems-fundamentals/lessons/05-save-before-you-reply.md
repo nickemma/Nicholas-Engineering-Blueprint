@@ -4,7 +4,11 @@
 
 ## The problem
 
-A peer grants a vote, then reboots. If it forgot the vote, it can give another candidate the decisive vote in the same term. Forgetting an acknowledged entry can similarly invalidate a majority that a leader relied on.
+A peer votes for candidate A in term 5. Then it reboots: a deploy, a crash, a power cut. When it comes back, candidate B asks for its vote in term 5.
+
+If the peer kept its vote only in memory, it has forgotten it. It votes for B. If that was the deciding vote, A and B are now both leaders of term 5: the split the election was built to make impossible, caused by nothing more than a restart. A forgotten log entry does the same damage to commits: a leader counted this peer's copy toward a majority, and the copy is gone.
+
+A peer's promises must outlive the peer. Before it tells anyone "I voted for you" or "I have that entry", it has to have written that to disk. This lesson makes the core hand every change to storage first and send messages only after the save succeeds, and tests it against a simulated disk that loses whatever wasn't saved.
 
 ## The mental model
 

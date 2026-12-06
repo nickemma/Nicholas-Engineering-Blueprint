@@ -4,7 +4,11 @@
 
 ## The problem
 
-A worker acquires a lease and pauses. The lease expires and a new worker begins. When the old worker resumes, it tries to publish a result it computed under its old lease.
+Core 03 met this in PostgreSQL: a worker holds a job, goes quiet, and its job is given to someone else. Now the same thing happens to a **lease**, a promise from the cluster that one worker may use a resource for the next few seconds.
+
+Worker A gets the lease and starts working. Then it pauses: a garbage collection, a swapped-out page, a stalled VM. Its lease runs out and worker B gets it. B writes its result. Then A wakes up, unaware that any time passed, and writes its own, older result over B's. A checked its lease before it started, and it was valid then. The check and the write were seconds apart, and nothing guarantees a process gets to run between them.
+
+Time alone can't fix this. This lesson issues every lease with a **fencing token** that only ever grows, taken from the Raft log, and makes the resource refuse any write carrying a token older than one it has already seen.
 
 ## The mental model
 

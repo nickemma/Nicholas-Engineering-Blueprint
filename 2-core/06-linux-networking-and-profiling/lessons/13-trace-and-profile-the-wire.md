@@ -2,7 +2,11 @@
 
 ## The problem
 
-An HTTP request delays while talking to the data plane. Its duration alone gives no attribution for the delay.
+An HTTP request to Switchyard now crosses into Rust and back, and it's slower than you'd like. Its duration says "48 ms" and nothing else. Was it the Go handler, the encoding, the socket, Rust, or the network between them?
+
+A single number can't say. You need two kinds of evidence. A **trace** splits one request into timed spans, so you can see how long the call to Rust took within the whole. A **CPU profile**, from lessons 03 and 04, shows where the Go process spends its computing time across many requests.
+
+This lesson adds both: a span around the wire call, and a profiler endpoint you can reach only from the machine itself. In the profile, one function stands out: the checksum Go computes for every frame, written the slow way, one bit at a time. You'll keep the slow build next to a fixed one, so lesson 14 can measure what the fix is actually worth.
 
 ## The mental model
 

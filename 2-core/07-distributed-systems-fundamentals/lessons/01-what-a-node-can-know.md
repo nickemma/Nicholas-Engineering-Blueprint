@@ -4,7 +4,11 @@
 
 ## The problem
 
-Node 1 stops sending heartbeats. Node 2 sees three empty ticks. Node 1 might be dead, paused, or sending into a failed link. A timeout gives node 2 a reason to suspect node 1. The cause is still unknown.
+Core 03 ended with a rule: one active control plane per database. If that one process dies, Switchyard stops until someone starts another. To survive losing a machine you need several copies, and the copies have to agree on what's true.
+
+Start with the smallest question they'll face. Node 2 has been receiving heartbeats from node 1. Then three ticks pass with nothing. What happened? Node 1 might have crashed. It might be alive but paused, by a long garbage collection or a laptop lid. Or it's fine and the link between them is dropping messages. From where node 2 sits, all three look exactly the same: silence. A timeout gives node 2 a reason to **suspect** node 1, never proof.
+
+Everything in this module is built on that uncertainty. This lesson writes down what may go wrong and builds a simulator where it goes wrong on purpose, reproducibly, from a seed.
 
 ## The mental model
 

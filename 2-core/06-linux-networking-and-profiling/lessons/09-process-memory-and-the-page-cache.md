@@ -2,7 +2,13 @@
 
 ## The problem
 
-A process can have a large mapping before it touches those bytes. A successful write and a synchronized file mark different points in the path to storage.
+`top` says a process is using 2 GB of memory. Is that a problem? It depends on a question `top` can't answer: 2 GB of *what*?
+
+A process can ask the kernel for a huge region of addresses and use almost none of it; the kernel hands out real memory one page at a time, on first touch. A file it reads may live in the page cache, counted somewhere else entirely, and shared with every other process reading the same file. One number blurs all of that together.
+
+Writing has the same trap. In Core 04, `klog` called `write` and then synced. The `write` returning only meant the bytes had reached the kernel's cache; the sync was the moment they reached the disk. Those are two different promises, and mixing them up loses data.
+
+This lesson maps a file, touches it page by page, and pairs what your program sees with what the kernel actually did, so you can tell those apart.
 
 ## The mental model
 

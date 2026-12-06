@@ -4,7 +4,11 @@
 
 ## The problem
 
-A cache adds a server to handle more traffic. With placement by `hash(key) % N`, changing N also changes placement for most old keys. Their former cached copies are now useless and requests go back to the origin.
+Switchyard's metadata is replicated now, and reads are getting popular, so you put caches in front of it: four cache servers, each key on `hash(key) % 4`. It works. Then traffic grows and you add a fifth.
+
+`hash(key) % 5` sends most keys to a different server than `% 4` did. Overnight, most of what the caches held is in the wrong place. Nearly every request misses and goes back to the origin, at exactly the moment you added capacity because the origin was busy. Removing a server for maintenance does the same.
+
+Adding one server out of five should move about a fifth of the keys, not most of them. This lesson places keys and servers on a ring of hash values so that a new server takes over only the keys next to its own points, and measures how many keys actually move.
 
 ## The mental model
 

@@ -2,7 +2,11 @@
 
 ## The problem
 
-A stream can split a header across reads, merge multiple frames, or end in the middle of a payload. One connection can also occupy a server indefinitely.
+Switchyard's control plane is Go and its data plane is Rust, and so far they've never spoken over a network. They will now, and that brings the oldest surprise in network programming: TCP is a stream of bytes, not of messages.
+
+Send two 100-byte frames and the other side's `read` may return 37 bytes, then 163. Or both frames in one call. Or a header, and then nothing for a while, because the sender stalled mid-frame. Code that assumes "one read, one message" works on your laptop and fails under load.
+
+And a server has to defend itself. A client that connects and never sends anything, or claims a 4 GB frame is coming, can tie up a connection or memory forever. This lesson builds the Rust side: it reads exactly one frame at a time however the bytes arrive, checks every size before it allocates, and limits how many connections it serves at once, over TCP and Unix sockets alike.
 
 ## The mental model
 

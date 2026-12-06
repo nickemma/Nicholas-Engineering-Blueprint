@@ -4,7 +4,11 @@
 
 ## The problem
 
-Killing a peer after it acknowledged a request tests failover. To test a torn write, the experiment must stop the writer after part of a record enters the file and before the durable acknowledgment.
+Killing a peer is easy to test, and it doesn't prove much. If you kill it after it has acknowledged a write, its log is complete and its restart is uneventful. The dangerous moment is narrower: in the middle of writing a record, after part of it has reached the file and before the process has said "saved".
+
+That moment is real. A process can be killed at any instruction, and if it happens to be leader at the time, the rest of the cluster must carry on without it while it is cut off.
+
+This lesson builds a gate that makes that moment happen on demand: it isolates one peer, arms its Rust writer to stop right after a record's header, and kills it there. The other two elect a leader and keep serving. Then the victim restarts, repairs the torn record, rejoins, and catches up, and the gate checks every client answer and every log for anything that went wrong.
 
 ## The mental model
 
