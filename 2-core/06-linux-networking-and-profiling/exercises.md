@@ -125,77 +125,91 @@ Keep a `Vec` of the bytes received but not yet decoded. Read into a fixed-size c
 
 ## Exercise 1: profile Switchyard
 
-Do this **on your own**, after the [checkpoint](README.md#checkpoint). `hotspot` was small, and its problems were planted. Switchyard's aren't: nobody knows what you'll find, including the author. That's the point.
+1. **What you're doing:** taking the Switchyard API from [Core 03](../03-docker-and-postgres/README.md) and the Rust data plane from this module, running them in a disposable local lab, and finding the first three things that limit their load. Do it **on your own**, after the [checkpoint](README.md#checkpoint). `hotspot`'s problems were planted. Switchyard's aren't: nobody knows what you'll find, including the author. That's the point, and it's why there's no solution and no real sample here, only the shape of a finished report.
+2. **The finished result:** a report in your repository, with a table like lesson 08's and a saved profile or flame graph for each change. To get there:
+   - **Set up.** Add `net/http/pprof` to the API and the worker, on a separate port that's never exposed outside the Pod or the local machine, behind a flag that's off by default; say in the report how you checked that it isn't reachable. Load the API with `kload`, open loop, at rising rates, and find its knee: the rate at which p99 leaves your SLO.
+   - **Investigate,** with the [checklist](lessons/08-the-method-end-to-end.md#the-checklist-this-box-is-slow), at a load just below the knee and just above it. Apply USE to the machine and to every container, and say which resources you ruled out, and how. Find the bottleneck: the API, a worker, PostgreSQL, the Rust data plane, or the network between them. Use a trace ([lesson 13](lessons/13-trace-and-profile-the-wire.md)) to narrow it down before you open a profiler. Then profile it with at least two of: a CPU profile, a mutex or block profile, a heap profile, `perf stat`, and a `bpftrace` histogram.
+   - **Change one thing,** and measure again at the same rates. Do that three times.
+   - **Report,** for each change, the symptom, the evidence, the tool, the change, and before-and-after numbers from at least three runs, with the spread. Add at least one thing you **expected** to be a problem that wasn't, and the measurement that showed it, and where the next limit is and what you'd do about it.
+3. **The shape of one entry,** an illustration, not a result (yours will differ in every number):
 
-There's no solution in this repository, because the answer depends on what you find. This page shows exactly what a finished investigation contains.
+   ~~~text
+   Change 2: workers polling for jobs
 
-### What you're doing
-
-Take the Switchyard API from [Core 03](../03-docker-and-postgres/README.md) and the Rust data plane from this module. Run a disposable local lab and find the first three things that limit its load.
-
-### Requirements
-
-**Set up.**
-1. Add `net/http/pprof` to the API and the worker, on a separate port that's never exposed outside the Pod or the local machine, behind a flag that's off by default. Say in your report how you checked that it isn't reachable.
-2. Load the API with `kload`, open loop, at rising rates. Find its knee: the rate at which p99 leaves your SLO.
-
-**Investigate.** Work through the [checklist](lessons/08-the-method-end-to-end.md#the-checklist-this-box-is-slow), at a load just below the knee and just above it.
-
-3. Apply USE to the machine, and to every container: which resources did you rule out, and how?
-4. Find the bottleneck. Is it the API, a worker, PostgreSQL, the Rust data plane, or the network between them? Use a trace ([lesson 13](lessons/13-trace-and-profile-the-wire.md)) to narrow it down before you open a profiler.
-5. Profile whatever you found, with at least two of: a CPU profile, a mutex or block profile, a heap profile, `perf stat`, and a `bpftrace` histogram.
-6. Make **one** change, and measure again at the same rates. Repeat for three changes.
-
-**Report.**
-7. For each change: the symptom, the evidence, the tool, the change, and before-and-after numbers from at least three runs, with the spread.
-8. At least one thing you **expected** to be a problem that wasn't, and the measurement that showed it.
-9. Where the next limit is, and what you'd do about it.
-
-### What finished looks like
-
-A report in your repository, with a table like lesson 08's, and for each change a saved profile or flame graph. For example, the form of one entry (yours will differ):
-
-~~~text
-Change 2: workers polling for jobs
-
-Symptom:   above 1,800/s, p99 jumps from 30 ms to 400 ms; API CPU 40%, database CPU 95%
-Evidence:  pg_stat_statements: the workers' claim SELECT is 60% of database time
-Tool:      trace shows requests waiting on the pool; block profile confirms
-Change:    a partial index on queued rows
-Result:    three runs at 2,500/s, p99 390/410/402 ms before, 41/38/44 ms after
-~~~
-
-That entry is an illustration of the shape. Your bottlenecks, numbers and fixes are your own result.
-
-### How it will be checked
-
-A reviewer (or you, honestly) reads the report and asks:
-- Could I reproduce each number from your commands?
-- Did each change come from evidence, not from a guess?
-- Are run-to-run differences smaller than the effect you claim?
-- Is the profiling port really unreachable from outside?
-
-### Stretch goals
-
-- If you've done Core 08, compare your SLO with what you found: would they have fired at the knee, and how early?
-- Run a `bpftrace` run-queue histogram on a Kubernetes node with a CPU limit on the Pod, and show CFS throttling.
-- Send one fix upstream, if you find a problem in a library.
+   Symptom:   above 1,800/s, p99 jumps from 30 ms to 400 ms; API CPU 40%, database CPU 95%
+   Evidence:  pg_stat_statements: the workers' claim SELECT is 60% of database time
+   Tool:      trace shows requests waiting on the pool; block profile confirms
+   Change:    a partial index on queued rows
+   Result:    three runs at 2,500/s, p99 390/410/402 ms before, 41/38/44 ms after
+   ~~~
+4. **Done when** a reviewer (or you, honestly) reading the report can answer yes to each of these:
+   1. Could I reproduce each number from your commands?
+   2. Did each change come from evidence, not from a guess?
+   3. Are run-to-run differences smaller than the effect you claim?
+   4. Is the profiling port really unreachable from outside?
+5. **Stretch goals:**
+   - If you've done Core 08, compare your SLO with what you found: would it have fired at the knee, and how early?
+   - Run a `bpftrace` run-queue histogram on a Kubernetes node with a CPU limit on the Pod, and show CFS throttling.
+   - Send one fix upstream, if you find a problem in a library.
+6. **Hints:** lessons 01 (an open-loop load and its knee), 08 (the checklist, and a table of changes with their evidence), 13 (a trace across the Go and Rust boundary, and a profiler on a loopback listener), and 14 (matched runs, and an interval rather than one number).
 
 ## Exercise 2: a bounded frame relay
 
-Write a new relay that listens on either TCP or a Unix socket and forwards complete records to one upstream reader. Choose a bounded message size and connection count. Return an explicit timeout or corrupt-frame error to the caller, and close connections whose frame position is uncertain.
+1. **What you're building:** a separate relay, in Go, that sits between clients and your Rust data plane from lesson 11. It reads frames from each client, forwards each one to the data plane, and answers with the data plane's acknowledgement, or with an explicit error. It's lessons 10 to 12 from the other side: you decide what happens when a client sends garbage, the upstream goes quiet, or too many clients arrive at once.
+2. **The finished result:**
+   - `framerelay serve -listen ADDR -upstream ADDR [-max-conns N] [-timeout D]` listens on TCP or a Unix socket (`tcp://host:port`, `unix:///path`), and gives each client connection its own upstream connection to the data plane, on either transport.
+   - It answers every frame with a frame of text: `ok N` with the data plane's acknowledged length, or `error` and the reason: `timeout` when the upstream doesn't answer within the deadline, `corrupt frame: ...` when the client's frame fails a check, `busy` when `N` clients are already connected, `upstream unavailable` when it can't connect.
+   - **After a corrupt frame or a timeout, it closes the connection,** because it can no longer be sure where the next frame starts, or which request a late reply belongs to. A frame longer than your limit (64 KiB is plenty) is corrupt.
+   - It closes cleanly, so the client sees the end of the stream rather than a reset, even when the client has sent more than the relay read.
+   - `framerelay send [-chunk N] [-damage] PAYLOAD...` is a client that sends each payload as a frame, in pieces of N bytes if you ask, with a damaged header on the last one if you ask, and prints each answer. `framerelay hang -listen ADDR` is a stand-in upstream that reads and never answers.
+3. **A sample session,** with the data plane on `unix://$HOME/scratch/plane.sock` and the relay started with `-max-conns 2 -timeout 500ms`:
 
-- Send one fixture at every split in its header and payload. Check the same output and order.
-- Make the upstream withhold a response. Measure when the relay times out and how many concurrent requests it admits.
-- Run a clean and impaired link at the same offered rate. Save the p50, p99, error count, send lag, and qdisc statistics.
-- Add one small CPU bottleneck, find it in a profile, fix it, and repeat the same workload. Keep the before and after profiles and explain what the timing can establish.
+   ~~~text
+   $ framerelay send cpu=41 "" mem=2048
+   "cpu=41" -> ok 6 (0 ms)
+   "" -> ok 0 (0 ms)
+   "mem=2048" -> ok 8 (0 ms)
+   $ framerelay send -chunk 5 cpu=41 mem=2048
+   "cpu=41" -> ok 6 (0 ms)
+   "mem=2048" -> ok 8 (0 ms)
+   $ framerelay send -damage cpu=41 mem=2048
+   "cpu=41" -> ok 6 (0 ms)
+   "mem=2048" -> error corrupt frame: header checksum mismatch (0 ms)
+   $ exec 3<>/dev/tcp/127.0.0.1/7000 4<>/dev/tcp/127.0.0.1/7000
+   $ framerelay send cpu=41
+   "cpu=41" -> error busy (0 ms)
+   $ exec 3>&- 4>&-; sleep 0.3
+   $ framerelay send cpu=41
+   "cpu=41" -> ok 6 (0 ms)
+   ~~~
+
+   The two `exec` lines hold two connections open, which is all the relay admits. Then, with the relay pointed at `framerelay hang` instead, and then at a socket that doesn't exist:
+
+   ~~~text
+   $ framerelay send cpu=41 mem=2048
+   "cpu=41" -> error timeout (501 ms)
+   "mem=2048" -> connection closed
+   $ framerelay send cpu=41
+   "cpu=41" -> error upstream unavailable (0 ms)
+   ~~~
+4. **Done when:**
+   1. The session above behaves the same on yours.
+   2. Your tests send a fixture of several frames in two writes, split at **every** byte, and get the same answers each time. They check each error, including that the connection is closed afterwards with a clean end of stream: closing with unread bytes still in the socket sends a reset, and the client sees `connection reset by peer` instead, so it can't tell an orderly close from a crash. They check the timeout fires on time and that the `N`+1st client is refused. `go test -race` passes.
+   3. With lesson 10's shaped link and the same offered rate, you've saved p50, p99, the error count, `kload`'s send lag and the qdisc statistics for a clean and an impaired run.
+   4. You've added one small CPU bottleneck, found it in a profile, fixed it, and repeated the same workload, keeping both profiles, with a note on what the timings can and can't establish (lesson 14).
+5. **Stretch goal:** let a client keep several requests in flight on one connection. What has to change so a reply can't be matched to the wrong request?
+6. **Hints:** lessons 11 (reading one frame at a time, and limits checked before allocating), 12 (a deadline on each exchange, and retiring a connection after a failure), and 14 (the smoke test's corrupt-header check). A Go `net.Conn` that's a `*net.TCPConn` or `*net.UnixConn` has `CloseWrite`: shut your side, read and discard what's left for a moment, then close. Bash's `/dev/tcp/host/port` opens a TCP connection you can hold open with `exec`.
 
 ## Exercise 3: debug a Go service with Delve
 
-Follow the [Delve build](deep-dives/debug-a-go-program.md) first. Then take these same steps on a disposable Switchyard copy with synthetic jobs. Make a deterministic failing test before opening the debugger so you can verify the fix without debugger intervention.
+1. **What you're doing:** taking the [Delve build](deep-dives/debug-a-go-program.md)'s steps to a disposable Switchyard copy with synthetic jobs, so you've used a debugger on a real service, on a crash after the fact, in a container, and next to the profiles from this module. Follow the Delve build first.
+2. **The finished result:** a deterministic failing test, written **before** you open the debugger, so you can verify the fix without it; and notes, with the commands, for each of these:
 
-1. **Navigate and inspect.** Stop at the handler and step into the domain call. Switch goroutines and stack frames, then inspect the arguments, locals and the queued job. Change a scalar in the stopped process to test your hypothesis. Restart unchanged and reproduce the failure. Use a conditional breakpoint and a tracepoint to follow one synthetic job without stopping on every call.
-2. **Investigate after exit.** Capture a core dump from the crashing lab process and reopen it with the matching executable. Identify the faulting goroutine, caller and relevant values. Compare what the dump preserves with what you learnt from function tracing and logs.
-3. **Automate and replay.** Save a Delve command script that sets the breakpoint and prints the state that explains the failure. Repeat the inspection through a headless loopback session using Delve's JSON-RPC API. On a host supported by `rr`, record a failing run and replay backwards to the state change that led to the failure. Replay the original test against the fix. [Delve CLI reference](https://github.com/go-delve/delve/blob/master/Documentation/cli/README.md) · [Delve commands and replay](https://github.com/go-delve/delve/blob/master/Documentation/usage/README.md) · [Delve JSON-RPC](https://github.com/go-delve/delve/blob/master/Documentation/api/json-rpc/README.md)
-4. **Debug a container and a Pod.** In Docker, compare the image, arguments and environment against the failing local run. After [Kubernetes and delivery](../../3-tracks/shared-units/kubernetes-and-delivery/README.md), start with Pod events, probe results, and current and previous container logs. Reproduce the failure in a disposable debug replica with matching source and symbols. If you attach remotely, keep the listener on a private lab connection and remove the replica after the session.
-5. **Relate runtime behavior to evidence.** Use Delve to inspect a parked goroutine and its call stack. Compare that snapshot with a Go execution trace, CPU and block profiles, and a `perf` capture from an optimized build under the same load. Explain how symbol information and compiler inlining affect stepping and why a stopped goroutine alone cannot quantify a bottleneck. [Go profiling and execution traces](https://pkg.go.dev/net/http/pprof)
+   1. **Navigate and inspect.** Stop at the handler and step into the domain call. Switch goroutines and stack frames, then inspect the arguments, locals and the queued job. Change a scalar in the stopped process to test your hypothesis. Restart unchanged and reproduce the failure. Use a conditional breakpoint and a tracepoint to follow one synthetic job without stopping on every call.
+   2. **Investigate after exit.** Capture a core dump from the crashing lab process and reopen it with the matching executable. Identify the faulting goroutine, caller and relevant values. Compare what the dump preserves with what you learnt from function tracing and logs.
+   3. **Automate and replay.** Save a Delve command script that sets the breakpoint and prints the state that explains the failure. Repeat the inspection through a headless loopback session using Delve's JSON-RPC API. On a host supported by `rr`, record a failing run and replay backwards to the state change that led to the failure. Replay the original test against the fix. [Delve CLI reference](https://github.com/go-delve/delve/blob/master/Documentation/cli/README.md) · [Delve commands and replay](https://github.com/go-delve/delve/blob/master/Documentation/usage/README.md) · [Delve JSON-RPC](https://github.com/go-delve/delve/blob/master/Documentation/api/json-rpc/README.md)
+   4. **Debug a container and a Pod.** In Docker, compare the image, arguments and environment against the failing local run. After [Kubernetes and delivery](../../3-tracks/shared-units/kubernetes-and-delivery/README.md), start with Pod events, probe results, and current and previous container logs. Reproduce the failure in a disposable debug replica with matching source and symbols. If you attach remotely, keep the listener on a private lab connection and remove the replica after the session.
+   5. **Relate runtime behavior to evidence.** Use Delve to inspect a parked goroutine and its call stack. Compare that snapshot with a Go execution trace, CPU and block profiles, and a `perf` capture from an optimized build under the same load. Explain how symbol information and compiler inlining affect stepping and why a stopped goroutine alone cannot quantify a bottleneck. [Go profiling and execution traces](https://pkg.go.dev/net/http/pprof)
+3. **Done when:** the failing test passes after your fix, with no debugger attached; your Delve command script reproduces the inspection unattended; and your notes say, for each step, what the debugger showed that a log or a profile couldn't, and the reverse.
+4. **Stretch goal:** attach to the already-running worker with `dlv attach`, instead of starting it under Delve. What does lesson 05's `ptrace_scope` setting change, and why is that a good default on a shared machine?
+5. **Hints:** the [Delve build](deep-dives/debug-a-go-program.md) walks each command on a small program first. Building with `-gcflags=all="-N -l"` turns off optimization and inlining, so stepping shows every variable; compare with a normal build when you relate the debugger to `perf`.
