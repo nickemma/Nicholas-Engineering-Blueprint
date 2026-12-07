@@ -143,15 +143,49 @@ Give each task its own waker that knows the task's number. A wake puts that numb
 
 ## Exercise 1: a bounded telemetry relay
 
-Build a separate Rust program that reads framed telemetry bytes and relays valid payloads to one consumer thread. Use one producer, one consumer, and a ring with a configured capacity. The CLI reads from a file or standard input and prints the number and byte total of accepted frames.
+1. **What you're building:** a separate Rust program, `relay`, that reads framed telemetry from a file or standard input and hands each valid payload to one consumer thread through a single-producer, single-consumer ring of a capacity you choose. It puts the whole module in one place: a decoder that borrows frames from a buffer it keeps reusing, an explicit copy where a payload has to outlive that buffer, a ring that pushes back when the consumer is slow, and the tools that check the parts you can't test by running them.
+2. **The finished result:**
+   - `relay gen COUNT` writes COUNT test frames to standard output, so you always have input.
+   - `relay [--capacity N] [--read-size N] [--consumer-delay-us N] [FILE]` relays every frame, then prints how many frames and payload bytes it relayed, a checksum over the payloads **in the order the consumer received them**, and how many frames had to wait for space in the ring. `--capacity` must be a power of two (64 if you leave it out); `--read-size` sets how much each read asks for; `--consumer-delay-us` slows the consumer down.
+   - The decoder returns a **borrowed** view of each complete frame. A frame split across two reads waits for the rest. The payload is copied out only at the moment it's handed to the consumer, because the buffer it borrows from is about to be reused.
+   - A frame that fails a checksum, or one longer than your limit, stops the relay: it still prints what it relayed before, then names the frame, its byte offset and the failure, and exits 1. So does input that ends part-way through a frame.
+   - The README documents the frame format: the header's layout, the maximum payload, and what each checksum covers.
+3. **A sample session:**
 
-Define the record format in the project's README. Set a maximum length and checksum policy. The decoder should return a borrowed view of a complete frame. Make the ownership transfer into the worker explicit when the backing input buffer will be reused.
+   ~~~text
+   $ relay gen 1000 > ~/scratch/samples.bin
+   $ relay ~/scratch/samples.bin
+   relayed 1000 frames, 9890 bytes; order digest 719a1904; 1 frame waited for space
+   $ relay --read-size 7 ~/scratch/samples.bin
+   relayed 1000 frames, 9890 bytes; order digest 719a1904; 0 frames waited for space
+   $ relay --capacity 1 --consumer-delay-us 100 < ~/scratch/samples.bin
+   relayed 1000 frames, 9890 bytes; order digest 719a1904; 1000 frames waited for space
+   $ relay --capacity 3 ~/scratch/samples.bin; echo "exit status: $?"
+   relay: --capacity must be a power of two from 1 to 1048576
+   exit status: 2
+   ~~~
 
-### Acceptance checks
+   Seven-byte reads split nearly every frame, and a one-slot ring with a slow consumer makes every frame wait, but the digest is the same each time: the same records, in the same order. How many frames wait in the first two runs depends on timing. Now damage a payload, and cut the input short:
 
-1. Decode the same fixture in every split between two reads. Report the same records in the same order.
-2. Reject a bad checksum and an incomplete final frame. Both exit nonzero with a message naming the failure.
-3. Run with capacity one. Verify slow consumption exercises backpressure and no accepted frame is lost or reordered.
-4. Use a drop-counting owned payload to prove that a rejected send leaves ownership with the caller and unread values are released once.
-5. Model the critical hand-off under Loom, then weaken one ordering in a scratch copy and show which check detects it.
-6. Capture Rustfmt, Clippy, tests, and a bounded fuzz or Miri run. Document what each run exercised.
+   ~~~text
+   $ cp ~/scratch/samples.bin ~/scratch/bad.bin
+   $ printf "X" | dd of=$HOME/scratch/bad.bin bs=1 seek=55 conv=notrunc status=none
+   $ relay ~/scratch/bad.bin; echo "exit status: $?"
+   relayed 2 frames, 16 bytes; order digest e10d9201; 0 frames waited for space
+   relay: frame 2 at byte 40: payload checksum mismatch
+   exit status: 1
+   $ head -c -3 ~/scratch/samples.bin | relay; echo "exit status: $?"
+   relayed 999 frames, 9880 bytes; order digest 42046a8d; 2 frames waited for space
+   relay: incomplete final frame at byte 21868 (19 bytes)
+   exit status: 1
+   ~~~
+
+   Your digests and offsets depend on your format; the behaviour mustn't.
+4. **Done when:**
+   1. The session above behaves the same on yours.
+   2. Your tests feed a small fixture in two reads, split at **every** byte, and get the same frames, bytes and digest each time. They refuse a bad checksum and an incomplete final frame, counting the frames before. And a one-slot ring with a slow consumer makes frames wait without losing or reordering any.
+   3. A test with a payload type whose `Drop` counts drops shows that a push into a full ring hands the value back undropped, and that dropping the ring drops each unread value exactly once. **Include a ring that's only partly full, with one value already taken**: a `Drop` that drops every slot passed a test with a full ring here, crashed the plain test run with `SIGSEGV` once the ring was partly full, and Miri named the cause, a read of uninitialized memory.
+   4. A Loom model of the hand-off passes, and fails on three scratch copies, each with one weakened ordering: the consumer's `Acquire` load of the write index, the producer's `Release` store of it, and the consumer's `Release` store of the read index. Put the producer and the consumer on their own spawned threads: a model with the consumer on Loom's main thread missed the first two here.
+   5. Miri runs the ring's tests cleanly. `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` are clean, and the README says what each tool checked.
+5. **Stretch goal:** stop allocating. Send the consumer's finished buffers back to the producer through a second ring, so a steady stream reuses the same few buffers, and prove it with a counting global allocator.
+6. **Hints:** lessons 02 (a cursor that borrows frames from a buffer and leaves an incomplete one for later), 04 (an owned value can move to another thread; a borrow of the read buffer can't), 06 (the ring; its capacity there is a compile-time constant, and a run-time one needs a boxed slice of slots and a mask), and 07 (Loom with the `ring_sync` swap, and Miri). `Result::expect_err` reads well for the value a full ring hands back.
