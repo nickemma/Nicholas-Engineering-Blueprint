@@ -43,7 +43,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercise](exercises.md). Build an independent probe and runbook for a service of your choice.
+- [Exercises](exercises.md). Optional: extend the gateway (revoke a certificate without a restart; refuse a bad upstream before it ships). Then build an independent probe and runbook for a service of your choice.
 - [Self-check](self-check.md). Use request outcomes to distinguish credential, authorization, and upstream failures.
 
 ## Next
