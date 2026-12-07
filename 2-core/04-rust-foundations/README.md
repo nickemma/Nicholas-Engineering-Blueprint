@@ -40,7 +40,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- **[Exercise](exercises.md).** Build a separate durable playlist CLI with the same care for atomic operations and recovery.
+- **[Exercises](exercises.md).** Optional: extend `klog` (read from an offset; group commit with one sync per batch). Then build a separate durable playlist CLI with the same care for atomic operations and recovery.
 - **[Self-check](self-check.md).** Explain each lesson and rebuild the core ideas from memory.
 
 ## Next

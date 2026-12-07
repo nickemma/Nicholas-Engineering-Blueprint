@@ -62,3 +62,11 @@ Answer in your own words and refer to compiler diagnostics, tests, or byte dumps
 4. Define a recovery test for each of these files: a valid file, a file with a short last frame, and a file with a checksum failure in its last complete frame. Specify the exact byte changes you expect.
 
 For more questions and a place to record your evidence, use the [extended review](extended-review.md).
+
+## After the extensions
+
+If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:
+
+1. Which decision in your extension would you defend, and what alternative did you reject?
+2. What was the hardest bug, and how did you find it?
+3. How do you know it works? Name the test or check that would fail if someone broke it tomorrow.
