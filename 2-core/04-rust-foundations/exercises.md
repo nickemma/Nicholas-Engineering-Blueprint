@@ -128,26 +128,82 @@ Encode every header first, then write: if any payload is refused, nothing has be
 
 ## Exercise 1: a durable playlist queue
 
-Build a separate Rust CLI called `playlist`. It keeps a queue by replaying an append-only file of playlist operations. Define your own record encoding and document the maximum record size, checksums, and recovery behavior.
+1. **What you're building:** a separate Rust command-line tool, `playlist`, that keeps a play queue as an append-only file of operations, and rebuilds the queue by replaying it. It's `klog` again, with a format you design yourself and a meaning on top of the bytes: every acknowledged operation survives a crash, an interrupted write is repaired, and damage is refused, never guessed around.
+2. **The finished result:**
+   - `playlist add FILE TRACK` appends an operation adding TRACK to the end of the queue. `playlist skip FILE` appends one removing the oldest track, and refuses an empty queue. Each prints what it did, and returns only after the operation is on disk.
+   - `playlist list FILE` replays the file and prints the queue, one track per line. It never writes to the file.
+   - `playlist check FILE` verifies every record, repairs an incomplete final record by cutting it off, and reports what it found.
+   - **A complete record that fails its checksum is refused by every command,** with its byte offset and exit status 1, and the file is left exactly as it was. An incomplete final record is cut off by the writers and by `check`; `list` ignores it and says so.
+   - An empty track name, one with control characters, and one longer than your limit are refused before anything is written. A usage error exits 2.
+   - Two `playlist` processes writing at once wait for each other: nothing is lost.
+   - The README documents your record format: the header's layout, the maximum record size, what each checksum covers, and how recovery tells an interrupted write from damage.
+3. **A sample session:**
 
-### What the finished tool does
+   ~~~text
+   $ playlist add ~/scratch/queue.log "So What"
+   added: So What (1 track in the queue)
+   $ playlist add ~/scratch/queue.log "Freddie Freeloader"
+   added: Freddie Freeloader (2 tracks in the queue)
+   $ playlist add ~/scratch/queue.log "Blue in Green"
+   added: Blue in Green (3 tracks in the queue)
+   $ playlist skip ~/scratch/queue.log
+   skipped: So What (2 tracks left)
+   $ playlist list ~/scratch/queue.log
+   Freddie Freeloader
+   Blue in Green
+   $ playlist add ~/scratch/queue.log ""; echo "exit status: $?"
+   playlist: a track name can't be empty
+   exit status: 1
+   ~~~
 
-| Command | Behavior |
-|---|---|
-| `playlist add FILE TRACK` | Appends an operation that adds the quoted track name to the end of the queue. |
-| `playlist skip FILE` | Appends an operation that removes the oldest pending track. Refuses an empty queue. |
-| `playlist list FILE` | Replays operations in order and prints the remaining tracks, one per line. |
-| `playlist check FILE` | Verifies the log, reports an incomplete final frame that it repaired, and refuses a complete corrupt frame. |
+   Now pretend the machine lost power while an add was being written, by cutting its last 4 bytes off:
 
-A successful add or skip is durable after the sync returns. Handle an empty track, an oversized record, an unknown operation, and I/O errors explicitly. A failed append must produce a nonzero exit code.
+   ~~~text
+   $ cp ~/scratch/queue.log ~/scratch/before.log
+   $ playlist add ~/scratch/queue.log "All Blues" > /dev/null
+   $ truncate -s -4 ~/scratch/queue.log
+   $ playlist list ~/scratch/queue.log
+   Freddie Freeloader
+   Blue in Green
+   playlist: ignoring an incomplete final record (18 bytes); run check to repair it
+   $ playlist check ~/scratch/queue.log
+   repaired: removed an incomplete final record (18 bytes); 4 operations, 2 tracks in the queue
+   $ cmp ~/scratch/queue.log ~/scratch/before.log && echo "back to the verified prefix"
+   back to the verified prefix
+   $ playlist add ~/scratch/queue.log "All Blues"
+   added: All Blues (3 tracks in the queue)
+   ~~~
 
-### Acceptance checks
+   And damage one byte inside the first record's payload (byte 14 in this format: a 12-byte header, an operation byte, then the name), in a copy:
 
-1. Add three distinct tracks in three separate processes. Skip once. Confirm that a fresh process lists the last two tracks in order.
-2. Feed the open routine a file with a torn final add and compare against the verified prefix. Confirm a subsequent add succeeds.
-3. Alter a complete frame's payload and then its header in separate copies. Check that recovery refuses both files and leaves their raw bytes unchanged.
-4. Test that an invalid or oversized input leaves the previously acknowledged operations intact. Include an error test for skipping an empty queue.
-5. Run Rustfmt, Clippy with warnings denied, and the tests. Document which failure cases your evidence exercises.
+   ~~~text
+   $ cp ~/scratch/queue.log ~/scratch/bad.log
+   $ printf "X" | dd of=$HOME/scratch/bad.log bs=1 seek=14 conv=notrunc status=none
+   $ cp ~/scratch/bad.log ~/scratch/bad.copy
+   $ playlist check ~/scratch/bad.log; echo "exit status: $?"
+   playlist: corrupt record at byte 0: payload checksum mismatch
+   exit status: 1
+   $ playlist add ~/scratch/bad.log "Flamenco Sketches"; echo "exit status: $?"
+   playlist: corrupt record at byte 0: payload checksum mismatch
+   exit status: 1
+   $ cmp ~/scratch/bad.log ~/scratch/bad.copy && echo "bad.log is unchanged"
+   bad.log is unchanged
+   $ for i in 1 2 3 4; do playlist skip ~/scratch/queue.log; done; echo "exit status: $?"
+   skipped: Freddie Freeloader (2 tracks left)
+   skipped: Blue in Green (1 track left)
+   skipped: All Blues (0 tracks left)
+   playlist: the queue is empty
+   exit status: 1
+   ~~~
+
+   Your messages and byte counts can differ; what each command does mustn't.
+4. **Done when:**
+   1. The session above behaves the same on yours.
+   2. Your tests cut the last record at **every** possible length and check that recovery keeps exactly the verified prefix, and that a later add works. They damage a payload byte and a header byte in separate copies, and check that every command refuses both and changes nothing. They check that refused input and a skip of an empty queue leave the file unchanged.
+   3. An integration test starts 20 `playlist add` processes at once, and all 20 tracks are in the queue afterwards.
+   4. `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` are clean, and the README documents the format and which test exercises each failure.
+5. **Stretch goal:** `playlist compact FILE`, which rewrites the log to hold only the adds still in the queue, so it stops growing forever. It must never leave a half-written log behind: write a new file, sync it, rename it over the old one, and sync the directory.
+6. **Hints:** lessons 06 (a header with its own checksum, separate from the payload's), 07 (append, sync, and sync the directory the first time), 08 (stop at an incomplete final record; tell it apart from a complete one that fails its checksum), and 03 (an error enum with a message for each case). `File::lock` and `lock_shared` wait for the lock, where lesson 08's `try_lock` refuses at once. Integration tests go in a `tests/` directory, and there `env!("CARGO_BIN_EXE_playlist")` is the path to your built program.
 
 ### Additional practice
 
