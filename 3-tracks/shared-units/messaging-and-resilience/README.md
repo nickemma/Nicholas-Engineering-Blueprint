@@ -35,5 +35,5 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Inspect command and event identities and diagnose a failed delivery.
+- [Exercises](exercises.md). Optional: extend the worker (back off without holding up the queue; finish what you started on SIGTERM). Then inspect command and event identities and diagnose a failed delivery.
 - [Self-check](self-check.md). Explain the boundaries of the acknowledgments, retries, and circuit breakers.
