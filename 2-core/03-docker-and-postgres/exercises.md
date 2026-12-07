@@ -165,26 +165,89 @@ Choose a batch first, lock it, then delete the rows that refer to those jobs bef
 
 ## Exercise 1: reserve the last seat
 
-Build a reservation service in a new Go repository with PostgreSQL and Compose. Start with an event that has one available seat. Expose the event's remaining capacity, a reservation endpoint, and a lookup by reservation ID.
+1. **What you're building:** a small reservation service, in a new Go repository, with PostgreSQL and Compose. An event has a number of seats, people reserve them over HTTP, and clients retry. It exercises everything this module taught, on a problem where getting it wrong is visible at once: two people with the same seat. It starts with one event and one seat, so every race is a race for the last one.
+2. **The finished result:**
+   - `GET /events/1` answers `200` with the event's ID and how many seats are left: `{"id":1,"available":1}`.
+   - `POST /events/1/reservations` with `{"name":"Ada"}` and an `Idempotency-Key` header takes a seat. It answers `201`, with the reservation in the body and a `Location` header that reads it back from `GET /reservations/{id}`. When no seat is left, it answers `409`.
+   - **The same key with the same request gets the same answer:** the same status, `Location` and body, byte for byte, even after the API or the database container restarts. The same key with a different request gets `422`, and the stored reservation doesn't change. Keys are remembered for a retention window you choose and write down in the README.
+   - An empty name, a body that isn't one JSON object, or a missing key gets `400`. An event or reservation that doesn't exist gets `404`.
+   - Taking the seat, writing the reservation and storing the answer happen in **one transaction**: if any of them fails, none of them happened.
+   - A migration creates the tables and the one-seat event, and running it again changes nothing. `docker compose up` starts PostgreSQL, runs the migration, and starts the API.
+3. **A sample session,** with two small helpers:
 
-### What the finished service does
+   ~~~bash
+   reserve() { curl -s -i -X POST -H "Idempotency-Key: $1" -d "{\"name\":\"$2\"}" localhost:8080/events/1/reservations | grep -iE '^(HTTP|location)|^\{' | tr -d '\r'; }
+   sql() { docker compose exec -T postgres psql -U seats -d seats -X -A -t -c "$1"; }
+   ~~~
 
-| Request | Expected result |
-|---|---|
-| `GET /events/1` | HTTP 200 with the event ID and available seat count |
-| `POST /events/1/reservations` with `{"name":"Ada"}` and an `Idempotency-Key` | HTTP 201, a reservation ID in the JSON body, and a Location that reads it back |
-| Two different reservation keys compete for the last seat | One HTTP 201 and one 409. The remaining seat count is zero |
-| The winning key and payload are repeated | Same HTTP status, Location, and body, including after restarting the API |
-| The winning key is reused with a different name | HTTP 422. The stored reservation stays the same |
-| The event or reservation ID does not exist | HTTP 404 |
+   On a fresh volume:
 
-Choose a key retention window and document it. Reject empty names and malformed requests. Keep the seat update, reservation insert, and stored winning response consistent if any write fails.
+   ~~~text
+   $ curl -s localhost:8080/events/1
+   {"id":1,"available":1}
+   $ reserve ada-1 Ada
+   HTTP/1.1 201 Created
+   Location: /reservations/1
+   {"id":1,"event_id":1,"name":"Ada"}
+   $ curl -s localhost:8080/reservations/1
+   {"id":1,"event_id":1,"name":"Ada"}
+   $ reserve ada-1 Ada
+   HTTP/1.1 201 Created
+   Location: /reservations/1
+   {"id":1,"event_id":1,"name":"Ada"}
+   $ reserve ada-1 Grace
+   HTTP/1.1 422 Unprocessable Entity
+   {"error":"Idempotency-Key was already used for a different request"}
+   $ reserve grace-1 Grace
+   HTTP/1.1 409 Conflict
+   {"error":"sold out"}
+   $ curl -s localhost:8080/events/1
+   {"id":1,"available":0}
+   $ docker compose restart api > /dev/null 2>&1
+   $ reserve ada-1 Ada
+   HTTP/1.1 201 Created
+   Location: /reservations/1
+   {"id":1,"event_id":1,"name":"Ada"}
+   ~~~
 
-### Acceptance checks
+   On another fresh volume, the migration runs a second time, then ten callers with ten keys race for the one seat:
 
-1. Start on a fresh volume. Run the migration twice and check that the second run leaves exactly one event and one seat.
-2. Give ten callers ten keys and let them contend for the last seat. Query the database and prove that one reservation exists and availability is zero.
-3. Repeat the same winning request after killing and restarting the API. Compare its status, Location, and response body with those from the first request.
-4. Start a fresh one-seat fixture. Force a database error between reserving the seat and writing the reservation. Show that the request fails, the seat remains available, and clearing the error allows the same attempt to succeed.
-5. Replace the database container while preserving the volume, then read the winning reservation and replay its key.
-6. Run the tests with the race detector. Include a short README with the commands, database invariants, and the failure each check catches.
+   ~~~text
+   $ docker compose run --rm migrate > /dev/null 2>&1; echo "exit status: $?"
+   exit status: 0
+   $ sql "SELECT count(*), sum(seats_available) FROM events"
+   1|1
+   $ seq 10 | xargs -P 10 -I{} curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Idempotency-Key: key-{}" -d "{\"name\":\"caller {}\"}" localhost:8080/events/1/reservations | sort | uniq -c
+         1 201
+         9 409
+   $ sql "SELECT (SELECT count(*) FROM reservations), (SELECT seats_available FROM events WHERE id = 1)"
+   1|0
+   ~~~
+
+   And on a third, a trigger makes inserting a reservation fail, after the seat has been taken in the same transaction:
+
+   ~~~text
+   $ sql "CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RAISE EXCEPTION 'injected'; END \$\$; CREATE TRIGGER refuse BEFORE INSERT ON reservations FOR EACH ROW EXECUTE FUNCTION refuse();"
+   CREATE FUNCTION
+   CREATE TRIGGER
+   $ reserve ada-1 Ada
+   HTTP/1.1 500 Internal Server Error
+   {"error":"internal error"}
+   $ curl -s localhost:8080/events/1
+   {"id":1,"available":1}
+   $ sql "DROP TRIGGER refuse ON reservations"
+   DROP TRIGGER
+   $ reserve ada-1 Ada
+   HTTP/1.1 201 Created
+   Location: /reservations/2
+   {"id":2,"event_id":1,"name":"Ada"}
+   ~~~
+
+   The seat came back, and the same request then succeeded. Its ID is 2, not 1: the failed attempt used up 1, because a sequence never rolls back, even when the transaction that used it does.
+4. **Done when:**
+   1. The three sessions above behave the same on yours, each on a fresh volume (`docker compose down -v`).
+   2. Your tests, run against a real PostgreSQL with `go test -race`, cover the ten-caller race (exactly one winner, no seats left, one reservation row), the replay, the reused key, the unknown event, and the injected failure. Run the race test 20 times: a version that reads the seat count and then writes it back passed this test in 4 of 10 runs here, so one green run proves little.
+   3. After `docker compose rm -sf postgres` and `docker compose up -d`, which replaces the database container but keeps its volume, the winning reservation still reads back and its key still replays.
+   4. The README gives the commands, the database invariants (seats never below zero, one reservation per seat taken, one answer per key), your key retention window, and which check catches the breaking of each invariant.
+5. **Stretch goal:** let an event have 100 seats and a reservation take 1 to 4 of them, never overselling. What changes in the update, and what does a `409` now have to say?
+6. **Hints:** lessons 02 (a migration runner that can run twice), 05 (one transaction for several writes, and an `UPDATE` with a condition, checking how many rows it changed), 06 (store the key with a hash of the request and the answer, and replay it), and 08 (building the image and starting the stack with Compose). Two requests with the same key at the same moment must not both take a seat: lesson 06's key handling shows how one waits for the other.
