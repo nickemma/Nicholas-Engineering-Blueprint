@@ -41,7 +41,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- **[Exercise](exercises.md).** Build a separate bounded telemetry relay.
+- **[Exercises](exercises.md).** Optional: extend `klog` (a ring that tells empty from closed; an executor that runs several tasks). Then build a separate bounded telemetry relay.
 - **[Self-check](self-check.md).** Explain the implementation and design verification from memory.
 
 ## Next

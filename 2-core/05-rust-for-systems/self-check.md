@@ -70,3 +70,11 @@ Use a source line, a diagnostic, or a test result to support each answer.
 4. Design one deterministic test and one model or fuzz test for a broken ownership hand-off.
 
 For more questions and a place to record your evidence, use the [extended review](extended-review.md).
+
+## After the extensions
+
+If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:
+
+1. Which decision in your extension would you defend, and what alternative did you reject?
+2. What was the hardest bug, and how did you find it?
+3. How do you know it works? Name the test or check that would fail if someone broke it tomorrow.
