@@ -97,3 +97,11 @@ Answer from memory, then check yourself against [the lesson](lessons/00-before-y
 Close the lessons. Draw the request path from `kload` through Go and into Rust. Label the buffer owners, framing checks, deadlines, span boundary, and impaired interface. Then design a matched run that would falsify your preferred performance explanation.
 
 For more questions and a place to record your evidence, use the [extended review](extended-review.md).
+
+## After the extensions
+
+If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:
+
+1. Which decision in your extension would you defend, and what alternative did you reject?
+2. What was the hardest bug, and how did you find it?
+3. How do you know it works? Name the test or check that would fail if someone broke it tomorrow.

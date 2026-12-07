@@ -219,6 +219,8 @@ func exchange(conn net.Conn, payload []byte) (uint64, error) {
 
 The channel bounds outstanding exchanges. Idle connections are reused by one caller at a time. The deadline covers waiting, dialing, writing, and reading. A failed exchange closes the connection. Any later retry is a separate decision for the caller.
 
+One gap remains. The data plane closes a connection after 10 seconds idle (lesson 11), and all of them when it restarts, but the pool doesn't know: the next probe takes the dead connection and gets `502`. [Extension 1](../exercises.md#extension-1-survive-a-connection-the-data-plane-closed-after-lesson-12) closes the gap.
+
 ### Step 3. Put the probe on the existing Go HTTP server
 
 Create `wire/control/internal/wire/http.go`.

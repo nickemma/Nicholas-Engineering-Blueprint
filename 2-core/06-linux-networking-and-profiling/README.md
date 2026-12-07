@@ -45,7 +45,7 @@ The [native gate](gate/README.md) builds both variants and exercises the real Go
 | Intermediate | Assign a delay to a process, a queue, or a loss event using independent evidence |
 | Senior | Design a matched experiment, justify a CPU fix from a profile, and defend the resulting latency claim |
 
-- **[Exercises](exercises.md).** Investigate Switchyard or build a separate bounded frame relay.
+- **[Exercises](exercises.md).** Optional: extend the wire (survive a connection the data plane closed; fewer system calls per frame). Then investigate Switchyard, build a separate bounded frame relay, or debug a Go service with Delve.
 - **[Self-check](self-check.md).** Explain each diagnosis and design a check from memory.
 
 ## Next
