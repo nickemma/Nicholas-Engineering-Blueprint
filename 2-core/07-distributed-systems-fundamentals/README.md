@@ -50,7 +50,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercise](exercises.md). Build a separate fenced work queue with a durable issuer and protected resource.
+- [Exercises](exercises.md). Optional: extend `metad` (hand leadership over; cap the hot node with bounded loads). Then build a separate fenced work queue with a durable issuer and protected resource.
 - [Self-check](self-check.md). Trace an election and a conflicting suffix from memory.
 
 ## Next
