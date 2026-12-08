@@ -131,5 +131,5 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- Narrow the cutover window, compare reloads at several loads, and have another operator rebuild the release. [Exercises](exercises.md)
+- Narrow the cutover window, compare reloads at several loads, and prove a stranger could operate the release from its README. [Exercises](exercises.md)
 - Explain the boundary between the continuity, memory, and CPU evidence. [Self-check](self-check.md)
