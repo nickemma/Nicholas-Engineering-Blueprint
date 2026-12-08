@@ -129,6 +129,6 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Extend the load study and exercise tenant isolation.
+- [Exercises](exercises.md). Find the next operating limit with a plan frozen before the run, and add a per-tenant slot share measured under real load.
 - [Self-check](self-check.md). Describe the benchmark and gateway decisions from memory.
 - [Gate and source export](gate/README.md). Rebuild the module or package the capstone for review.
