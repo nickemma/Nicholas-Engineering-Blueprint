@@ -176,19 +176,96 @@ Keep two contexts: the signal's, which only stops the loop and new deliveries, a
 
 </details>
 
-## Exercise 1: compare command and event identity
+## Exercise 1: compare command and event identity (about 1 hour)
 
-Start a lab worker using the [manual setup](gate/README.md#inspect-deliveries-manually). Send the same version-1 command twice, then send the version-2 equivalent with the same command ID. Compare the effect count with the number and IDs of completion events. Explain how a downstream consumer could use the completion ID to apply its own effect once.
+1. **What you're doing:** checking what the worker promises downstream. Lesson 01 made a command's ID its identity, and lesson 03 makes the effect happen once. This exercise asks what a consumer of the **completion events** sees.
+2. **The finished result:** a short note with the commands, the counts and the event IDs you saw, and your answers to the questions in "done when". Use the lab from the [manual setup](gate/README.md#inspect-deliveries-manually): a fresh RabbitMQ vhost and PostgreSQL database, and a worker started with `./messages work` in another shell.
+3. **A sample session,** in the reference run. `v1.json` and `v2.json` are the same command, `practice-1` for `job-1`, in schema versions 1 and 2; `other.json` keeps the ID and names `job-2`:
 
-Then keep the command ID, change the job, and send it again. Check that the dead-letter queue holds the conflicting input and explain why retrying it would be futile.
+   ~~~text
+   $ ./messages send -input v1.json
+   $ ./messages send -input v1.json
+   $ ./messages send -input v2.json
+   $ ./messages count
+   1
+   $ ./messages drain -queue switchyard.events
+   "{\"id\":\"practice-1:recorded\",\"kind\":\"job-recorded\",\"version\":1,\"payload\":{\"job\":\"job-1\"}}"
+   "{\"id\":\"practice-1:recorded\",\"kind\":\"job-recorded\",\"version\":1,\"payload\":{\"job\":\"job-1\"}}"
+   "{\"id\":\"practice-1:recorded\",\"kind\":\"job-recorded\",\"version\":1,\"payload\":{\"job\":\"job-1\"}}"
+   $ ./messages send -input other.json
+   $ ./messages count
+   1
+   $ ./messages drain -queue switchyard.dead
+   "{\"id\":\"practice-1\",\"kind\":\"record-job\",\"version\":2,\"payload\":{\"job\":\"job-2\"}}\n"
+   $ ./messages drain -queue switchyard.events
+   ~~~
 
-## Exercise 2: compare retry failures
+   Three deliveries of one command made **one** effect and **three** completion events, all with the same event ID. The worker's log said `acknowledged command` three times, then `delivery 1: command ID already bound to another job` (outcome 1 is a dead letter). The conflicting command made no effect and no event.
+4. **Done when** your note answers:
+   1. Why does every delivery publish an event, even when the effect already existed? What would a consumer miss if a duplicate delivery published nothing?
+   2. How can a consumer that sends an email for each completion use the event ID to send it once? Where must it keep what it has seen, and what must happen in the same transaction?
+   3. Why is retrying `other.json` futile, and what would a person have to decide before it could be replayed?
+5. **Stretch goal:** write that consumer: a second `work` mode that reads `switchyard.events` and records each event ID with its effect in one PostgreSQL transaction. Send the same command three times and show one effect downstream.
+6. **Hints:** lessons 01 (identity and versions), 03 (recording the effect under the command's ID, and committing before acknowledging), and 04 (permanent failures go straight to the dead-letter queue). The drain command removes what it prints, so drain each queue once per check.
 
-Start the worker with `-refuse-job` set to a job in your fixture. Send that command and an unsupported version. Compare their paths to the dead-letter queue using the worker log and the drained bodies. Use the [live gate](gate/README.md) to reproduce the failure at the commit boundary and explain why checking the PostgreSQL row alone would miss the earlier acknowledgment.
+## Exercise 2: compare retry failures (about 1 hour)
 
-## Exercise 3: move the crash boundary
+1. **What you're doing:** following two failing commands to the dead-letter queue by different roads: one the worker gives up on at once, and one the broker gives up on after a bounded number of tries.
+2. **The finished result:** a note comparing the two paths, from the worker's log and the dead letters, and an answer about the gate's commit boundary. Start the worker with `./messages work -refuse-job job-9`, so storing `job-9` fails as if the database were down. `refused.json` is a version-2 command for `job-9`; `future.json` is a well-formed command with `"version":3`.
+3. **A sample session,** in the reference run, with the worker's log after both commands had been sent and handled:
 
-In a disposable copy of the worker, move the process exit from immediately after commit to immediately after a confirmed completion publish and before acknowledgment. Start a replacement against the same queues and database. Record the durable effect count and the count of completion events by event ID. Explain which boundary would need coordination to prevent the duplicate event.
+   ~~~text
+   $ ./messages send -input refused.json
+   $ ./messages send -input future.json
+   $ strip < w.log
+   worker receiving
+   delivery 2: lab storage fault
+   delivery 2: lab storage fault
+   delivery 2: dependency circuit open
+   delivery 2: lab storage fault
+   delivery 1: unsupported command schema
+   $ ./messages drain -queue switchyard.dead
+   "{\"id\":\"practice-2\",\"kind\":\"record-job\",\"version\":2,\"payload\":{\"job\":\"job-9\"}}\n"
+   "{\"id\":\"practice-3\",\"kind\":\"record-job\",\"version\":3,\"payload\":{\"job\":\"job-3\"}}\n"
+   ~~~
+
+   (`strip` is `sed -E 's/^[0-9/]+ [0-9:.]+ //'`, which drops the log's timestamps.) The refused command was **retried** (outcome 2) four times, once while the circuit was open, and then the broker dead-lettered it: the first delivery and three redeliveries reach `x-delivery-limit: 3`. The worker never counted. The version-3 command was dead-lettered (outcome 1) on its first delivery, by the worker.
+4. **Done when** your note answers:
+   1. Which component decided each message's fate, and how did you tell from the evidence?
+   2. Why is one try enough for the version-3 command, and why would four tries of `job-9` be too few if the database came back after a minute? What would you change, and what would it cost the commands queued behind it?
+   3. The gate's negative control acknowledges a command **before** committing its effect, and the gate requires that build to lose the redelivery after a crash. Run the [live gate](gate/README.md) and find that assertion. Why would checking the PostgreSQL row alone miss the bug, in a run where nothing crashed?
+5. **Stretch goal:** stop the worker part-way through the refused command's retries and start it again. Does the broker's count survive the restart? Show it from the dead-letter timing.
+6. **Hints:** lessons 04 (classifying failures, and the delivery limit), 05 (the circuit breaker: why one delivery said `dependency circuit open` without calling the store), and 06 (the crash gate and its negative control).
+
+## Exercise 3: move the crash boundary (about 1 hour)
+
+1. **What you're doing:** crashing the worker at a different point and seeing what a crash there costs. The gate crashes after the commit and **before** the publish. Here, a copy crashes after the completion was published and confirmed, and before the command is acknowledged.
+2. **The finished result:** a disposable copy of the worker where `-crash-after-commit` exits after the confirmed publish instead, a run with a fresh lab, and a note. Start the copy with `-crash-after-commit`, send one command, let it exit, start an unchanged worker against the same queues and database, then count.
+3. **A sample session,** in the reference run, with `crash.json` a version-2 command `practice-4` for `job-4`:
+
+   ~~~text
+   $ ./messages send -input crash.json
+   first worker exit status: 70
+   $ strip < w1.log
+   worker receiving
+   lab crash after durable effect and before acknowledgment
+   $ strip < w2.log
+   worker receiving
+   acknowledged command (redelivered=true)
+   $ ./messages count
+   1
+   $ ./messages drain -queue switchyard.events
+   "{\"id\":\"practice-4:recorded\",\"kind\":\"job-recorded\",\"version\":1,\"payload\":{\"job\":\"job-4\"}}"
+   "{\"id\":\"practice-4:recorded\",\"kind\":\"job-recorded\",\"version\":1,\"payload\":{\"job\":\"job-4\"}}"
+   ~~~
+
+   The redelivered command found its effect already recorded, so the count stayed at 1, but the replacement published the completion **again**: two events, one ID.
+4. **Done when:**
+   1. Your copy's change is the only difference from your worker, and your normal worker still passes the gate.
+   2. Your note says which two steps would need to be one atomic step to prevent the duplicate event, why they can't be with a broker and a database, and what makes the duplicate harmless instead: the event ID from exercise 1.
+   3. It compares the gate's crash point with this one: which duplicate does each produce, and which one does the ledger absorb?
+5. **Stretch goal,** best after the [event streams](../event-streams/README.md) unit, which teaches it: an outbox. Write the completion into a PostgreSQL table in the same transaction as the effect, and publish from that table in a separate loop. Crash at each point again and show what's duplicated now.
+6. **Hints:** lessons 03 (commit before acknowledging, and why a redelivery is safe for the effect) and 06 (the crash flag and the replacement worker). The crash hook runs at one place in the worker's handling; move that call, and nothing else.
 
 ## Additional practice
 
