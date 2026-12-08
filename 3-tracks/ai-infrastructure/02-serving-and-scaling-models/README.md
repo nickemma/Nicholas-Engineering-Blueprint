@@ -43,7 +43,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Build modelgate, an inference service for a shared documentation assistant.
+- [Exercises](exercises.md). Settle token reservations, stop a noisy tenant starving a quiet one, and admit by KV memory. For a bigger project, [modelgate](exercise-modelgate.md) is an inference service for a shared documentation assistant.
 - [Self-check](self-check.md). Explain each result from your own evidence, then answer from memory.
 
 Continue to [Securing the AI layer](../04-securing-the-ai-layer/README.md), which works in this lab and attacks this gateway.
