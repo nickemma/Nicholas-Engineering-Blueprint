@@ -38,7 +38,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercise](exercises.md). Estimate build duration on a simulated build farm.
+- [Exercises](exercises.md). Check the drift alert against fresh labeled outcomes, and test predicted-first scheduling with arrivals over time. For a bigger project, [buildcast](exercise-buildcast.md) predicts build durations for a simulated build farm.
 - [Self-check](self-check.md). Trace the data, release, and rollback boundaries from memory.
 
 Continue to [Serving and scaling models](../02-serving-and-scaling-models/README.md).
