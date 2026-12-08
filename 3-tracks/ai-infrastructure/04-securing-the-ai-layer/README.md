@@ -45,7 +45,7 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Build incidentdesk, an incident assistant for two organizations sharing a support platform.
+- [Exercises](exercises.md). Make an approved change survive a crash exactly once, and find a canary however it is disguised. For a bigger project, [incidentdesk](exercise-incidentdesk.md) is an incident assistant for two organizations sharing a support platform.
 - [Self-check](self-check.md). Explain each result from your own evidence, then answer from memory.
 
 Then build the track's [capstone](../05-capstone-inference-gateway/README.md).
