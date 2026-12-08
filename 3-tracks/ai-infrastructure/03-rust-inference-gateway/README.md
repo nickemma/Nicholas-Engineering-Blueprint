@@ -36,8 +36,8 @@ What this module's skills look like at three levels of experience. The gate chec
 
 ## Practice
 
-- [Exercises](exercises.md). Build a gateway for streaming transcripts.
-- [Build a Rust job-status service](../deep-dives/rust-as-a-service.md). Follow the standalone REST, OpenAPI, gRPC, WebSocket and Compose build.
+- [Exercises](exercises.md). Add a route for streamed transcripts, and time first content against the client.
+- [Build a Rust job-status service](../deep-dives/rust-as-a-service.md). Follow the standalone REST, OpenAPI, gRPC, WebSocket and Compose build, then [build your own variant](exercise-rust-service.md).
 - [Self-check](self-check.md). Draw byte, permit, and token boundaries from memory.
 
 Continue to [Securing the AI layer](../04-securing-the-ai-layer/README.md), then apply these pieces in the [gateway capstone](../05-capstone-inference-gateway/README.md).
