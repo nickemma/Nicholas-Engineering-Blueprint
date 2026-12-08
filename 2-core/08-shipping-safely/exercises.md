@@ -3,7 +3,7 @@
 This page has two parts, and neither has solution code.
 
 - **Extend what you built.** You add two features to the gateway, without step-by-step help.
-- **A new project:** probe and recover a service of your own choice.
+- **A new project:** a game day for your Switchyard API from Core 03, with a probe of your own.
 
 Both parts are optional practice. The module is done when [the gate](gate/README.md) passes.
 
@@ -136,20 +136,97 @@ Move the part of the handler that sends a command upstream and checks the answer
 
 </details>
 
-## Exercise 1: probe and recover a service
+## Exercise 1: a game day for Switchyard
 
-Choose a service you can run locally and seed with a synthetic value. Build a process that has its own credentials and observes the client contract. Choose a fault that leaves the process running while a user-visible request fails.
+1. **What you're doing:** running lessons 05 and 07 against a different service: your Switchyard API from [Core 03](../03-docker-and-postgres/README.md), in its Docker Compose stack. You write a probe that reads a seeded job the way a client would, deploy a configuration that's valid but wrong, watch the alert fire, diagnose it from the outside in, roll back to the configuration you proved good, and write it up.
+2. **The finished result:**
+   - **The stack.** The API reads extra settings from `switchyard.env` (compose's `env_file:`), and listens on a fixed host port, `127.0.0.1:18080`, so the probe's address survives a redeploy. Core 03 let Docker pick the port, which changes every time the container is recreated.
+   - `yardprobe seed -api URL -save FILE` creates a **canary** job whose description is a random value, such as `canary-3f9a61c2`, and saves the job's id and the value in FILE, readable only by you. It prints the id, never the value.
+   - `yardprobe watch -api URL -canary FILE [-count N] [-interval D] [-deadline D]` reads the canary job every interval (250 ms by default), and prints one line per attempt: the time, the attempt number, its outcome, the window's good count and any transition. Every attempt gets exactly one outcome: `good` (200, the right value, inside the deadline, 500 ms by default), `http` (any other status), `response` (a 200 with the wrong value or a body that isn't a job), `deadline` (no complete answer in time), or `transport` (no connection). The alert fires when fewer than 3 of the last 4 are good, and clears when 3 are good again. `-count 0`, the default, runs until you press Ctrl-C.
+   - `ops/restore-config.sh GOOD ACTIVE` puts back the configuration a drill proved good, and refuses if GOOD has changed since then. It replaces ACTIVE atomically.
+   - `ops/drill.sh [PROBE]` runs the whole game day and prints a timeline: it seeds a canary and starts the probe, waits for a healthy baseline and saves that configuration as known good, deploys `REQUEST_TIMEOUT=100us` (meant to be 100 ms), waits for the alert, records what it checked to diagnose it, rolls back, waits for the alert to clear, reads the canary back, and searches the probe's output and the API's log for the canary's value. If the alert never fires or never clears, or the value turns up in a log, it prints `FAIL` and the reason, and exits 1. PROBE lets you run it with a different probe binary.
+   - A README with your SLI and the drill's prediction (written before the first run), a runbook, and a postmortem.
+3. **A sample session,** in your Switchyard directory with the stack up. First, each outcome on purpose:
 
-### Acceptance checks
+   ~~~text
+   $ yardprobe seed -api http://127.0.0.1:18080 -save canary.txt
+   seeded job 19; its value is in canary.txt
+   $ yardprobe watch -api http://127.0.0.1:18080 -canary canary.txt -count 3
+   08:20:10.594 attempt 1: good (200), 1/1 good
+   08:20:10.844 attempt 2: good (200), 2/2 good
+   08:20:11.093 attempt 3: good (200), 3/3 good
+   $ yardprobe watch -api http://127.0.0.1:18080 -canary wrong.txt -count 1
+   08:20:11.105 attempt 1: response (200), 0/1 good
+   $ yardprobe watch -api http://127.0.0.1:18080 -canary missing.txt -count 1
+   08:20:11.114 attempt 1: http (404), 0/1 good
+   $ yardprobe watch -api http://127.0.0.1:1 -canary canary.txt -count 1
+   08:20:11.122 attempt 1: transport, 0/1 good
+   $ docker compose pause api
+    Container c08ex1-api-1 Paused
+   $ yardprobe watch -api http://127.0.0.1:18080 -canary canary.txt -count 1
+   08:20:12.059 attempt 1: deadline, 0/1 good
+   $ docker compose unpause api
+    Container c08ex1-api-1 Unpaused
+   $ yardprobe watch -api http://127.0.0.1:18080 -canary nothing.txt; echo "exit status: $?"
+   yardprobe: open nothing.txt: no such file or directory
+   exit status: 1
+   $ yardprobe watch -api http://127.0.0.1:18080 -canary canary.txt -count -1; echo "exit status: $?"
+   usage: yardprobe seed -api URL -save FILE | watch -api URL -canary FILE [-count N] [-interval D] [-deadline D]
+   exit status: 2
+   ~~~
 
-1. Write the good outcome, eligible denominator, deadline, window, and threshold before running the fault.
-2. Prove that four distinct bad outcomes all count. Use a timeout, unreachable endpoint, unsuccessful response, and incorrect value.
-3. Record a healthy baseline and trigger the chosen fault. Capture an alert event within the window you set.
-4. Give another reader a runbook they can follow from a clean lab. It must describe the signals that distinguish at least two plausible diagnoses.
-5. Apply the rollback, record the clear transition, and independently verify the original seeded value.
-6. Remove failed observations in a disposable probe variant. The same fault drill must detect that missing alert.
-7. Search the stated log and observation files for the synthetic value. Write a short postmortem with the observed impact, timeline, and one follow-up you can test.
+   `wrong.txt` holds the canary's id with a different value, and `missing.txt` an id that doesn't exist. A paused container still has its connections accepted by the kernel, but nothing reads them, so the probe gets a connection and no answer. Then the game day:
 
-### Additional practice
+   ~~~text
+   $ ops/drill.sh
+   08:20:15.821 baseline: four good observations; saved this configuration as known good
+   08:20:15.824 fault: deploying REQUEST_TIMEOUT=100us, meant to be 100ms
+   08:20:19.232 alert: 08:20:16.959 attempt 9: transport, 2/4 good, ALERT FIRING
+   08:20:20.361 diagnosis: /health 200; job read 500 in 0.002420s; postgres healthy; running REQUEST_TIMEOUT=100us, known good REQUEST_TIMEOUT=2s
+   08:20:23.797 rollback: restored the known-good configuration and recreated the api container
+   08:20:24.034 recovery: 08:20:23.961 attempt 37: good (200), 3/4 good, alert cleared; the canary read back unchanged
+   08:20:24.372 privacy: the canary's value is in neither the probe's output nor the API's log
+   ~~~
 
-[beacon, synthetic monitoring](exercise-beacon-and-two-regions.md)
+   And part of what the probe saw, in `drill/observations.log`:
+
+   ~~~text
+   08:20:16.461 attempt 7: good (200), 4/4 good
+   08:20:16.709 attempt 8: transport, 3/4 good
+   08:20:16.959 attempt 9: transport, 2/4 good, ALERT FIRING
+   ...
+   08:20:18.709 attempt 16: transport, 0/4 good
+   08:20:18.961 attempt 17: http (500), 0/4 good
+   ...
+   08:20:20.959 attempt 25: http (500), 0/4 good
+   08:20:21.209 attempt 26: transport, 0/4 good
+   ...
+   08:20:23.461 attempt 35: good (200), 1/4 good
+   08:20:23.710 attempt 36: good (200), 2/4 good
+   08:20:23.961 attempt 37: good (200), 3/4 good, alert cleared
+   ~~~
+
+   Read it against the prediction. The alert fired 1.14 s after the fault, but **not because of the fault**: `docker compose up` stops the old container before it starts the new one, so every deploy here is about 2 s with no API at all, and that alone fires a 3-of-4 window at 250 ms. The first `500` came 3.1 s after the fault. `/health` said 200 throughout, and a job read failed in 2 ms with PostgreSQL healthy, which points at the API's own configuration rather than the database. The rollback cost another 2 s of `transport`, and the alert cleared 8.1 s after the fault. Your times will differ; the shape shouldn't. Last, the negative control, with a copy of the probe whose failed attempts never enter the window:
+
+   ~~~text
+   $ ops/drill.sh yardprobe-dropfail; echo "exit status: $?"
+   08:20:27.608 baseline: four good observations; saved this configuration as known good
+   08:20:27.611 fault: deploying REQUEST_TIMEOUT=100us, meant to be 100ms
+   08:20:46.886 FAIL: the alert never fired
+   exit status: 1
+   ~~~
+
+4. **Done when:**
+   1. The sessions above behave the same on yours.
+   2. Your README states the SLI before the first drill: what counts as a good attempt, that every attempt counts in the denominator, the deadline, the window and the threshold. It also has the prediction: what fires, within how many attempts, and what recovery looks like.
+   3. Your tests drive `observe`, or whatever does one attempt, against `httptest` servers, and get each outcome: the right value, a wrong value, a body that isn't JSON, a `500`, a server too slow for the deadline, and a closed one. Others drive the window: it doesn't fire before it holds four attempts, fires on the second failure after four good ones, and clears at 3 of 4. `go test -race` passes. **The drill can't stand in for these:** the alert fired on the redeploy's own `transport` failures, so a probe that ignored every `500` would still have passed it.
+   4. A probe whose failed attempts never enter the window makes your drill fail, and the copy's unit tests still pass. That's why the negative control exists.
+   5. `restore-config.sh` refuses a known-good file you've edited since the drill saved it, and leaves the active one untouched.
+   6. Your runbook can be followed by someone else from a clean stack, and tells two diagnoses apart: this one, and the database being down (stop PostgreSQL with `docker compose stop postgres` and record what changes).
+   7. Your postmortem has a timeline in UTC from the drill's output, the impact as a client saw it (which request failed, for how long), the causes, including the deploy's own outage, and one follow-up you can test.
+5. **Stretch goals:**
+   - Give the probe credentials of its own. Serve the API over TLS with client certificates from lesson 03's CA, give `yardprobe` its own certificate, and add the TLS failures to the outcomes.
+   - Work out the cost: run the probe every 15 seconds instead, and say how much of a month's 99.9% budget (lesson 05) one drill like this spends, including the two redeploys.
+6. **Hints:** lessons 05 (the outcomes, the window, and the probe that's a real client), 07 (the rollback that can't make things worse, diagnosis from the outside in, the negative control, and the postmortem), and 04 (keeping secrets out of logs). Foundations 01 lesson 01 has `sha256sum --check`: save a checksum beside the known-good file when the baseline passes. `context.WithTimeout` around each attempt covers the whole request, including reading the body, and `errors.Is(err, context.DeadlineExceeded)` tells a deadline from a refused connection. `docker inspect` on the api container lists the environment it is really running with. **Check the fault fails every time before you build a drill on it:** in the reference run, `REQUEST_TIMEOUT=1ms` wasn't a fault at all once the pool was warm, because a read finished in under a millisecond, while `100us` failed all 300 of 300 reads. With PostgreSQL stopped, the API answered `503` after its 100 ms acquire timeout instead.
+
+For a bigger project in the same spirit, [beacon](exercise-beacon-and-two-regions.md) runs synthetic monitoring on Kubernetes. Do it after the [Kubernetes and delivery](../../3-tracks/shared-units/kubernetes-and-delivery/README.md) and [AWS and Terraform](../../3-tracks/shared-units/aws-and-terraform/README.md) units, which it needs.
