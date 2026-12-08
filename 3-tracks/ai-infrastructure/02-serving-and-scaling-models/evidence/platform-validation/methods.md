@@ -61,7 +61,7 @@ from pathlib import Path
 sys.path.insert(0,'/tmp/blueprint-phase8-live/serve/src')
 from serve.stream import chat
 root=Path('/tmp/blueprint-phase8-platform');tokens=json.loads((root/'access.private.json').read_text())['tokens']
-out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation')
+out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation')
 url='http://127.0.0.1:18081'
 records=[]
 def request(method,path,body=None,token=None):
@@ -129,7 +129,7 @@ if len(sys.argv)>1 and sys.argv[1]=='server':
  ThreadingHTTPServer(('127.0.0.1',18088),Handler).serve_forever();raise SystemExit
 sys.path.insert(0,'/tmp/blueprint-phase8-live/serve/src');from serve.stream import chat
 from dataclasses import asdict
-out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');tokens=json.loads(Path('/tmp/blueprint-phase8-platform/access.private.json').read_text())['tokens'];os.environ['RUNWAY_TOKEN']=tokens['acme']
+out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');tokens=json.loads(Path('/tmp/blueprint-phase8-platform/access.private.json').read_text())['tokens'];os.environ['RUNWAY_TOKEN']=tokens['acme']
 def run(*args):return subprocess.check_output(list(args),stderr=subprocess.STDOUT,text=True)
 run('docker','run','-d','--name','blueprint-phase8-fake-stream','--network','host','-v','/tmp/blueprint-phase8-observability-faults.py:/check.py:ro','--entrypoint','/usr/local/bin/python','runway-predictor:dev','/check.py','server')
 env=dict(v.split('=',1) for v in json.loads(run('docker','inspect','blueprint-phase8-api'))[0]['Config']['Env']);env.update(INFERENCE_UPSTREAM='http://127.0.0.1:18088',LISTEN_ADDR='127.0.0.1:18181',GRPC_ADDR='127.0.0.1:18183',INFERENCE_SLOTS='1',INFERENCE_QUEUE='1')
@@ -160,7 +160,7 @@ import concurrent.futures,dataclasses,http.client,json,os,socket,struct,subproce
 from pathlib import Path
 sys.path.insert(0,'/tmp/blueprint-phase8-live/serve/src')
 from serve.stream import chat
-out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation')
+out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation')
 tokens=json.loads(Path('/tmp/blueprint-phase8-platform/access.private.json').read_text())['tokens'];os.environ['RUNWAY_TOKEN']=tokens['acme'];url='http://127.0.0.1:18081'
 records=[];epoch=time.monotonic()
 def docker(*args):return subprocess.check_output(['docker',*args],stderr=subprocess.STDOUT,text=True).strip()
@@ -274,7 +274,7 @@ print(json.dumps(records,indent=2))
 ~~~python
 import hashlib,json,os,shutil,subprocess,time,urllib.request
 from pathlib import Path
-r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
+r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
 def run(args,**kw):return subprocess.run(args,check=True,capture_output=True,text=True,**kw).stdout
 def apply(obj):return run(k+['apply','-f','-'],input=json.dumps(obj))
 digest=run(['docker','image','inspect','localhost:15001/phase8-model:validation','--format','{{index .RepoDigests 0}}']).strip().split('@')[1];image='172.18.254.250:5000/phase8-model@'+digest
@@ -283,7 +283,7 @@ policy=json.loads((r/'image-policy.json').read_text());policy['metadata']['name'
 ns={'apiVersion':'v1','kind':'Namespace','metadata':{'name':'phase8-model','labels':{'policy.sigstore.dev/include':'true','pod-security.kubernetes.io/enforce':'restricted'}}};apply(ns)
 weights=r/'k8s-weights';weights.mkdir(exist_ok=True)
 for name in ('manifest.json','manifest.sigstore.json','weights.spdx.json','provenance.json'):shutil.copy('/tmp/blueprint-phase8-release/weights/'+name,weights/name);(weights/name).chmod(0o644)
-shutil.copy('/home/techieemma/blueprint-scratch/models/qwen2.5-0.5b-instruct-q4_k_m.gguf',weights/'model.gguf');(weights/'model.gguf').chmod(0o644)
+shutil.copy('/home/ada/blueprint-scratch/models/qwen2.5-0.5b-instruct-q4_k_m.gguf',weights/'model.gguf');(weights/'model.gguf').chmod(0o644)
 run(['docker','exec','blueprint-phase8-control-plane','mkdir','-p','/var/phase8-weights']);run(['docker','cp',str(weights)+'/.','blueprint-phase8-control-plane:/var/phase8-weights/'])
 apply({'apiVersion':'v1','kind':'PersistentVolume','metadata':{'name':'phase8-weights'},'spec':{'capacity':{'storage':'1Gi'},'accessModes':['ReadOnlyMany'],'storageClassName':'','persistentVolumeReclaimPolicy':'Retain','hostPath':{'path':'/var/phase8-weights','type':'Directory'},'claimRef':{'namespace':'phase8-model','name':'phase8-weights'}}})
 apply({'apiVersion':'v1','kind':'PersistentVolumeClaim','metadata':{'name':'phase8-weights','namespace':'phase8-model'},'spec':{'accessModes':['ReadOnlyMany'],'storageClassName':'','volumeName':'phase8-weights','resources':{'requests':{'storage':'1Gi'}}}})
@@ -321,7 +321,7 @@ records['logs']=run(k+['-n','phase8-model','logs',p['metadata']['name']]);(out/'
 ~~~python
 import copy,json,os,subprocess,time,urllib.request
 from pathlib import Path
-r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
+r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
 def run(args,**kw):return subprocess.run(args,check=True,capture_output=True,text=True,**kw).stdout
 def kube(*args):return run(k+list(args))
 def pods():return json.loads(kube('-n','phase8-model','get','pods','-l','app=llm','-o','json'))['items']
@@ -406,7 +406,7 @@ func main(){
 import concurrent.futures,dataclasses,json,os,subprocess,sys,time,urllib.request
 from pathlib import Path
 sys.path.insert(0,'/tmp/blueprint-phase8-live/serve/src');from serve.stream import chat
-r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
+r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
 def run(args,**kw):return subprocess.run(args,check=True,capture_output=True,text=True,**kw).stdout
 def kube(*args):return run(k+list(args))
 def apply(obj):return run(k+['apply','-f','-'],input=json.dumps(obj))
@@ -461,7 +461,7 @@ print('Real custom metric drove 1->2 replicas; both received generation requests
 ~~~python
 import gzip,hashlib,json,subprocess,time
 from pathlib import Path
-r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
+r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')]
 pods=json.loads(subprocess.check_output(k+['-n','phase8-model','get','pods','-l','app=llm','-o','json'],text=True))['items'];pod=next(p['metadata']['name'] for p in pods if not p['metadata'].get('deletionTimestamp'))
 token=json.loads((r/'access.private.json').read_text())['tokens']['acme'];body=json.dumps({'messages':[{'role':'user','content':'Reply with river only.'}],'max_tokens':8,'stream':True})
 config='url = "http://api.phase8-model.svc.cluster.local:18081/v1/chat/completions"\nrequest = "POST"\nheader = "Content-Type: application/json"\nheader = "Authorization: Bearer '+token+'"\ndata = '+json.dumps(body)+'\nsilent\nshow-error\nfail\n'
@@ -480,7 +480,7 @@ print('Authenticated API route from inside the cluster completed; exact derived-
 import concurrent.futures,dataclasses,json,os,subprocess,sys,time,datetime
 from pathlib import Path
 sys.path.insert(0,'/tmp/blueprint-phase8-live/serve/src');from serve.stream import chat
-r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')];os.environ['RUNWAY_TOKEN']=json.loads((r/'access.private.json').read_text())['tokens']['acme']
+r=Path('/tmp/blueprint-phase8-platform');out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation');k=['kubectl','--kubeconfig',str(r/'kubeconfig')];os.environ['RUNWAY_TOKEN']=json.loads((r/'access.private.json').read_text())['tokens']['acme']
 def kube(*args):return subprocess.check_output(k+list(args),text=True,stderr=subprocess.STDOUT)
 def pods():return [p for p in json.loads(kube('-n','phase8-model','get','pods','-l','app=llm','-o','json'))['items'] if not p['metadata'].get('deletionTimestamp')]
 def probe():
@@ -617,7 +617,7 @@ for mode in ('baseline','shaped','worker-exit','partition'):
  else:assert codes==[0,0],record
  record['results']=[json.loads(p.read_text()) for p in d.glob('*.json')]
  records.append(record);print(json.dumps(record),flush=True)
-Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation/network-checks.json').write_text(json.dumps(records,indent=2)+'\n')
+Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation/network-checks.json').write_text(json.dumps(records,indent=2)+'\n')
 ~~~
 
 ## Ray retry/actor/Train/Serve
@@ -632,7 +632,7 @@ from ray.train.torch import TorchTrainer
 from serve.raylab import Ledger
 from serve.raytrain import loop
 from serve.rayserve import app
-out=Path('/home/techieemma/projects/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation')
+out=Path('/home/ada/Nicholas-Engineering-Blueprint/lessons/08-ai-infrastructure/evidence/platform-validation')
 ray.init(num_cpus=4,include_dashboard=False)
 records={}
 try:

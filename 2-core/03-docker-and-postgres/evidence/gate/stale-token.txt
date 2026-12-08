@@ -119,13 +119,13 @@ repository contracts, exhausted pool, transactional rollback, and recovery check
  Container c03-gate-1000-1537663-api-1 Started 
 same key and original 201 survived SIGKILL; changed payload returned 422
 Traceback (most recent call last):
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/03-docker-and-postgres/gate/verify.py", line 149, in <module>
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/03-docker-and-postgres/gate/verify.py", line 149, in <module>
     main()
     ~~~~^^
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/03-docker-and-postgres/gate/verify.py", line 145, in main
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/03-docker-and-postgres/gate/verify.py", line 145, in main
     Stack(args.project, args.leaseprobe).check()
     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
-  File "/home/techieemma/projects/Nicholas-Engineering-Blueprint/2-core/03-docker-and-postgres/gate/verify.py", line 96, in check
+  File "/home/ada/Nicholas-Engineering-Blueprint/2-core/03-docker-and-postgres/gate/verify.py", line 96, in check
     raise RuntimeError(f"old completion did not get FailedPrecondition: {obsolete}")
 RuntimeError: old completion did not get FailedPrecondition: CompletedProcess(args=['/tmp/tmp.ljuTXKcbus/leaseprobe', '127.0.0.1:32815', 'complete', '1', '2'], returncode=0, stdout='completion accepted\n', stderr='')
 api-1  | {"time":"2026-11-21T04:45:38.326099963Z","level":"INFO","msg":"recovered interrupted jobs","jobs":0,"epoch":1}
