@@ -332,7 +332,7 @@ These run alongside the modules. The modules don't teach them, but they reuse wh
 |---|---|---|---|
 | Algorithms and data structures | Foundations 03 | 3 sessions a week, pattern by pattern, in Go and Python | [dsa/](dsa/README.md) |
 | System design | Core 03 | 1 session a week, scored against a rubric | [system-design/](system-design/README.md) |
-| Maths | Queueing with core 02; proofs with core 07; linear algebra before the AI track; capacity planning from Core 08 | One guide at a time, when its module needs it | [math/](math/README.md) |
+| Maths | Queueing with core 02; probability and statistics after core 02; proofs with core 07; linear algebra before the AI track; capacity planning from Core 08 | One guide at a time, when its module needs it | [math/](math/README.md) |
 | Production ownership | Core 08 | One tabletop after the game day | [Production ownership](ownership/README.md) |
 | Writing | Core 01 | One essay per module, drawn from your failures and decisions | Your own blog |
 | Paper reading | Core 06; weekly from core 07 | Three-pass method; one-page notes | Your own repository |
