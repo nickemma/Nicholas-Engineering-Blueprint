@@ -118,33 +118,67 @@ Keep a map from node to load and a running total. The capacity uses the total in
 
 ## Exercise 1: a fenced work queue
 
-Build a small queue in a separate repository. Workers claim items, process them outside the queue, and publish results to a protected store. A paused worker can wake after another worker took over the same item. Your store must keep the newer worker's result.
+1. **What you're building:** `fenceq`, a separate Go program with a small work queue, an issuer that grants fenced leases on its jobs, and a protected store for their results. It's lesson 09 without Raft, so you can see the fencing rule on its own: a worker that pauses past its lease can wake up after another worker has taken the same job, and the store must keep the newer worker's result.
+2. **The finished result:**
+   - `fenceq [-dir DIR] COMMAND` keeps the issuer's state and the store's state in **two separate** files in DIR (the current directory if you leave it out). Every command is a new process that reads them from disk, so each command is also a restart of both.
+   - `enqueue JOB` records a job that can be claimed.
+   - `claim JOB WORKER TTL` grants the job to the worker for TTL ticks, with a token larger than any the job has had before. While an earlier grant hasn't expired, it refuses, and says who holds it, with what token, until when. The grant is on disk before the command prints it.
+   - `renew JOB WORKER TOKEN TTL` extends an unexpired grant from now, and keeps its token. It refuses a different worker or token, and a grant that has expired. A grant that ends at tick 21 has expired at tick 21.
+   - `publish JOB TOKEN VALUE` is the protected store's write. It refuses a token below the highest it has accepted for that job, and keeps the token with the value. The comparison and the write happen under one lock, so no other write can land between them.
+   - `read JOB` prints the stored value and its token. `advance TICKS` moves a virtual clock forward and prints it; nothing in the program reads the real time, so the tests reproduce an expiry without sleeping.
+   - Bad input gets a one-line error and exit status 1: an unknown job, a number that isn't a whole number. A command with the wrong arguments prints the usage and exits 2.
+3. **A sample session,** in an empty directory. A claims the job and pauses before it publishes; its lease runs out; B takes over and publishes; then A wakes up:
 
-### Finished behavior
+   ~~~text
+   $ fenceq enqueue job-7
+   queued job-7
+   $ fenceq claim job-7 A 10
+   granted job-7 to A: token 1, expires at tick 10
+   $ fenceq claim job-7 B 10; echo "exit status: $?"
+   fenceq: held by A with token 1 until tick 10
+   exit status: 1
+   $ fenceq advance 11
+   now tick 11
+   $ fenceq claim job-7 B 10
+   granted job-7 to B: token 2, expires at tick 21
+   $ fenceq publish job-7 2 "result from B"
+   stored job-7 with token 2
+   $ fenceq publish job-7 1 "late result from A"; echo "exit status: $?"
+   fenceq: stale token 1: the store already holds token 2
+   exit status: 1
+   $ fenceq read job-7
+   job-7: "result from B" (token 2)
+   ~~~
 
-Use one command-line script runner or a test harness that exposes these operations.
+   A's token was valid when A checked it. What makes it stale is B's publish: until the store has seen token 2, it would still accept token 1. Now renewals, the expiry boundary, and bad input:
 
-| Operation | Expected behavior |
-|---|---|
-| `enqueue(job)` | Records a job that can be claimed. |
-| `claim(job, worker, ttl)` | Issues a larger token than any prior grant for that job if the old grant has expired. An active grant blocks a second claim. |
-| `renew(job, worker, token, ttl)` | Extends an active matching grant while keeping its token. It rejects expired grants and mismatched owners or tokens. |
-| `publish(job, token, value)` | Rejects a token below the protected store's highest accepted token. The comparison and value update occur in one atomic operation. |
-| `advance(ticks)` | Moves the exercise clock by a specified amount. Use this in automated tests to reproduce expiry without waiting or sleeping. |
-| `restart(issuer)` or `restart(resource)` | Reopens that component from durable state. Durability can use a transactional database or your own checked file format. |
+   ~~~text
+   $ fenceq renew job-7 A 1 10; echo "exit status: $?"
+   fenceq: not the current holder
+   exit status: 1
+   $ fenceq renew job-7 B 2 10
+   renewed job-7 for B: token 2, expires at tick 21
+   $ fenceq advance 10
+   now tick 21
+   $ fenceq renew job-7 B 2 10; echo "exit status: $?"
+   fenceq: grant expired at tick 21
+   exit status: 1
+   $ fenceq claim job-7 C 10
+   granted job-7 to C: token 3, expires at tick 31
+   $ fenceq claim job-9 A 10; echo "exit status: $?"
+   fenceq: no such job
+   exit status: 1
+   $ fenceq advance -3; echo "exit status: $?"
+   fenceq: "-3" is not a whole number
+   exit status: 1
+   ~~~
 
-Put time under test control. If you use a monotonic virtual clock, carry its progress across issuer restart. Persist the grant and the token before returning a claim. The store must persist the token together with the result. Keep the issuer's decision and the resource's validation as distinct operations so the tests can pause a worker between them.
-
-### Acceptance checks
-
-1. Enqueue a job. Worker A claims it and pauses before publish. Advance past expiry. Worker B claims it with a larger token and successfully publishes.
-2. Resume A. Its late write is rejected, and reading the result still returns B's value.
-3. Restart the protected store. A's token is still rejected.
-4. Restart the issuer. After B expires, grant C a token larger than B's. Test that a restart before B's expiry still prevents another grant.
-5. At the expiry boundary, renewal fails. A valid renewal keeps the token and extends the deadline. A concurrent claim test sees one grant.
-6. Temporarily remove the check at the protected store. Show the same pause test overwriting B's result, then restore the check.
-7. Record the acceptance run and explain the step that first makes A's token stale at the resource. If using Go, run `go test -race ./...`.
-
-### Stretch
-
-Back the issuer with the Core 07 peers. Kill the leader after committing a grant. Retry from a fresh client and check that a new grant, when permitted, advances the token. Explain whether your client can tell if a timed-out grant took effect.
+   Your wording can differ; the behaviour mustn't.
+4. **Done when:**
+   1. The session above behaves the same on yours.
+   2. Your tests, using the package directly rather than the command, check: A's late write is refused and a read still returns B's value; a store reopened from its file still refuses A's token; an issuer reopened from its file still refuses a claim while B's grant is live, and after it expires gives C a token larger than B's; a renewal keeps the token and moves the deadline, and fails for the wrong worker, the wrong token, and exactly at the expiry tick.
+   3. A test starts ten claims of one job at once, and exactly one is granted. `go test -race ./...` passes. **Two processes can both read the state file before either writes it back:** in the reference run, a copy without a lock held from the read to the write granted all ten.
+   4. With the store's token check removed on a scratch copy, your pause test fails and A's late result replaces B's in `read`. Then put the check back.
+   5. A short README says which step first makes A's token stale at the store, and why checking the lease before writing doesn't help.
+5. **Stretch goal:** back the issuer with your Core 07 peers, so the token is the grant's log index, as in lesson 09. Kill the leader just after it commits a grant, and retry from a fresh client: a new grant, when one is allowed, still has a larger token. Can your client tell whether the claim that timed out took effect?
+6. **Hints:** lessons 05 (save before you reply) and 09 (the token rule, and comparing and writing under one lock). Foundations 03 lesson 08 replaces a JSON file with `os.CreateTemp` and `os.Rename`, so a crash leaves the old file or the new one, never half of each; Core 04 lesson 07 syncs the file and its directory before reporting success. A `sync.Mutex` only covers one process. Between processes, use Go's `syscall.Flock` with `syscall.LOCK_EX` on a lock file beside each state file: the exclusive file lock Core 04 lesson 07 took in Rust, except that this one waits for the lock instead of failing. Or keep both in PostgreSQL from Core 03, where a transaction and `SELECT ... FOR UPDATE` do the same job.
