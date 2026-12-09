@@ -51,15 +51,21 @@ markers included.
 --keep  keeps the scratch directory.
 --dump  replays nothing: prints every action (continues expanded) so two
         layouts of the same lessons can be compared, e.g. before and after a move.
+
+Each run command gets REPLAY_STEP_TIMEOUT seconds (default 1200). One that
+takes longer is stopped, with everything it started, and its guide fails, so a
+hung command names itself instead of holding CI until the job limit.
 """
 
 import hashlib
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,6 +76,8 @@ RUN_ENV = {
     "BLUEPRINT_ROOT": str(ROOT),
     "GOFLAGS": f'-buildvcs=false {os.environ.get("GOFLAGS", "")}'.strip(),
 }
+
+STEP_TIMEOUT = int(os.environ.get("REPLAY_STEP_TIMEOUT", "1200"))
 
 MARKER = re.compile(r"^<!--\s*(file|edit|append|run|continue):\s*(.+?)\s*-->\s*$")
 FENCE = re.compile(r"^(`{3,}|~{3,})")
@@ -92,6 +100,36 @@ SINGLE_FILES = (
 
 class GuideError(Exception):
     pass
+
+
+def run_step(arg: str, workdir: Path, where: str) -> None:
+    """Run one command in workdir; raise GuideError if it fails or overruns.
+
+    The command gets its own process group, so on a timeout everything it
+    started (uv and the python under it, a server it launched) is stopped too.
+    """
+    proc = subprocess.Popen(
+        ["bash", "-c", arg], cwd=workdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, env=RUN_ENV, start_new_session=True,
+    )
+    try:
+        stdout, stderr = proc.communicate(timeout=STEP_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            stdout, stderr = proc.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()  # something outside the group still holds the pipes
+            stdout, stderr = "", "(output unavailable: a process outside the command's group kept it open)"
+        output = (stdout + stderr).strip()[-3000:] or "(no output)"
+        raise GuideError(f"{where}: `{arg}` was still running after {STEP_TIMEOUT} s and was stopped:\n{output}")
+    if proc.returncode != 0:
+        output = (stdout + stderr).strip()[-3000:]
+        output = output or f"(no output; exit status {proc.returncode})"
+        raise GuideError(f"{where}: `{arg}` failed:\n{output}")
 
 
 def read_fence(
@@ -217,21 +255,16 @@ def replay(guide: Path, workdir: Path, dump=None) -> int:
                 raise GuideError(f"{where}: text to replace appears {count} times in {arg}")
             target.write_text(text.replace(old, new, 1), encoding="utf-8")
         else:
-            result = subprocess.run(
-                ["bash", "-c", arg], cwd=workdir, capture_output=True, text=True, env=RUN_ENV
-            )
-            if result.returncode != 0:
-                output = (result.stdout + result.stderr).strip()[-3000:]
-                output = output or f"(no output; exit status {result.returncode})"
-                raise GuideError(f"{where}: `{arg}` failed:\n{output}")
+            run_step(arg, workdir, where)
     return steps
 
 
 def check(guide: Path, keep: bool) -> bool:
     workdir = Path(tempfile.mkdtemp(prefix="guide-"))
+    start = time.monotonic()
     try:
         steps = replay(guide.resolve(), workdir)
-        print(f"ok   {guide} ({steps} steps)")
+        print(f"ok   {guide} ({steps} steps, {time.monotonic() - start:.0f} s)")
         if keep:
             print(f"     scratch directory kept at {workdir}")
         return True
@@ -263,6 +296,7 @@ def find_guides() -> list[Path]:
 
 
 def main(args: list[str]) -> int:
+    sys.stdout.reconfigure(line_buffering=True)  # CI shows each guide as it finishes
     keep = "--keep" in args
     dump = "--dump" in args
     guides = [Path(a) for a in args if a not in ("--keep", "--dump")]
