@@ -311,7 +311,9 @@ def recover(cluster, checker, output):
     ok(cluster, leader, "put", "independent", "committed", 1)
 
     cluster.start(first)
-    until(lambda: cluster.status(first)["Applied"] >= cluster.status(leader)["Applied"], "restarted leader catches up")
+    # status() is None until the restarted peer has rebuilt and answers, so wait for both.
+    until(lambda: (now := cluster.status(first)) and (ahead := cluster.status(leader))
+          and now["Applied"] >= ahead["Applied"], "restarted leader catches up")
     cluster.stop(leader, force=True)
     survivor = cluster.leader([p for p in cluster.ids if p != leader])["ID"]
     assert ok(cluster, survivor, "get", "job")["value"] == latest

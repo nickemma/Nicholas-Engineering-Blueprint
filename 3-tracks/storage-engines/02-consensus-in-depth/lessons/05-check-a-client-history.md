@@ -346,8 +346,9 @@ def recover(cluster, checker, directory):
     assert result(cluster, winner, "get", "job") == {"found": True, "value": "done"}
     assert record(rows, cluster, winner, "put", "failover")[0] == 200
     assert record(rows, cluster, winner, "get") == (200, {"found": True, "value": "failover"})
-    until(lambda: cluster.status(leader)["Applied"] >= cluster.status(winner)["Applied"],
-          "restarted peer catches up")
+    # status() is None while a peer isn't answering, so wait for both.
+    until(lambda: (now := cluster.status(leader)) and (ahead := cluster.status(winner))
+          and now["Applied"] >= ahead["Applied"], "restarted peer catches up")
     cluster.check_history()
     print(f"snapshot recovery: lagging index {lagging_index}, installed {installed['Snapshot']}, restored vote and term")
     print("retry after failover returned the original compare-and-swap result and preserved done")
