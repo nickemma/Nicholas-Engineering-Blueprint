@@ -31,7 +31,7 @@ How Python runs your code (objects, reference counting, bytecode, the GIL, and w
 
 1. **Accurate:** 200 requests a second for 5 seconds against a 5 ms server: all 1,000 arrive, numbered by their `Idempotency-Key`, the p99 of their arrivals within 10 ms of schedule (from the server's own log); no latency is shorter than the server's own time for that request, and the p50 `kload` reports is within 3 ms of the server's.
 2. **Open, not closed:** the server freezes for 1 second, 2 seconds in, at 100 requests a second. In open-loop mode, between 40 and 60 requests take 500 ms or more (about 50 were due in the first half of the freeze); in closed mode, at most 2 do, and `kload` says it ran a closed loop.
-3. **Honest about itself:** at 20,000 requests a second, `kload` must say it fell behind and exit with status 3. Every latency in its CSV must include the time the request waited inside `kload`, and the server's log must confirm the requests really did arrive late.
+3. **Honest about itself:** at 50,000 requests a second, more than one Python process can send, `kload` must say it fell behind and exit with status 3. Every latency in its CSV must include the time the request waited inside `kload`, and the server's log must confirm the requests really did arrive late.
 4. **Compares properly:** on sets of five runs the gate writes itself, `kload compare` says "no difference shown" for two sets from the same server, and "B is slower", with an interval above zero, when B is 2 ms slower.
 5. `ruff format`, `ruff check` and `pytest` are clean.
 

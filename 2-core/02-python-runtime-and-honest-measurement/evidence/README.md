@@ -34,9 +34,9 @@ All runs used [Dockerfile](Dockerfile): a fresh Ubuntu 24.04 with the Foundation
 | Run | Broken how | Fails |
 |---|---|---|
 | `pass.txt` | Not broken | Nothing: every check passes |
-| `fromsent.txt` | Latency timed from when a request was sent | The module's own test; at 20,000 a second, 39,499 latencies shorter than their own send lag. Accuracy and the freeze pass: when nothing holds `kload` back, sending is on time |
+| `fromsent.txt` | Latency timed from when a request was sent | The module's own test; at 50,000 a second, 99,500 latencies shorter than their own send lag. Accuracy and the freeze pass: when nothing holds `kload` back, sending is on time |
 | `nokey.txt` | No `Idempotency-Key` on a `POST` | Ruff (an unused variable); accuracy: the server can't number the requests |
-| `neverbehind.txt` | `cmd_load` always returns 0 | Ruff; the module's own test; exit 0 at 20,000 a second, though it printed that it fell behind |
+| `neverbehind.txt` | `cmd_load` always returns 0 | Ruff; the module's own test; exit 0 at 50,000 a second, though it printed that it fell behind |
 | `sleepblocks.txt` | `time.sleep` in the dispatcher | Three of the module's tests; accuracy and the freeze, both exit 3 with about 5 s of send lag |
 | `compareflip.txt` | `bootstrap(b, a)` in `cmd_compare` | The module's own test; "B is faster" where B is 2 ms slower |
 

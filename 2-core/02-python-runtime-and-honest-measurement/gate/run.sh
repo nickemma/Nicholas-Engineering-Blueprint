@@ -287,16 +287,16 @@ done
 
 # ---------------------------------------------------------------- 3. honest about itself
 start_target 0s "$work/behind.log"
-kload 120 behind --method POST --path /work --rate 20000 --duration 2
+kload 120 behind --method POST --path /work --rate 50000 --duration 2
 status=$?
 stop_target
-name="at 20,000 requests a second, kload says it fell behind and exits 3"
+name="at 50,000 requests a second, kload says it fell behind and exits 3"
 if [ $status != 3 ]; then
   fail "$name" "kload exited with $status, want 3:
 $(show behind)"
 elif [ ! -s "$work/behind.err" ]; then
   fail "$name" "exit 3, but nothing on standard error to say why"
-elif ! out=$(py behind "$work/behind.csv" "$work/behind.log" 20000 2 2>&1); then
+elif ! out=$(py behind "$work/behind.csv" "$work/behind.log" 50000 2 2>&1); then
   fail "$name" "$out"
 else
   pass "$name"
