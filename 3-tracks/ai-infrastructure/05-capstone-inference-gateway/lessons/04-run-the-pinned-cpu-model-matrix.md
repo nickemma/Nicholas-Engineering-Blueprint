@@ -261,4 +261,6 @@ python3 bench/local_model.py /path/to/model.gguf ./dist/gateway-eager ./dist/gat
 
 Use the pinned image and GGUF from the [gate guide](../gate/README.md). The live model run is local and uses real CPU inference. The correctness replay avoids a model download by using fixtures. The [reference report](../evidence/README.md) records the whole-request and isolated results separately.
 
+**What these figures cover.** Every reference request produced exactly 16 output tokens, because lesson 02's prompt is cut at its 16-token limit. At temperature 0 this model's whole answer to it is 32 tokens, so a limit above 32 doesn't make outputs longer. It only makes each request reserve more of the tenant's token budget (prompt plus limit). Time per output token here describes the first 16 tokens of a short answer. To measure longer outputs, use a prompt whose answer runs to the limit, and check `output_tokens` in the saved requests against the limit before you compare time per token.
+
 <!-- run: python3 -m unittest discover -s bench -v -->
