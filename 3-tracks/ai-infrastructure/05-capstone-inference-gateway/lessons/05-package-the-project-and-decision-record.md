@@ -17,7 +17,7 @@ source and lock + benchmark recipe + evidence + decision record
 
 ### Give the standalone project an entry point
 
-Document setup, supported requests, reproducible analysis, and the reference artifacts.
+Document setup, supported requests, reproducible analysis, and where your measured results are.
 
 Create or update `README.md`.
 

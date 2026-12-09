@@ -10,7 +10,7 @@ Use Linux, Rust and Cargo 1.94 or newer, rustfmt, Clippy, Go 1.26 or newer, a C 
 bash gate/run.sh "$PWD"
 ~~~
 
-The tests run the real proxy and sidecar with temporary certificates and origins. For manual operation, build both binaries. Supply two HTTP origin addresses with a GET /health handler, a directory private to the local service account, and the certificates for the sidecar and controller.
+The tests run the real proxy and sidecar with temporary certificates and origins. For manual operation, build both binaries. Supply two HTTP origin addresses with a GET /health handler, each giving a reply you can tell apart from the other's, a directory private to the local service account, and the certificates for the sidecar and controller.
 
 ~~~bash
 cargo build --locked --release --target-dir target
@@ -64,7 +64,7 @@ target/release/switchyard-edge managed 127.0.0.1:8080 "$ORIGIN_A" "$ORIGIN_B" "$
   "$ORIGIN_A" "$ORIGIN_B" 2 0,1
 ~~~
 
-After each `apply`, send a request through the proxy and check which origin answered.
+After each `apply`, send a request through the proxy and check from its reply which origin answered.
 
 ~~~bash
 curl -fsS http://127.0.0.1:8080/a/

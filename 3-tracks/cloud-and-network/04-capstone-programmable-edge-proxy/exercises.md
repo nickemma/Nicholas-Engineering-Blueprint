@@ -42,7 +42,7 @@ All of it is optional practice. The capstone is done when [its gate](gate/README
    2. Your report gives, for the same arrival schedule before and after the change, how many requests could be pinned to one origin, at two rates with three runs each.
    3. A proxy that reads the generation late, and one that appends the tag, both fail your tests. Make each change, watch it fail, and undo it.
    4. Your report says what the tag costs (bytes per response, and telling every client your route generation) and how an operator would use it: finding the first request on a new route in the access logs, for example.
-   5. The gate still passes. Its continuity control is your `continuity-control` block from lesson 05, so update it to your new selection code when the compiler asks you to. It must still record the slot the request chose and fail with HTTP 503 when the route changes in flight.
+   5. The gate still passes. Its continuity control is your `continuity-control` block from lesson 05, so bring it in line with your new selection code. The compiler flags it only if something it calls changes, so check it yourself. It must still record the slot the request chose and fail with HTTP 503 when the route changes in flight.
 5. **Stretch goal:** log each request's generation in the proxy, and measure how long after an acknowledgement the last request tagged with the old generation finished.
 6. **Hints:** lesson 01 (the held request, and why the acknowledgement proves publication), lesson 02 (publication windows, and checking a request against the routes that could have served it), and the control-plane module's lesson 01 (the generation in the snapshot). In the Rust code, the generation and the order live in the same snapshot, behind the same lock.
 

@@ -321,8 +321,6 @@ Two controls, because there are two problems.
 
 **`notify` has nowhere to send but the tenant's registered webhook.** The URL stops being an argument at all. The destination comes from configuration, as a registered webhook's should, and is bound into the grant, so a destination changed after approval is refused too.
 
-**What this lab server forgets.** The tool server keeps everything in memory: the jobs, the spent grant nonces, and the key that signs grants, which `New` generates at every start. Restart it and every grant issued before is refused with 401, so the user has to approve again. If the change had already run and only its reply was lost in the restart, approving again runs it twice. The fresh key is also what keeps a forgotten nonce harmless: an old grant no longer verifies, so it can't be replayed. Keeping the key across restarts without keeping the spent nonces would let a used grant run again. A production tool server stores the key, the spent nonces and each granted call's result durably, and answers a repeated grant with the first result. [Exercise 1](../exercises.md) builds that.
-
 <!-- edit: tools/internal/identity/identity.go -->
 ~~~go
 	Audience string `json:"aud"`
@@ -899,6 +897,8 @@ FAIL	agenttools/internal/toolsrv	0.031s
 FAIL
 (exit 1)
 ~~~
+
+**What this lab server forgets.** The tool server keeps everything in memory: the jobs, the spent grant nonces, and the key that signs grants, which `New` generates at every start. Restart it and every grant issued before is refused with 401, so the user has to approve again. If the change had already run and only its reply was lost in the restart, approving again runs it twice. The fresh key is also what keeps a forgotten nonce harmless: an old grant no longer verifies, so it can't be replayed. Keeping the key across restarts without keeping the spent nonces would let a used grant run again. A production tool server stores the key, the spent nonces and each granted call's result durably, and answers a repeated grant with the first result. [Exercise 1](../exercises.md) builds that.
 
 On the agent's side, a change becomes a proposal, and approving it is trusted code that runs only when the person says yes:
 

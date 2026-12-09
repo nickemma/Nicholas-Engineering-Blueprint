@@ -1,6 +1,6 @@
 # Programmable edge proxy evidence
 
-The portable gate tested swaps and rollback through the real Go mTLS sidecar and Rust proxy. A request held at the original origin completed after a new request reached the updated origin. The disposable control returned HTTP 503 to the held request and failed the continuity assertion. [113-step replay](replay.txt) · [Portable transcript](reference/portable.txt) · [Clean export verification](clean-export.txt)
+The portable gate tested swaps and rollback through the real Go mTLS sidecar and Rust proxy. A request held at the original origin completed after a new request reached the updated origin. The disposable control returned HTTP 503 to the held request and failed the continuity assertion. [117-step replay](replay.txt) · [Portable transcript](reference/portable.txt) · [Clean export verification](clean-export.txt)
 
 ## Managed reloads at 120 requests per second
 
@@ -34,4 +34,4 @@ Both paths built five million equivalent upstream URIs using IPv4 and IPv6 input
 
 ## Release
 
-The archive contains the standalone source, locked inputs, operator and benchmark commands, and the reference captures. The design record describes route publication and recovery after process restart. [Standalone source archive](switchyard-edge-capstone.tar.gz) · [Architecture decision record](ADR.md) · [Gate and export instructions](../gate/README.md)
+The archive was made with the same export a learner runs. It contains the standalone source, locked inputs, operator and benchmark commands, the decision record, and these reference captures as its `evidence/`, with a summary where a learner's own `results/README.md` would go. The design record describes route publication and recovery after process restart. [Standalone source archive](switchyard-edge-capstone.tar.gz) · [Architecture decision record](ADR.md) · [Gate and export instructions](../gate/README.md)

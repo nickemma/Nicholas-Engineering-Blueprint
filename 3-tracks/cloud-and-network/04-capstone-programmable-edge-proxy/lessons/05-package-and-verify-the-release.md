@@ -23,7 +23,7 @@ Add a disposable build that breaks continuity on purpose: behind a `continuity-c
 <details>
 <summary>Hint</summary>
 
-Record the route and its origin slot just after selection, and compare them again before the response is returned. The gate's Clippy run uses `--all-features`, so if you later change how the origin is selected, the compiler points you at this block.
+Record the route and its origin slot just after selection, and compare them again before the response is returned. The gate's Clippy run uses `--all-features`, so this block is compiled on every gate run, and the compiler points you here if something it calls, such as `origin_for`, is renamed or removed. It works the route out from the path by itself, so a change to selection that still compiles is yours to check against it.
 
 </details>
 
