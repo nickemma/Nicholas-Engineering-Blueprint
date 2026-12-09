@@ -59,4 +59,4 @@ EDGE_RELOAD_REPORT="$PWD/managed-reload.json" go test -count=1 -v ./control -run
 bash bench/profile.sh edge-profile
 ~~~
 
-The exact reference captures are in `evidence/reference/`. See the `ADR.md` for the cutover and measurement boundaries.
+The captures from this build are in `evidence/`, summarized in `evidence/README.md`. See the `ADR.md` for the cutover and measurement boundaries.

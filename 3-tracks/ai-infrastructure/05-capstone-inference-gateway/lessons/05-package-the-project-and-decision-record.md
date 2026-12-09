@@ -57,7 +57,7 @@ for variant in eager typed typed eager; do ./dist/profile-$variant 50000 -; done
 
 The model matrix uses two blocks per variant and concurrency, in A/B/B/A order. The parser replay uses the same input and release settings in each build. The `eager-json` feature reproduces the baseline. The profiling feature enables the user-space CPU sampler and is optional for normal operation.
 
-See [Design decisions](ADR.md) and the [reference evidence](evidence/README.md).
+See [Design decisions](ADR.md) and the [measured evidence](evidence/README.md).
 ~~~~
 
 ### Record the design decisions
@@ -108,6 +108,6 @@ __pycache__/
 
 ## Check it
 
-Export the code and evidence without compiled binaries, working weights, credential files, or repository internals. Review the archive manifest before publishing or deploying the project. Follow the [gate guide](../gate/README.md) to produce the archive.
+Move your model run, flame graphs, and timings into `results/`, and add `results/README.md` with your own numbers, each linked to its raw file. The archive's `evidence/` is that directory, and the export helper refuses the Blueprint's reference evidence or a results directory without a README. Export the code and evidence without compiled binaries, working weights, credential files, or repository internals. Review the archive manifest before publishing or deploying the project. Follow the [gate guide](../gate/README.md) to produce the archive.
 
 <!-- run: test -s README.md && test -s ADR.md && test -s .gitignore -->

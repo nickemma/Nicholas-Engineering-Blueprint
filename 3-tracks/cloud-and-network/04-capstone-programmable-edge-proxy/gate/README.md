@@ -20,10 +20,10 @@ The portable gate runs the control-plane tests with Go's race detector. It uses 
 
 ~~~bash
 release=$(mktemp -d)
-bash "$module/gate/export.sh" "$PWD" "$release/switchyard-edge-capstone.tar.gz"
+bash "$module/gate/export.sh" "$PWD" "$PWD/results" "$release/switchyard-edge-capstone.tar.gz"
 tar -xzf "$release/switchyard-edge-capstone.tar.gz" -C "$release"
 cd "$release/switchyard-edge-capstone"
 bash gate/run.sh "$PWD"
 ~~~
 
-The export includes locked source, the runnable gate, benchmark and profile scripts, a decision record, and the reference captures. [Evidence and release archive](../evidence/README.md)
+Put your lesson 03 and 04 captures in `results/` with a `README.md` summarizing them. The export includes locked source, the runnable gate, benchmark and profile scripts, your `ADR.md`, and your `results/` as `evidence/`. It refuses the Blueprint's reference evidence and a results directory without a README. [Evidence and release archive](../evidence/README.md)

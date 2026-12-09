@@ -18,10 +18,10 @@ Use `recovery` for the crash, partition, and early-acknowledgment checks, `bench
 | YCSB | Both read modes finish workloads A and C with every operation accounted for. Per-operation statuses stay in the raw output. |
 | CPU sampling | Both read modes process 75,000 identical lookups, return the expected hit count, and produce positive CPU sample counts. |
 
-Export the project after a successful rebuild with a new destination path.
+After a successful rebuild, write `results/README.md` summarizing your measurements and linking the raw files. Then export the project and your results to a new destination path.
 
 ~~~bash
-bash "$module/gate/export.sh" "$PWD" /tmp/switchyard-kv-capstone.tar.gz
+bash "$module/gate/export.sh" "$PWD" "$PWD/results" /tmp/switchyard-kv-capstone.tar.gz
 ~~~
 
-The archive includes the locked source, local launcher, benchmark harness, profiles, captured results, and ADR. Extract it into an empty directory and run `bash gate/run.sh "$PWD" recovery` from the project root to verify that it can run without the Blueprint checkout. See the [reference evidence](../evidence/README.md).
+The archive includes the locked source, local launcher, benchmark harness, and ADR. Its `evidence/` directory is your `results/`. The helper refuses the Blueprint's reference evidence and a results directory without a README. Extract it into an empty directory and run `bash gate/run.sh "$PWD" recovery` from the project root to verify that it can run without the Blueprint checkout. See the [reference evidence](../evidence/README.md).

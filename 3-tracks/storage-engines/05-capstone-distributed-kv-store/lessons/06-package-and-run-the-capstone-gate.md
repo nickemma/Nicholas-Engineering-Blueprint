@@ -185,12 +185,12 @@ Run the smoke gate when replaying the course. Use the default gate for a full be
 
 ### Step 4 — Export and verify
 
-Use the export helper to make a clean archive. Expand it in a fresh directory and repeat the recovery check there.
+Write `results/README.md` with your own numbers: the recovery outcomes, the YCSB throughput and latency for both read paths, and the profile timings, each linked to its raw file. Use the export helper to make a clean archive from your workspace and your `results/` directory. Expand it in a fresh directory and repeat the recovery check there.
 
 <details>
 <summary>Hint</summary>
 
-Keep the lockfiles, raw outputs, and profiles with the project. Choose a public repo or workplace deployment for the learner’s submission.
+The archive's `evidence/` is your `results/`, so a reviewer sees what your machine measured. The helper refuses the Blueprint's reference evidence and a results directory without a README. Keep the lockfiles, raw outputs, and profiles with the project. Choose a public repo or workplace deployment for the learner’s submission.
 
 </details>
 

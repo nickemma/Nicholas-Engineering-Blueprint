@@ -42,10 +42,14 @@ The first two commands sample actual user-space CPU stacks. The loop measures el
 
 ## Export for review
 
-From the source directory printed by the clean replay, write the source package to a new path. The exporter includes source, tests, dependency lock, decision record, and reference evidence.
+From your project directory, collect your own measurements in `results/` and summarize them in `results/README.md`, linking each raw file. Then write the source package to a new path. The exporter includes source, tests, dependency lock, decision record, and your `results/` as `evidence/`. It refuses the Blueprint's reference evidence and a results directory without a README.
 
 ~~~bash
-bash "$blueprint/3-tracks/ai-infrastructure/05-capstone-inference-gateway/gate/export.sh" "$PWD" "$PWD/switchyard-inference-capstone.tar.gz"
+mkdir results
+mv model-run flame-before.svg flame-after.svg results/
+for variant in eager typed typed eager; do ./dist/profile-$variant 50000 -; done > results/parser-timing.jsonl
+# write results/README.md before exporting
+bash "$blueprint/3-tracks/ai-infrastructure/05-capstone-inference-gateway/gate/export.sh" "$PWD" "$PWD/results" "$PWD/switchyard-inference-capstone.tar.gz"
 tar -tzf "$PWD/switchyard-inference-capstone.tar.gz"
 ~~~
 
