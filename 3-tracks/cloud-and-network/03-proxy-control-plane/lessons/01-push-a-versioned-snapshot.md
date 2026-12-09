@@ -29,7 +29,7 @@ Reserve separate outcomes for duplicate, stale, and conflicting generations.
 
 ### Step 2 — Add managed mode to the data plane
 
-Keep one immutable selected origin per HTTP request. Bind the Unix listener inside a private directory and check the digest before replacing the active mapping.
+Keep one immutable selected origin per HTTP request. Bind the Unix listener inside a private directory, replacing a socket file a crashed proxy left behind but never a live one, and check the digest before replacing the active mapping.
 
 <details>
 <summary>Implementation</summary>
@@ -427,11 +427,33 @@ pub async fn serve(path: &Path, routes: Routes) -> io::Result<()> {
     if std::fs::metadata(parent)?.permissions().mode() & 0o077 != 0 {
         return Err(io::Error::other("socket directory must be private"));
     }
+    remove_stale_socket(path)?;
     let listener = UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
     loop {
         let (stream, _) = listener.accept().await?;
         let _ = timeout(Duration::from_secs(1), exchange(stream, &routes)).await;
+    }
+}
+
+/// A crashed proxy leaves its socket file behind, and bind fails on it. A live
+/// proxy accepts a connection; a leftover file refuses it and can be removed.
+/// The directory is private, so only this account can race us here.
+fn remove_stale_socket(path: &Path) -> io::Result<()> {
+    use std::os::unix::fs::FileTypeExt;
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_socket() => {
+            if std::os::unix::net::UnixStream::connect(path).is_ok() {
+                return Err(io::Error::new(
+                    io::ErrorKind::AddrInUse,
+                    "another proxy is serving this socket",
+                ));
+            }
+            std::fs::remove_file(path)
+        }
+        Ok(_) => Err(io::Error::other("socket path exists and is not a socket")),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
     }
 }
 
@@ -475,6 +497,34 @@ mod tests {
         assert_eq!(apply(0, [0, 1]), "stale");
         assert_eq!(routes.origin_for(0), 1);
         assert_eq!(apply(2, [0, 1]), "applied");
+    }
+
+    #[tokio::test]
+    async fn stale_socket_replaced_live_socket_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("edge-admin-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let path = dir.join("admin.sock");
+        // A listener dropped without cleanup leaves the file, like a crash.
+        drop(std::os::unix::net::UnixListener::bind(&path).unwrap());
+
+        let live = path.clone();
+        let server = tokio::spawn(async move { serve(&live, Routes::default()).await });
+        let mut up = false;
+        for _ in 0..100 {
+            if std::os::unix::net::UnixStream::connect(&path).is_ok() {
+                up = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(up, "proxy did not replace the stale socket");
+
+        let second = serve(&path, Routes::default()).await.unwrap_err();
+        assert_eq!(second.kind(), io::ErrorKind::AddrInUse);
+        server.abort();
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
 ~~~
@@ -712,16 +762,16 @@ func Unix(socket string) Send {
 ## Check it
 
 ~~~bash
-cargo test --locked generations_and_digest
+cargo test --locked admin::tests
 go test ./...
 ~~~
 
-<!-- run: cargo test --locked generations_and_digest && go test ./... -->
+<!-- run: cargo test --locked admin::tests && go test ./... -->
 
-The Rust state test accepted the first update and its idempotent retry, rejected stale and conflicting generations, and accepted rollback as a newer generation. [Portable gate capture](../evidence/portable.txt)
+The Rust state test accepted the first update and its idempotent retry, rejected stale and conflicting generations, and accepted rollback as a newer generation. The socket test showed that a proxy restarted after a crash replaces the socket file left behind, and that a second proxy can't take over a live one. [Portable gate capture](../evidence/portable.txt)
 
 ## If it goes wrong
 
-For a digest mismatch, compare the exact bytes hashed in Go and Rust. For a bind failure, confirm the socket directory is private and the socket name is unused.
+For a digest mismatch, compare the exact bytes hashed in Go and Rust. For a bind failure, confirm the socket directory is private. `AddrInUse` means another proxy is serving that socket; a file left by a crashed proxy is removed at startup.
 
 Continue to [Check origins and apply a route change](02-check-and-apply-a-route.md).

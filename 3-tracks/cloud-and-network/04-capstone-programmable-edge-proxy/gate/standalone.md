@@ -18,7 +18,7 @@ go build -o edge-control ./cmd/edge-control
 admin=$(mktemp -d)
 ~~~
 
-Run the proxy and sidecar in separate terminals that share the same variable values. The management socket path must be unused at proxy startup.
+Run the proxy and sidecar in separate terminals that share the same variable values. At startup the proxy removes a socket file left by a crashed proxy, and refuses to start if another proxy is serving that path.
 
 ~~~bash
 target/release/switchyard-edge managed 127.0.0.1:8080 "$ORIGIN_A" "$ORIGIN_B" "$admin/admin.sock"

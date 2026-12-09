@@ -36,7 +36,7 @@ Do each exercise on a branch of your workspace, and check that the gate still pa
    3. Reconcile refuses to publish over a newer generation and leaves the proxy's route as it was. Storing a generation that isn't newer is refused.
    4. A controller that takes a new generation on each attempt fails your test. Make that change, watch it fail, and undo it.
 5. **Stretch goal:** run reconcile in a loop every few seconds, so a restarted proxy gets its route back without anyone running a command, and measure how long requests see the default route.
-6. **Hints:** lesson 00 (the proxy keeps the generation in memory, and the desired configuration lives with the controller), lesson 01 (generation, digest, and why a retry after a lost acknowledgement is safe), and lesson 02 (the controller's health checks, and the lost acknowledgement in its test). Foundations 03 lesson 08 saves a file by writing a temporary one and renaming it; sync the file before the rename and the directory after it, as Core 04's exercises do. The proxy doesn't remove its old admin socket: after a crash, it won't start until you delete that file.
+6. **Hints:** lesson 00 (the proxy keeps the generation in memory, and the desired configuration lives with the controller), lesson 01 (generation, digest, and why a retry after a lost acknowledgement is safe), and lesson 02 (the controller's health checks, and the lost acknowledgement in its test). Foundations 03 lesson 08 saves a file by writing a temporary one and renaming it; sync the file before the rename and the directory after it, as Core 04's exercises do.
 
 ## Exercise 2: measure how long a health sample stays useful (about 3 hours)
 
