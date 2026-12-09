@@ -1,6 +1,6 @@
-# 08 Recover a transaction across two shards
+# 09 Recover a transaction across two shards
 
-> Consensus in depth · Week 4 · Builds on lesson 07
+> Consensus in depth · Week 5 · Builds on lesson 08
 
 ## The problem
 

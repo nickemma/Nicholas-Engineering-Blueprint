@@ -1,6 +1,6 @@
-# 07 Move a key range between replica groups
+# 08 Move a key range between replica groups
 
-> Consensus in depth · Week 4 · Builds on lesson 06
+> Consensus in depth · Week 5 · Builds on lesson 07
 
 ## The problem
 

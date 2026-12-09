@@ -1,0 +1,2 @@
+seed 10 failed at tick 309: different commands applied at index 10
+found after 10 seeds (22ms)

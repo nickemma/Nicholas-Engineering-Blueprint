@@ -32,7 +32,7 @@ Replication protects state within a group. Losing one replica can reduce the gro
 4. **Handle a lost reply.** A client can retry a write whose commit preceded fencing. Deduplicate with the transferred receipt and return the original logical result. Keep the same request identity across redirects.
 5. **Recover.** Before activation, the coordinator can retry a failed copy while the destination remains inactive. After activation, recover forward. Moving back is another fenced handoff under a newer generation. Confirm the active owner before making that decision.
 
-This policy trades a short per-range write pause for a single writable owner. Measure the pause, stale-route retries, copied bytes, catch-up lag, and client p99 during migration. The lesson's fixed replica groups preserve values and retry receipts across an interrupted move. [Move a key range](../../3-tracks/storage-engines/02-consensus-in-depth/lessons/07-move-a-key-range.md)
+This policy trades a short per-range write pause for a single writable owner. Measure the pause, stale-route retries, copied bytes, catch-up lag, and client p99 during migration. The lesson's fixed replica groups preserve values and retry receipts across an interrupted move. [Move a key range](../../3-tracks/storage-engines/02-consensus-in-depth/lessons/08-move-a-key-range.md)
 
 ## Change one constraint
 

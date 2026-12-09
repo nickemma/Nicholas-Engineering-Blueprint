@@ -87,7 +87,7 @@
   "/lessons/04-replicated-state/guide/step-1-a-simulated-network-and-what-a-node-can-know/": "/2-core/07-distributed-systems-fundamentals/lessons/01-what-a-node-can-know/",
   "/lessons/04-replicated-state/guide/step-10-locks-with-leases-and-fencing-tokens/": "/2-core/07-distributed-systems-fundamentals/lessons/09-fence-a-worker-that-outlives-its-lease/",
   "/lessons/04-replicated-state/guide/step-11-consistent-hashing-and-a-cache-spread-over-several-servers/": "/2-core/07-distributed-systems-fundamentals/lessons/10-move-fewer-keys-with-consistent-hashing/",
-  "/lessons/04-replicated-state/guide/step-12-transactions-across-shards/": "/3-tracks/storage-engines/02-consensus-in-depth/lessons/08-recover-a-cross-shard-transfer/",
+  "/lessons/04-replicated-state/guide/step-12-transactions-across-shards/": "/3-tracks/storage-engines/02-consensus-in-depth/lessons/09-recover-a-cross-shard-transfer/",
   "/lessons/04-replicated-state/guide/step-2-raft-part-1-electing-a-leader/": "/2-core/07-distributed-systems-fundamentals/lessons/02-elect-a-leader-with-a-quorum/",
   "/lessons/04-replicated-state/guide/step-3-raft-part-2-replicating-the-log/": "/2-core/07-distributed-systems-fundamentals/lessons/03-replicate-and-repair-a-log/",
   "/lessons/04-replicated-state/guide/step-4-persistence-what-must-be-saved-first/": "/2-core/07-distributed-systems-fundamentals/lessons/05-save-before-you-reply/",

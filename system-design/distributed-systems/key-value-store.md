@@ -133,7 +133,7 @@ A dead node's ranges keep working on the other two replicas. After a **timeout o
 
 ## 9. With more time
 
-- **Multi-key transactions:** two-phase commit across ranges, with a transaction record in one of them ([Consensus in depth, lesson 08](../../3-tracks/storage-engines/02-consensus-in-depth/lessons/08-recover-a-cross-shard-transfer.md)).
+- **Multi-key transactions:** two-phase commit across ranges, with a transaction record in one of them ([Consensus in depth, lesson 09](../../3-tracks/storage-engines/02-consensus-in-depth/lessons/09-recover-a-cross-shard-transfer.md)).
 - **Multi-region**, with per-region leaseholders for local reads.
 - **Change-data-capture streams.**
 - **TTLs.**

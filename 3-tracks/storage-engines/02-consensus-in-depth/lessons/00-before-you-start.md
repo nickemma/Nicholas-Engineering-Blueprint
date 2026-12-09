@@ -14,7 +14,7 @@ cd ~/switchyard-metad-consensus
 go version && rustc --version && python3 --version
 ~~~
 
-Lesson 05 introduces Porcupine through the Go module. Lesson 06 uses Java 21 and a pinned TLC release. Lesson 08 uses Docker and the PostgreSQL 17 image in two disposable containers. Verify those tools when you reach the relevant lesson.
+Lesson 05 introduces Porcupine through the Go module. Lesson 06 uses Java 21 and a pinned TLC release. Lesson 09 uses Docker and the PostgreSQL 17 image in two disposable containers. Verify those tools when you reach the relevant lesson.
 
 The implementation drawers contain the replayable code. Work through each step’s decisions before opening its drawer. Run the named check from your learner workspace and compare its output with the reference.
 

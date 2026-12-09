@@ -1,6 +1,6 @@
-# 09 Run the consensus and recovery gate
+# 10 Run the consensus and recovery gate
 
-> Consensus in depth · Week 4 · Builds on lessons 01–08
+> Consensus in depth · Week 5 · Builds on lessons 01–09
 
 ## The problem
 
@@ -27,7 +27,7 @@ bash "$BLUEPRINT_ROOT/3-tracks/storage-engines/02-consensus-in-depth/gate/run.sh
 
 <!-- run: bash "$BLUEPRINT_ROOT/3-tracks/storage-engines/02-consensus-in-depth/gate/run.sh" "$PWD" replay -->
 
-The gate must accept the captured single-key client history and reject its stale-read control. The bounded election model must finish with no errors, and the double-vote control must produce two elections in one term. Check that the WAL shrinks in the repeated-write fixture, that both restart paths preserve votes and receipts, and that the range and transfer checks finish at the expected values. [Gate instructions](../gate/README.md) · [Reference evidence](../evidence/README.md)
+The gate must accept the captured single-key client history and reject its stale-read control. The simulator's search must pass the reference, find the planted driver mistake, and replay that seed to an identical trace. The bounded election model must finish with no errors, and the double-vote control must produce two elections in one term. Check that the WAL shrinks in the repeated-write fixture, that both restart paths preserve votes and receipts, and that the range and transfer checks finish at the expected values. [Gate instructions](../gate/README.md) · [Reference evidence](../evidence/README.md)
 
 ## Check it
 

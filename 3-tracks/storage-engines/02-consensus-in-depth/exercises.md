@@ -1,6 +1,6 @@
 # Exercise · Chain replication
 
-Build this **on your own**, in a new repository, after the [consensus and recovery gate](lessons/09-run-the-consensus-gate.md). It's a different replication protocol from Raft, so you can't follow the guide's code. Use these pieces from the core and this module.
+Build this **on your own**, in a new repository, after the [consensus and recovery gate](lessons/10-run-the-consensus-gate.md). It's a different replication protocol from Raft, so you can't follow the guide's code. Use these pieces from the core and this module.
 - a deterministic simulator;
 - failure detection, and acting on suspicion safely;
 - exactly-once client sessions;

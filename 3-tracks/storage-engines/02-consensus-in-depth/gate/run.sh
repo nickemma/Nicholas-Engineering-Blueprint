@@ -8,8 +8,8 @@ BLUEPRINT_ROOT=$(cd "$gate/../../../.." && pwd)
 cd "${1:-.}"
 mode=${2:-all}
 case "$mode" in
-    all|replay|recovery|tla|range|transfer) ;;
-    *) echo 'usage: run.sh [learner directory [all|replay|recovery|tla|range|transfer]]' >&2; exit 2 ;;
+    all|replay|recovery|sim|tla|range|transfer) ;;
+    *) echo 'usage: run.sh [learner directory [all|replay|recovery|sim|tla|range|transfer]]' >&2; exit 2 ;;
 esac
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
@@ -29,6 +29,30 @@ check_go() {
 
 run_live() {
     python3 -B lab/consensus.py "$1" "$scratch/metad" "$writer" "$scratch/check-history" "$evidence"
+}
+
+run_sim() {
+    go build -buildvcs=false -o "$scratch/sim" ./cmd/sim
+    if ! "$scratch/sim" -seeds 2000 >"$evidence/sim-reference.txt"; then
+        cat "$evidence/sim-reference.txt" >&2
+        return 1
+    fi
+    cat "$evidence/sim-reference.txt"
+    if "$scratch/sim" -seeds 2000 -reply-before-save >"$evidence/sim-planted.txt"; then
+        echo "the search missed a driver that replies before saving" >&2
+        return 1
+    fi
+    cat "$evidence/sim-planted.txt"
+    local seed
+    seed=$(awk '/^seed /{print $2; exit}' "$evidence/sim-planted.txt")
+    "$scratch/sim" -seed "$seed" -reply-before-save -trace >"$evidence/sim-trace.txt" || true
+    "$scratch/sim" -seed "$seed" -reply-before-save -trace >"$scratch/sim-again.txt" || true
+    if ! cmp -s "$evidence/sim-trace.txt" "$scratch/sim-again.txt"; then
+        echo "seed $seed gave two different traces" >&2
+        diff "$evidence/sim-trace.txt" "$scratch/sim-again.txt" | head -5 >&2
+        return 1
+    fi
+    echo "seed $seed replayed identically: $(wc -l <"$evidence/sim-trace.txt") lines"
 }
 
 run_tlc() {
@@ -57,11 +81,12 @@ run_tlc() {
 }
 
 case "$mode" in
-    all|replay|recovery|range) check_go ;;
+    all|replay|recovery|sim|range) check_go ;;
 esac
 case "$mode" in
     all|replay)
         run_live recovery
+        run_sim
         run_tlc
         run_live range
         if [[ "$mode" == all || "${SWITCHYARD_CONSENSUS_PG_LIVE:-0}" == 1 ]]; then
@@ -71,6 +96,7 @@ case "$mode" in
         fi
         ;;
     recovery|range) run_live "$mode" ;;
+    sim) run_sim ;;
     tla) run_tlc ;;
     transfer) python3 -B lab/transfer.py ;;
 esac

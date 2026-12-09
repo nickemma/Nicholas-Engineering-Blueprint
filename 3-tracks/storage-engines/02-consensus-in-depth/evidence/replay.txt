@@ -1,1 +1,1 @@
-ok   3-tracks/storage-engines/02-consensus-in-depth (213 steps)
+ok   3-tracks/storage-engines/02-consensus-in-depth (322 steps, 218 s)
