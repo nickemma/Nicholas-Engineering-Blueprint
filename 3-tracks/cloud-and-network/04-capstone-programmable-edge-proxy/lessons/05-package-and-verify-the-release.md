@@ -8,7 +8,7 @@ A reviewer should be able to reproduce the behavior and measurements without man
 
 ## The mental model
 
-The portable gate exercises the real management path, the held-request invariant, and a paced reload. The negative control creates a disposable binary that fails a request if its route changes before the response leaves the proxy.
+The portable gate exercises the real management path, the held-request invariant, and a paced reload. The negative control is a disposable binary, built with the `continuity-control` feature, that fails a request if its route changes before the response leaves the proxy.
 
 ## The pattern
 
@@ -18,7 +18,74 @@ Run the gate, archive the standalone inputs with your own captured results, and 
 
 ### Step 1 — Prove the gate sees the failure
 
-Run the reference and disposable control. Require the control to fail because the held request gets HTTP 503 during a route change.
+Add a disposable build that breaks continuity on purpose: behind a `continuity-control` feature, the proxy fails a request with HTTP 503 if its route changed while it was in flight. The gate builds it and requires the handoff test to catch the interrupted held request. Normal builds never include it.
+
+<details>
+<summary>Hint</summary>
+
+Record the route and its origin slot just after selection, and compare them again before the response is returned. The gate's Clippy run uses `--all-features`, so if you later change how the origin is selected, the compiler points you at this block.
+
+</details>
+
+<details>
+<summary>Implementation</summary>
+
+Find these regions in `Cargo.toml` in order.
+
+<!-- edit: Cargo.toml -->
+~~~toml
+[features]
+cpu-profile = ["dep:pprof"]
+~~~
+
+Replace the selected lines with this block.
+
+~~~toml
+[features]
+cpu-profile = ["dep:pprof"]
+continuity-control = []
+~~~
+
+Find these regions in `src/http.rs` in order.
+
+<!-- edit: src/http.rs -->
+~~~rust
+            _ => return reply(StatusCode::NOT_FOUND, "no route"),
+        };
+~~~
+
+Replace the selected lines with this block.
+
+~~~rust
+            _ => return reply(StatusCode::NOT_FOUND, "no route"),
+        };
+        // Negative control only: remember the route and slot this request chose.
+        #[cfg(feature = "continuity-control")]
+        let continuity = {
+            let route = usize::from(parts.uri.path().split('/').nth(1) == Some("b"));
+            (route, self.routes.origin_for(route))
+        };
+~~~
+
+<!-- edit: src/http.rs -->
+~~~rust
+        attempt.finish(healthy, Instant::now());
+        match outcome {
+~~~
+
+Replace the selected lines with this block.
+
+~~~rust
+        attempt.finish(healthy, Instant::now());
+        // Negative control only: a correct proxy never does this.
+        #[cfg(feature = "continuity-control")]
+        if self.routes.origin_for(continuity.0) != continuity.1 {
+            return reply(StatusCode::SERVICE_UNAVAILABLE, "route changed in flight");
+        }
+        match outcome {
+~~~
+
+</details>
 
 ### Step 2 — Record the design decisions
 

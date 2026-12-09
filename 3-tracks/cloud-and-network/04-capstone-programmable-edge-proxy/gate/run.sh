@@ -22,38 +22,11 @@ bash -n bench/profile.sh
 env -u EDGE_RELOAD_REPORT EDGE_BIN="$workspace/target/debug/switchyard-edge" go test -race -count=1 -v ./control
 python3 lab/check.py "$workspace/target/debug/switchyard-edge" routing pool capacity breaker
 
-mkdir "$scratch/mutation"
-cp -r Cargo.lock Cargo.toml src "$scratch/mutation/"
-python3 - "$scratch/mutation/src/http.rs" <<'PY'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-source = path.read_text()
-old = '''        let origin = match parts.uri.path().split('/').nth(1) {
-            Some("a") => &self.origins[self.routes.origin_for(0)],
-            Some("b") => &self.origins[self.routes.origin_for(1)],
-            _ => return reply(StatusCode::NOT_FOUND, "no route"),
-        };'''
-new = '''        let route = match parts.uri.path().split('/').nth(1) {
-            Some("a") => 0,
-            Some("b") => 1,
-            _ => return reply(StatusCode::NOT_FOUND, "no route"),
-        };
-        let selected = self.routes.origin_for(route);
-        let origin = &self.origins[selected];'''
-before = '        match outcome {'
-after = '''        if self.routes.origin_for(route) != selected {
-            return reply(StatusCode::SERVICE_UNAVAILABLE, "route changed in flight");
-        }
-        match outcome {'''
-for left, right in [(old, new), (before, after)]:
-    if source.count(left) != 1:
-        raise SystemExit("continuity control expects one matching source region")
-    source = source.replace(left, right, 1)
-path.write_text(source)
-PY
-(cd "$scratch/mutation" && cargo build --quiet --locked --target-dir "$scratch/target")
+if ! grep -q '^continuity-control = \[\]' Cargo.toml; then
+    echo 'add the continuity-control feature from lesson 05 step 1' >&2
+    exit 1
+fi
+cargo build --quiet --locked --features continuity-control --target-dir "$scratch/target"
 if EDGE_BIN="$scratch/target/debug/switchyard-edge" go test ./control -run '^TestCapstoneHandoff$' -count=1 >"$scratch/failure" 2>&1; then
     echo "gate failed: interrupted held request passed continuity assertion" >&2
     exit 1
