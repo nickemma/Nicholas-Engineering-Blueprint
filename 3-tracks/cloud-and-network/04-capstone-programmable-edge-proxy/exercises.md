@@ -80,7 +80,7 @@ All of it is optional practice. The capstone is done when [its gate](gate/README
 1. **What you're doing:** finding out whether someone with only your README and the toolchain it names could operate your release: build it, start it, swap the routes and roll back. Not just run its tests.
 2. **The finished result:**
    - a small named origin in the release that answers `GET /health` (and can be made to fail it) and greets every other `GET` with its name;
-   - a certificate script that issues the lab CA and both management leaves with the identities the README names, as the combined certificate-and-key files the sidecar and controller read;
+   - a certificate script made from the README's `openssl` commands, which issues the lab CA and both management leaves into a directory it is given, and fails if a leaf lacks the usage or identity the README names;
    - a drill script that builds both binaries, issues certificates, starts two origins, the proxy and the sidecar, then swaps the routes, has an unhealthy candidate refused, and rolls back. It checks the served origin after each step, stops everything when it ends, and exits non-zero on any surprise;
    - a README section that runs the drill, and your copy of the export script that packages the new files;
    - a run in a fresh container from the extracted archive, as a new non-root user with no mounted caches: the toolchain installed from scratch, then the portable gate, then the drill.
@@ -109,10 +109,10 @@ All of it is optional practice. The capstone is done when [its gate](gate/README
    drill passed
    ~~~
 
-   The gate rebuilt cleanly; it never needed anything cached on the reference machine. What a stranger lacked was everything outside the tests. The release had no origin that answers `/health`, and the benchmark origin's replies are the same from both slots, so you can't tell which one answered. For certificates, the README pointed at a Go test fixture rather than giving commands. And it didn't say the operator also needs `openssl` and `curl`. The reference's first drill also raced its own startup: it asked the proxy for `/a/` before origin A was listening, got "upstream response failed", and still passed, because the check after it ran later. It now waits for both origins' `/health` first.
+   The gate rebuilt cleanly; it never needed anything cached on the reference machine. What a stranger lacked was everything outside the tests. The release had no origin that answers `/health`, and the benchmark origin's replies are the same from both slots, so you can't tell which one answered. The README's certificate commands had to be typed by hand, with nothing to check the leaves they made, and nothing tried the whole sequence end to end. The reference's first drill also raced its own startup: it asked the proxy for `/a/` before origin A was listening, got "upstream response failed", and still passed, because the check after it ran later. It now waits for both origins' `/health` first.
 4. **Done when:**
    1. The container run passes from a fresh extraction of your archive, as a user that has never built the project, and you keep its full output.
    2. The drill fails if any step does: a wrong origin, an accepted unhealthy candidate, or a rollback that doesn't return `/a` to origin A.
    3. Your README's commands are the ones the drill runs, and your notes list every gap you found and how you closed it.
 5. **Stretch goal:** give the archive and README to a real person, say nothing, and write down every question they ask.
-6. **Hints:** lesson 05 (the export, and rebuilding it in an empty directory), Core 08 lesson 03 (issuing certificates with `openssl`, URI SANs and extended key usages), and the control-plane module's lesson 03 (the role each leaf must carry). Wait for each service to answer before using it, not for a fixed time. The proxy won't start if its old admin socket is still there.
+6. **Hints:** lesson 05 (the export, and rebuilding it in an empty directory), Core 08 lesson 03 (issuing certificates with `openssl`, URI SANs and extended key usages), and the control-plane module's lesson 03 (the role each leaf must carry). Wait for each service to answer before using it, not for a fixed time.
