@@ -163,7 +163,8 @@ while read -r digest artifact; do
     if [[ ! -f "$jar" ]]; then
         pending=$(mktemp "$cache/.download-XXXXXX")
         trap 'rm -f "$pending"' EXIT
-        curl -fsSL --max-time 60 "https://repo.maven.apache.org/maven2/$artifact" -o "$pending"
+        # Maven Central answers 429 when it is busy: --retry waits and tries again.
+        curl -fsSL --retry 5 --max-time 60 "https://repo.maven.apache.org/maven2/$artifact" -o "$pending"
         echo "$digest  $pending" | sha256sum --check --status
         mv "$pending" "$jar"
         trap - EXIT

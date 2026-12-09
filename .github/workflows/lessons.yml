@@ -111,8 +111,14 @@ jobs:
           until docker exec ${{ job.services.postgres.id }} pg_isready -U switchyard; do sleep 1; done
       - name: Install the protobuf compiler and PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler postgresql-client
+      - name: Cache the storage capstone's YCSB jars
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ycsb-jars
+          key: ycsb-0.17.0-jars-v1 # prepare.sh checks each jar's pinned digest
       - name: Rebuild every lesson guide and run its checks
         env:
+          YCSB_CACHE_DIR: ${{ runner.temp }}/ycsb-jars
           SWITCHYARD_REPLAY_COMPOSE: '1'
           SWITCHYARD_C05_INTEGRATIONS: '1'
           SWITCHYARD_DELIVERY_PROMTOOL: '1'
