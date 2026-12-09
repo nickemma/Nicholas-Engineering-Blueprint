@@ -18,6 +18,8 @@ Use `recovery` for the crash, partition, and early-acknowledgment checks, `bench
 | YCSB | Both read modes finish workloads A and C with every operation accounted for. Per-operation statuses stay in the raw output. |
 | CPU sampling | Both read modes process 75,000 identical lookups, return the expected hit count, and produce positive CPU sample counts. |
 
+**Size limit.** The gate's fixtures and YCSB runs (64 records) stay well below the snapshot ceiling. Every value lives in the Raft snapshot, which must fit in `raft.MaxSnapshotBytes` (128 KiB): with 32-byte values that is about 430 keys. Above it, peers stop compacting, the log grows without bound, and a restart replays everything after the last snapshot. Rebuilding the Rust projection takes about 11.7 ms per key. The gate doesn't test larger data sets; [exercise 2](../exercises.md) measures them.
+
 After a successful rebuild, write `results/README.md` summarizing your measurements and linking the raw files. Then export the project and your results to a new destination path.
 
 ~~~bash

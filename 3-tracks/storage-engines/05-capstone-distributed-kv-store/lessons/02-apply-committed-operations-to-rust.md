@@ -8,7 +8,7 @@ After a peer stops, its local LSM view may be between two committed operations. 
 
 ## The mental model
 
-The Go peer owns the ordered Raft history. Its Rust child owns an LSM view of that committed history. A snapshot carries the ciphertext image and receipts. Open a fresh view, populate it from the image, and apply the committed suffix in order.
+The Go peer owns the ordered Raft history. Its Rust child owns an LSM view of that committed history. A snapshot carries the ciphertext image and receipts. Open a fresh view, populate it from the image, and apply the committed suffix in order. Because the image holds every value, it is bounded by the 128 KiB `raft.MaxSnapshotBytes` from [Consensus in depth lesson 02](../../02-consensus-in-depth/lessons/02-compact-and-install-a-snapshot.md): with 32-byte values that is about 430 keys, and above it peers stop compacting. Lesson 06's decision record states this limit.
 
 ## The pattern
 
