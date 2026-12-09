@@ -14,6 +14,18 @@ An origin is fixed for the life of its slot. Snapshot updates swap slot selectio
 
 Compare the two authority sources in the same URI builder. Validate equivalent IPv4 and IPv6 URI inputs, including query bytes. Use sampled profiles for stack attribution and repeated unprofiled runs for elapsed time. The isolated result applies to URI construction.
 
+## New tool: pprof-rs
+
+[Core 06 lesson 03](../../../../2-core/06-linux-networking-and-profiling/lessons/03-computing-cpu-profiles-and-flame-graphs.md) profiled Go with its built-in profiler: about 100 times a second it interrupts the program and records the current stack, and the flame graph adds those samples up. Rust's standard library has no profiler, so this lesson uses the [pprof-rs](https://github.com/tikv/pprof-rs) crate, which does the same from inside the process.
+
+- `ProfilerGuardBuilder::default().frequency(499).build()` starts sampling. The kernel sends the process a `SIGPROF` signal 499 times per second of CPU time it uses, and pprof-rs's signal handler records the stack. Dropping the guard stops it. An odd rate like 499 avoids sampling in step with work that repeats at a round rate.
+- `.blocklist(&["libc", "libgcc", "pthread", "vdso"])` skips samples that land inside those system libraries. Unwinding the stack from a signal handler there can deadlock.
+- `guard.report().build()` returns the counted stacks. `report.data` maps each stack to its sample count, so its sum is how many samples you collected. `report.flamegraph(file)` draws the SVG with the inferno crate, which the `flamegraph` feature brings in.
+- One sample is one stack at one instant. At 499 per CPU-second, a one-second replay gives about 500 samples, so the replay runs a large fixed count, and the code refuses a profile with no samples.
+- It sees only this process's user-space stacks, not kernel time or other processes. `perf` sees more but needs extra privileges; pprof-rs works wherever the program runs.
+- The crate is optional, behind the `cpu-profile` Cargo feature added in step 1, so normal builds carry no signal handler. `debug = 1` under `[profile.release]` keeps the line information the flame graph needs for function names.
+- The profiler slows the program it measures, so time the variants in separate runs without it.
+
 ## Build it
 
 ### Step 1 — Move authority parsing to origin setup

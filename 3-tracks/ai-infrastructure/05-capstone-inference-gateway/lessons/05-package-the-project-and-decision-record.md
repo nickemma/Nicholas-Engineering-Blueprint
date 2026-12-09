@@ -101,6 +101,7 @@ Create or update `.gitignore`.
 /target/
 /dist/
 /model-run/
+/.venv/
 __pycache__/
 *.gguf
 *.env

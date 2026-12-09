@@ -17,6 +17,19 @@ fixed requests → eager or typed gateway → same CPU model and settings
 
 Warm up both gateways. At concurrency one and two, run blocks in eager, typed, typed, eager order. Use the same model and prompt, keep prefix caching disabled at the gateway, and run without the profiler. Record shipped binary hashes and the verified GGUF digest. Look for speed and completion changes in the same report.
 
+## New tool: the OpenAI Python SDK
+
+Earlier modules sent the OpenAI-style HTTP requests by hand. Most applications use a client library instead, and the official one for Python is the `openai` package. Its calls are thin wrappers over the HTTP you already know, so a gateway that passes it is one real applications can use.
+
+- `OpenAI(base_url=..., api_key=...)` makes a client. `base_url` points it at any compatible server, here your gateway's `/v1`, and `api_key` is sent as `Authorization: Bearer …`.
+- `max_retries=0` turns off its automatic retries (it retries some failures twice by default), so a failure is reported, not hidden. `timeout` bounds each request. `DefaultHttpxClient(trust_env=False)` makes it ignore proxy settings in the environment, so loopback traffic stays local.
+- `client.models.list()` is `GET /v1/models`. Each model's `.id` is the alias the gateway publishes.
+- `client.chat.completions.create(..., stream=True)` is `POST /v1/chat/completions`. It returns an iterator of parsed SSE events, one `ChatCompletionChunk` per `data:` line, with the text in `.choices[i].delta.content`. Iteration ends at `data: [DONE]`. Using it in a `with` block closes the connection if you stop early.
+- `stream_options={"include_usage": True}` asks for one last chunk whose `.usage` holds the token counts and whose `choices` list is empty.
+- HTTP errors become exceptions: `openai.AuthenticationError` for 401, `openai.APIStatusError` for other error statuses, and `openai.APIConnectionError` or `openai.APITimeoutError` when the request never completes.
+
+Install the pinned version in its own environment: `python3 -m venv .venv && .venv/bin/pip install openai==3.57.0`. The SDK is strict about the stream's shape, so a gateway that changes a field fails here, before a user's application does.
+
 ## Build it
 
 ### Alternate the variants and save outcomes

@@ -14,6 +14,112 @@ One YCSB worker owns each binding instance and its client sequence. The binding 
 
 Run YCSB 0.17.0 with workloads A and C over one-field records. Hold record count, field size, key distribution, and concurrency fixed. Alternate the order of the modes across trials. Save the actual read and update counts since YCSB samples the workload mix. [YCSB workloads](https://github.com/brianfrankcooper/YCSB/wiki/Core-Workloads)
 
+## New tools: YCSB, and the Java you need to read its binding
+
+[YCSB](https://github.com/brianfrankcooper/YCSB) is a standard benchmark client for key-value stores, written in Java. Because many stores have been measured with the same workloads, a result from it means the same thing to a reviewer as it does to you.
+
+- **Two phases.** `-load` inserts `recordcount` records. `-t` then runs `operationcount` operations, mixed as the workload file says: workload A is half reads and half updates, and workload C is all reads. `requestdistribution=zipfian` makes a few keys hot, as real traffic does.
+- **A binding.** YCSB doesn't know your store. You give it a Java class that extends `site.ycsb.DB`, named with `-db`. It makes one instance per client thread (`-threads`), calls `init()` once, then calls `read`, `insert`, `update`, `delete` or `scan` for each operation.
+- **Statuses.** Each call returns `Status.OK`, `NOT_FOUND`, `ERROR` or `NOT_IMPLEMENTED`, and YCSB counts them per operation type. A run full of errors still prints a throughput, so read the counts before the speed.
+- **Records.** A record is a key with named fields (`field0`, `field1`, …), and values arrive as `ByteIterator`. This lesson uses one field.
+- **Output.** Lines such as `[OVERALL], Throughput(ops/sec), …`, `[READ], 99thPercentileLatency(us), …` and `[UPDATE], Return=OK, …`.
+- **Jars.** YCSB and its libraries ship as `.jar` files, zip archives of compiled classes, on Maven Central. A classpath (`-cp a.jar:b.jar:classes`) tells `javac` and `java` where to find classes, as an import path does. Step 1 pins each jar by SHA-256, as `go.sum` pins Go modules.
+
+The binding is the course's only Java. If you know Go or Rust, these are the differences that matter for reading it:
+
+| Java | Closest thing you know |
+|---|---|
+| `public final class SwitchyardDB extends DB` | A type that implements YCSB's interface. `extends` inherits the base class's methods, and `final` forbids subclasses. |
+| `@Override public Status read(...)` | One of the interface's methods. The annotation makes the compiler check that the base class has it. |
+| `private long sequence;` | A field on the struct. Each instance has its own, so each YCSB thread has its own client sequence. |
+| `private static final class Reply` | A small nested struct with a constructor. |
+| `Map<String, Object>`, `new HashMap<>()` | `map[string]any`; `<>` lets the compiler fill in the types. |
+| `String value = null;` | Any object reference can be `null`, like a nil pointer or Rust's `None`, so check before use. |
+| `throws`, `throw`, `try`/`catch`/`finally` | Errors are exceptions, not return values. `throws` declares one a caller must handle or pass on. |
+| `try (var output = ...) { }` | Closes `output` when the block ends, like `defer` in Go or `Drop` in Rust. |
+| `javac -cp jars -d classes File.java`, then `java -cp classes:jars Main` | Compile to `.class` files, then run with the classpath. |
+
+Run this short program to see those pieces work. Java 21 can run a single source file directly, without `javac`.
+
+Create `try/Tour.java`.
+
+<!-- file: try/Tour.java -->
+~~~java
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.HashMap;
+import java.util.Map;
+
+// One public class per file, named like the file.
+public final class Tour {
+  // A nested value type: a struct with a constructor.
+  private static final class Reply {
+    final String status;
+    final String value; // null when there is no value
+
+    Reply(String status, String value) {
+      this.status = status;
+      this.value = value;
+    }
+  }
+
+  // A field: it keeps its value between calls on the same instance.
+  private long calls;
+
+  // `throws` declares an error the caller must handle or pass on.
+  Reply lookup(Map<String, String> store, String key) throws IOException {
+    ++calls;
+    if (key.isEmpty()) {
+      throw new IOException("empty key");
+    }
+    String value = store.get(key); // null when absent
+    return value == null ? new Reply("NOT_FOUND", null) : new Reply("OK", value);
+  }
+
+  public static void main(String[] args) {
+    Map<String, String> store = new HashMap<>();
+    store.put("job", "queued");
+    Tour tour = new Tour();
+    for (String key : new String[] {"job", "missing", ""}) {
+      try {
+        Reply reply = tour.lookup(store, key);
+        System.out.println(key + " -> " + reply.status + " " + reply.value);
+      } catch (IOException failure) {
+        System.out.println("error: " + failure.getMessage());
+      } finally {
+        System.out.println("calls so far: " + tour.calls);
+      }
+    }
+    // The reader is closed when this block ends, even if it throws.
+    try (var reader = new BufferedReader(new StringReader("first line\nsecond"))) {
+      System.out.println(reader.readLine());
+    } catch (IOException failure) {
+      System.out.println("read failed: " + failure.getMessage());
+    }
+  }
+}
+~~~
+
+~~~bash
+java try/Tour.java
+rm -r try
+~~~
+
+<!-- run: java try/Tour.java > try/out.txt && cat try/out.txt && grep -qx 'missing -> NOT_FOUND null' try/out.txt && grep -qx 'calls so far: 3' try/out.txt && rm -r try -->
+
+~~~text
+job -> OK queued
+calls so far: 1
+missing -> NOT_FOUND null
+calls so far: 2
+error: empty key
+calls so far: 3
+first line
+~~~
+
+The `finally` block ran after every call, including the one that threw. The `null` printed as the word `null`, and in the binding that is the value of a missing record.
+
 ## Build it
 
 ### Step 1 — Pin the client dependencies

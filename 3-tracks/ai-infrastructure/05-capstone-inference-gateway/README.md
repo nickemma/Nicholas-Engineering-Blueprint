@@ -81,7 +81,7 @@ The model's words and the order of the three status lines can differ on your mac
 | llama.cpp server, CPU image pinned by digest | as pinned | Serves the model on your CPU | [AI 02 lesson 02](../02-serving-and-scaling-models/lessons/02-a-real-model-and-honest-streaming-measurements.md) |
 | Qwen2.5-0.5B-Instruct, GGUF `q4_k_m` | checksum pinned | The model itself | [AI 02 lesson 02](../02-serving-and-scaling-models/lessons/02-a-real-model-and-honest-streaming-measurements.md) |
 | pprof-rs and inferno (crates, behind a Cargo feature) | pprof 0.15.0 | Sample CPU stacks inside the process and draw the flame graph | **New here**, in [lesson 03](lessons/03-profile-the-parser-in-isolation.md). Reading flame graphs is from [Core 06 lesson 03](../../../2-core/06-linux-networking-and-profiling/lessons/03-computing-cpu-profiles-and-flame-graphs.md). |
-| OpenAI Python SDK | 3.57.0 | Optional: proves a real client library works through your gateway | **New here**: the gate's `bench/sdk_smoke.py` uses it. Earlier modules call the OpenAI-style HTTP API directly. |
+| OpenAI Python SDK | 3.57.0 | Optional: proves a real client library works through your gateway | **New here**, in [lesson 04](lessons/04-run-the-pinned-cpu-model-matrix.md), for the gate's `bench/sdk_smoke.py`. Earlier modules call the OpenAI-style HTTP API directly. |
 
 ## What your machine needs
 
