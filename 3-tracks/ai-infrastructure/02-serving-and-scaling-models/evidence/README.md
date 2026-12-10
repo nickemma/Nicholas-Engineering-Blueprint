@@ -14,6 +14,17 @@ The raw runs behind this module's outputs. You don't need them to follow the les
 - [Kubernetes start-up, replacement and scaling](2026-11-24-kubernetes/README.md) (lesson 06), and an [earlier run](2026-11-13-kubernetes/README.md) on another cluster.
 - [Training across a shaped link](2026-11-13-training-network/README.md) (lesson 10).
 
+## GPU experiment rehearsal
+
+The 2026-12-10 CPU replay ran the full lesson gate. A loopback HTTP fixture and a stand-in for `nvidia-smi` also exercised the capture command end to end.
+
+~~~text
+ok   3-tracks/ai-infrastructure/02-serving-and-scaling-models (88 steps, 95 s)
+offline fixture: samples and all requests retained
+offline fixture: truncated response excluded from completed token cost
+offline fixture: existing capture refused
+~~~
+
 ## Limits
 
 - Lesson 13 (GPU, CUDA, vLLM) is learner-run: its kernel compiles without a GPU, but none of its numbers are measured.

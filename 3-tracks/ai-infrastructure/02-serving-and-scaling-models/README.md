@@ -22,7 +22,7 @@ Start with [Before you start](lessons/00-before-you-start.md). Lessons 01–12 r
 | 7 | 10 | [Data parallelism, with a reference you can check](lessons/10-data-parallelism-with-a-reference-you-can-check.md) | Two-process DDP that matches a serial reference, atomic checkpoints, and training across a shaped link. |
 | Optional | 11 | [Split the model, not just the examples](lessons/11-split-the-model-not-just-the-examples.md) | Tensor and pipeline splits with forward and gradient parity in two processes; how Megatron-LM splits a model. |
 | 7 | 12 | [Ray, and where distribution helps](lessons/12-ray-and-where-distribution-helps.md) | Ray tasks, references, actors, Train and Serve, with idempotent commits. |
-| Optional | 13 | [CUDA, transfers, and vLLM](lessons/13-cuda-transfers-and-vllm.md) | A CUDA kernel, transfer timing, matmul parity and a vLLM experiment, on a GPU you rent. |
+| Optional | 13 | [CUDA, transfers, and vLLM](lessons/13-cuda-transfers-and-vllm.md) | Check a CUDA kernel and transfer timing, then measure GPU utilisation, KV-cache use and cost per token across four vLLM serving cases. |
 | 7 | 14 | [A report that preserves the limits](lessons/14-a-report-that-preserves-the-limits.md) | An evidence bundle: claims, intervals, negative results and explicit limits. |
 
 ## The gate

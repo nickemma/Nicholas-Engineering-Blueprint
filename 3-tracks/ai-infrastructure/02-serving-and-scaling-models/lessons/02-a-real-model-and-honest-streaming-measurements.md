@@ -64,7 +64,9 @@ class Timing:
     text: str = ""
 
 
-def chat(url: str, prompt: str, max_tokens: int = 64, timeout: float = 60) -> Timing:
+def chat(
+    url: str, prompt: str, max_tokens: int = 64, timeout: float = 60, *, model: str | None = None
+) -> Timing:
     parts = urlsplit(url)
     if parts.scheme != "http":
         raise ValueError("lab client supports http only; use the local tunnel")
@@ -73,20 +75,21 @@ def chat(url: str, prompt: str, max_tokens: int = 64, timeout: float = 60) -> Ti
     start = last = time.perf_counter()
     done = False
     try:
-        body = json.dumps(
-            {
-                "messages": [{"role": "user", "content": prompt}],
-                "stream": True,
-                "stream_options": {"include_usage": True},
-                "max_tokens": max_tokens,
-                "temperature": 0,
-                "cache_prompt": False,
-            }
-        )
+        payload = {
+            "messages": [{"role": "user", "content": prompt}],
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            "max_tokens": max_tokens,
+            "temperature": 0,
+        }
+        if model is None:
+            payload["cache_prompt"] = False
+        else:
+            payload["model"] = model
         headers = {"Content-Type": "application/json"}
         if os.environ.get("SWITCHYARD_TOKEN"):
             headers["Authorization"] = "Bearer " + os.environ["SWITCHYARD_TOKEN"]
-        conn.request("POST", "/v1/chat/completions", body, headers)
+        conn.request("POST", "/v1/chat/completions", json.dumps(payload), headers)
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError(f"status {response.status}")
