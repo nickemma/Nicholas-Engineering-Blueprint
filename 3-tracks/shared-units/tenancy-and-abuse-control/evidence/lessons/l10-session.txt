@@ -1,0 +1,102 @@
+$ python3 ops/access-review.py delivery-steps
+== Identities SPIRE issues
+ID                                        SELECTORS                                                                     FETCHED  PODS NOW
+spiffe://switchyard.lab/client/reader     ns:delivery-steps sa:metadata-reader                                          3        -
+spiffe://switchyard.lab/client/writer     ns:delivery-steps sa:metadata-writer                                          10       -
+spiffe://switchyard.lab/metadata/gateway  container-name:gateway ns:delivery-steps sa:metadata                          30       metadata x3
+spiffe://switchyard.lab/metadata/peer/1   container-name:peer-bridge ns:delivery-steps pod-name:metadata-0 sa:metadata  11       metadata
+spiffe://switchyard.lab/metadata/peer/2   container-name:peer-bridge ns:delivery-steps pod-name:metadata-1 sa:metadata  11       metadata
+spiffe://switchyard.lab/metadata/peer/3   container-name:peer-bridge ns:delivery-steps pod-name:metadata-2 sa:metadata  11       metadata
+
+== Service accounts in delivery-steps
+ACCOUNT          PODS NOW                                                                                             BEYOND A NEW ACCOUNT                             CREATE PODS
+default          collector,frontend-canary,frontend-entry,frontend-stable x2,grafana,jobs,postgres,prometheus,worker  -                                                no
+metadata         metadata x3                                                                                          -                                                no
+metadata-reader  -                                                                                                    -                                                no
+metadata-writer  -                                                                                                    -                                                no
+worker-scaler    worker-scaler                                                                                        deployments.apps/scale [] [worker] [get update]  no
+
+== Secrets in delivery-steps
+SECRET              USED BY
+switchyard-db       jobs,migrate,postgres
+switchyard-gateway  NOTHING
+switchyard-peers    NOTHING
+
+== PostgreSQL logins
+LOGIN       SUPERUSER  BYPASSES RLS  CONNECTIONS NOW
+switchyard  yes        yes           2
+
+== Table privileges, and what has happened to each table
+TABLE              GRANTEE     PRIVILEGES                                               INSERTED  UPDATED  DELETED
+job_effects        switchyard  DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  121       0        0
+jobs               switchyard  DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  121       242      0
+schema_migrations  switchyard  DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  5         0        0
+submission_keys    switchyard  DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  0         0        0
+
+$ grep -rhoE --exclude='*_test.go' '(INSERT INTO|UPDATE|DELETE FROM|TRUNCATE) [a-z_]+|FROM [a-z_]+|nextval\(.[a-z_]+.\)' jobs/internal/pgstore | sort | uniq -c
+      2 DELETE FROM submission_keys
+      1 FROM changed
+      2 FROM job_effects
+      6 FROM jobs
+      1 FROM submission_keys
+      1 INSERT INTO job_effects
+      1 INSERT INTO jobs
+      1 INSERT INTO submission_keys
+      3 UPDATE jobs
+      2 nextval('switchyard_fence')
+$ kubectl -n delivery-steps delete secret switchyard-gateway switchyard-peers
+secret "switchyard-gateway" deleted from delivery-steps namespace
+secret "switchyard-peers" deleted from delivery-steps namespace
+$ pw=$(openssl rand -hex 18)
+$ kubectl -n delivery-steps exec -i postgres-0 -- psql -U switchyard -d switchyard -v ON_ERROR_STOP=1 -v password="$pw" < ops/app-login.sql
+CREATE ROLE
+GRANT
+GRANT
+GRANT
+GRANT
+$ kubectl -n delivery-steps patch secret switchyard-db --type merge -p "{\"stringData\":{\"url\":\"postgres://switchyard_app:$pw@postgres:5432/switchyard?sslmode=disable\"}}"
+secret/switchyard-db patched
+$ kubectl -n delivery-steps rollout restart deployment/jobs && kubectl -n delivery-steps rollout status deployment/jobs --timeout=90s
+deployment.apps/jobs restarted
+Waiting for deployment "jobs" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "jobs" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "jobs" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "jobs" rollout to finish: 0 of 1 updated replicas are available...
+deployment "jobs" successfully rolled out
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null 2>&1 & sleep 2
+$ curl -s localhost:18080/jobs -H 'Content-Type: application/json' -d '{"description":"least privilege","duration_ms":0}'; echo
+{"id":123,"state":"queued","description":"least privilege","duration_ms":0,"created_at":"2026-12-10T00:56:55.836804Z","updated_at":"2026-12-10T00:56:55.836804Z"}
+
+$ sleep 3; curl -s localhost:18080/jobs/123; echo
+{"id":123,"state":"completed","description":"least privilege","duration_ms":0,"created_at":"2026-12-10T00:56:55.836804Z","updated_at":"2026-12-10T00:56:55.844685Z"}
+
+$ kill %1
+$ kubectl -n delivery-steps exec postgres-0 -- psql -U switchyard -d switchyard -c "SELECT t AS table_name, has_table_privilege('switchyard_app', t, 'DELETE') AS can_delete, has_table_privilege('switchyard_app', t, 'TRUNCATE') AS can_truncate FROM unnest(array['jobs', 'job_effects', 'submission_keys', 'schema_migrations']) AS t"
+    table_name     | can_delete | can_truncate 
+-------------------+------------+--------------
+ jobs              | f          | f
+ job_effects       | f          | f
+ submission_keys   | t          | f
+ schema_migrations | f          | f
+(4 rows)
+
+$ python3 ops/access-review.py delivery-steps | sed -n "/Secrets in/,\$p"
+== Secrets in delivery-steps
+SECRET         USED BY
+switchyard-db  jobs,migrate,postgres
+
+== PostgreSQL logins
+LOGIN           SUPERUSER  BYPASSES RLS  CONNECTIONS NOW
+switchyard      yes        yes           0
+switchyard_app  no         no            1
+
+== Table privileges, and what has happened to each table
+TABLE              GRANTEE         PRIVILEGES                                               INSERTED  UPDATED  DELETED
+job_effects        switchyard      DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  123       0        0
+job_effects        switchyard_app  INSERT,SELECT                                            123       0        0
+jobs               switchyard      DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  123       246      0
+jobs               switchyard_app  INSERT,SELECT,UPDATE                                     123       246      0
+schema_migrations  switchyard      DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  5         0        0
+submission_keys    switchyard      DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE  0         0        0
+submission_keys    switchyard_app  DELETE,INSERT,SELECT                                     0         0        0
+

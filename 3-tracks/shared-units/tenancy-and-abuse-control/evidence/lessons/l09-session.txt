@@ -1,0 +1,229 @@
+$ kubectl -n delivery-steps get pods -l app=metadata
+NAME         READY   STATUS    RESTARTS   AGE
+metadata-0   3/3     Running   0          21s
+metadata-1   3/3     Running   0          24s
+metadata-2   3/3     Running   0          4m37s
+$ for i in 0 1 2; do kubectl -n delivery-steps logs metadata-$i -c metad; done
+recovered peer=1 bytes=0
+listening peer=1
+recovered peer=2 bytes=0
+listening peer=2
+recovered peer=3 bytes=0
+listening peer=3
+$ kubectl -n delivery-steps get secret switchyard-peers -o jsonpath="{.data.1\.crt}" | base64 -d | openssl x509 -noout -subject -enddate -ext subjectAltName
+subject=CN = metadata-1
+notAfter=Dec  7 13:42:13 2026 GMT
+X509v3 Subject Alternative Name: 
+    DNS:metadata-1.metadata.delivery-steps.svc.cluster.local, URI:urn:switchyard:peer:2
+$ date -u
+Thu Dec 10 00:36:08 UTC 2026
+$ kubectl -n delivery-steps exec metadata-0 -c peer-bridge -- ls /peer
+0.crt
+0.key
+1.crt
+1.key
+2.crt
+2.key
+ca.crt
+$ kubectl apply -f ops/spire/server.yaml
+namespace/spire created
+serviceaccount/spire-server created
+clusterrole.rbac.authorization.k8s.io/spire-server created
+clusterrolebinding.rbac.authorization.k8s.io/spire-server created
+role.rbac.authorization.k8s.io/spire-bundle created
+rolebinding.rbac.authorization.k8s.io/spire-bundle created
+configmap/spire-bundle created
+configmap/spire-server created
+service/spire-server created
+statefulset.apps/spire-server created
+$ kubectl -n spire rollout status statefulset/spire-server --timeout=120s
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+$ kubectl apply -f ops/spire/agent.yaml -f ops/spire/csi.yaml
+serviceaccount/spire-agent created
+clusterrole.rbac.authorization.k8s.io/spire-agent created
+clusterrolebinding.rbac.authorization.k8s.io/spire-agent created
+configmap/spire-agent created
+daemonset.apps/spire-agent created
+serviceaccount/spiffe-csi-driver created
+daemonset.apps/spiffe-csi-driver created
+csidriver.storage.k8s.io/csi.spiffe.io created
+$ kubectl -n spire rollout status daemonset/spire-agent --timeout=120s && kubectl -n spire rollout status daemonset/spiffe-csi-driver --timeout=120s
+Waiting for daemon set "spire-agent" rollout to finish: 0 of 1 updated pods are available...
+daemon set "spire-agent" successfully rolled out
+Waiting for daemon set "spiffe-csi-driver" rollout to finish: 0 of 1 updated pods are available...
+daemon set "spiffe-csi-driver" successfully rolled out
+$ kubectl -n spire get pods
+NAME                      READY   STATUS    RESTARTS   AGE
+spiffe-csi-driver-gg7f6   2/2     Running   0          2s
+spire-agent-c8lpt         1/1     Running   0          2s
+spire-server-0            1/1     Running   0          10s
+$ kubectl -n spire logs daemonset/spire-agent | grep -E "node attestation|Node attestation|Renewing|Starting Workload"
+time="2026-12-10T00:36:39Z" level=debug msg="No pre-existing agent SVID found. Will perform node attestation" subsystem_name=attestor
+time="2026-12-10T00:36:39Z" level=info msg="SVID is not found. Starting node attestation" subsystem_name=attestor trust_domain_id="spiffe://switchyard.lab"
+time="2026-12-10T00:36:39Z" level=info msg="Node attestation was successful" reattestable=true spiffe_id="spiffe://switchyard.lab/spire/agent/k8s_psat/blueprint-delivery/3b2be118-05d4-4b50-8afb-fd34a649186a" subsystem_name=attestor trust_domain_id="spiffe://switchyard.lab"
+$ kubectl -n spire logs statefulset/spire-server | grep "Agent attestation request completed"
+time="2026-12-10T00:36:39Z" level=info msg="Agent attestation request completed" address="10.244.0.1:55927" agent_id="spiffe://switchyard.lab/spire/agent/k8s_psat/blueprint-delivery/3b2be118-05d4-4b50-8afb-fd34a649186a" authorized_as=nobody authorized_via= caller_addr="10.244.0.1:55927" method=AttestAgent node_attestor_type=k8s_psat request_id=5b4d5258-dfaf-4186-9b66-6a1d37daa405 service=agent.v1.Agent subsystem_name=api
+$ kubectl -n spire exec spire-server-0 -- /opt/spire/bin/spire-server agent list
+Found 1 attested agent:
+
+SPIFFE ID         : spiffe://switchyard.lab/spire/agent/k8s_psat/blueprint-delivery/3b2be118-05d4-4b50-8afb-fd34a649186a
+Attestation type  : k8s_psat
+Expiration time   : 2026-12-10 00:41:39 +0000 UTC
+Serial number     : 79371622208647861165267832849243346747
+Can re-attest     : true
+Agent version     : 1.16.0
+
+$ kubectl get node blueprint-delivery-control-plane -o jsonpath="{.metadata.uid}{\"\n\"}"
+3b2be118-05d4-4b50-8afb-fd34a649186a
+$ kubectl -n spire get configmap spire-bundle -o jsonpath="{.data.bundle\.crt}" | openssl x509 -noout -subject -dates -ext basicConstraints,subjectAltName
+subject=C = US, O = SPIFFE, serialNumber = 48958832914578420510446688648376320770
+notBefore=Dec 10 00:36:26 2026 GMT
+notAfter=Dec 11 00:36:36 2026 GMT
+X509v3 Basic Constraints: critical
+    CA:TRUE
+X509v3 Subject Alternative Name: 
+    URI:spiffe://switchyard.lab
+$ bash ops/spire-entries.sh delivery-steps
+SPIFFE ID               : spiffe://switchyard.lab/node/kind
+SPIFFE ID               : spiffe://switchyard.lab/metadata/gateway
+SPIFFE ID               : spiffe://switchyard.lab/metadata/peer/1
+SPIFFE ID               : spiffe://switchyard.lab/metadata/peer/2
+SPIFFE ID               : spiffe://switchyard.lab/metadata/peer/3
+SPIFFE ID               : spiffe://switchyard.lab/client/reader
+SPIFFE ID               : spiffe://switchyard.lab/client/writer
+$ kubectl -n spire exec spire-server-0 -- /opt/spire/bin/spire-server entry show -spiffeID spiffe://switchyard.lab/metadata/peer/2
+Found 1 entry
+Entry ID                : 73ec037f-a1f7-4421-907f-202471c2d2de
+SPIFFE ID               : spiffe://switchyard.lab/metadata/peer/2
+Parent ID               : spiffe://switchyard.lab/node/kind
+Revision                : 0
+X509-SVID TTL           : default
+JWT-SVID TTL            : default
+Selector                : k8s:container-name:peer-bridge
+Selector                : k8s:ns:delivery-steps
+Selector                : k8s:pod-name:metadata-1
+Selector                : k8s:sa:metadata
+
+$ bash ops/spire-entries.sh delivery-steps | head -2
+SPIFFE ID               : spiffe://switchyard.lab/node/kind   (already registered)
+SPIFFE ID               : spiffe://switchyard.lab/metadata/gateway   (already registered)
+$ (cd core && go vet ./internal/edge ./cmd/ship-gateway && go test -race -count=1 -v -run "SPIFFE|Policy" ./internal/edge)
+=== RUN   TestPolicy
+--- PASS: TestPolicy (0.00s)
+=== RUN   TestSPIFFEPrincipalIsTheVerifiedID
+--- PASS: TestSPIFFEPrincipalIsTheVerifiedID (0.03s)
+=== RUN   TestSPIFFERotationNeedsNoRestart
+    spiffe_test.go:171: gateway serial 2 → 4, same server
+--- PASS: TestSPIFFERotationNeedsNoRestart (0.04s)
+=== RUN   TestSPIFFERefusesAnotherAuthority
+2026/12/09 16:37:09 http: TLS handshake error from 127.0.0.1:58656: tls: failed to verify certificate: x509: certificate signed by unknown authority (possibly because of "x509: ECDSA verification failure" while trying to verify candidate authority certificate "serial:1")
+--- PASS: TestSPIFFERefusesAnotherAuthority (0.02s)
+PASS
+ok  	switchyard/metad/internal/edge	1.125s
+$ (cd delivery && go vet ./... && go test -race -count=1 -v -run Peers ./cmd/peer-bridge)
+=== RUN   TestPeersOverSVIDs
+2026/12/09 16:37:12 http: TLS handshake error from 127.0.0.1:41944: remote error: tls: bad certificate
+    spiffe_test.go:125: refused the wrong server: Post "https://127.0.0.1:46295/raft": unexpected ID "spiffe://switchyard.lab/metadata/peer/3"
+--- PASS: TestPeersOverSVIDs (0.11s)
+PASS
+ok  	switchyard/delivery/cmd/peer-bridge	1.146s
+$ helm lint chart --set metadata.enabled=true,metadata.identity=spire,networkPolicy=true
+==> Linting chart
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+$ helm template delivery chart -n delivery-steps --set metadata.enabled=true,metadata.identity=spire --show-only templates/metadata.yaml | grep -E "^kind:|serviceAccountName|spiffe|csi"
+kind: PodDisruptionBudget
+kind: ServiceAccount
+kind: ServiceAccount
+kind: ServiceAccount
+kind: Service
+kind: StatefulSet
+      serviceAccountName: metadata
+            -spiffe-socket /spiffe-workload-api/spire-agent.sock
+        - {name: spiffe, mountPath: /spiffe-workload-api, readOnly: true}
+            -spiffe-socket /spiffe-workload-api/spire-agent.sock -spiffe-id spiffe://switchyard.lab/metadata/gateway
+        - {name: spiffe, mountPath: /spiffe-workload-api, readOnly: true}
+      - name: spiffe
+        csi: {driver: csi.spiffe.io, readOnly: true}
+$ bash ops/build-image.sh switchyard-delivery:identity full 2>&1 | tail -1
+#7 DONE 0.1s
+$ kind load docker-image --name blueprint-delivery switchyard-delivery:identity
+Image: "switchyard-delivery:identity" with ID "sha256:0041fbdc785fb40c189350ee03d43c33c6486bbb390d8c3250e5dead5ad3feda" not yet present on node "blueprint-delivery-control-plane", loading...
+$ helm upgrade delivery chart -n delivery-steps --reuse-values --set image=switchyard-delivery:identity,metadata.identity=spire | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 34
+$ kubectl -n delivery-steps rollout status statefulset/metadata --timeout=180s
+Waiting for partitioned roll out to finish: 0 out of 3 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for partitioned roll out to finish: 1 out of 3 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for partitioned roll out to finish: 2 out of 3 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 3 new pods have been updated...
+$ kubectl -n delivery-steps get pods -l app=metadata
+NAME         READY   STATUS    RESTARTS   AGE
+metadata-0   3/3     Running   0          3s
+metadata-1   3/3     Running   0          7s
+metadata-2   3/3     Running   0          13s
+$ for i in 0 1 2; do echo "--- metadata-$i"; kubectl -n delivery-steps logs metadata-$i -c gateway | grep svid; kubectl -n delivery-steps logs metadata-$i -c peer-bridge | grep svid; kubectl -n delivery-steps logs metadata-$i -c metad | grep elected; kubectl -n delivery-steps logs metadata-$i -c metad | tail -1; done
+--- metadata-0
+2026/12/10 00:38:13 svid id=spiffe://switchyard.lab/metadata/gateway serial=bfd11b119e5b6af38815ed18ce628572 expires=2026-12-10T00:42:03Z
+2026/12/10 00:38:13 svid id=spiffe://switchyard.lab/metadata/peer/1 serial=bee512c67c9fe2f485a2c8662c86ddd6 expires=2026-12-10T00:42:03Z
+applied peer=1 index=23 term=2615 digest=3eaf1601125e94677353a6b5dcacaf9810554193a4c0f74efae0901849560f75
+--- metadata-1
+2026/12/10 00:38:09 svid id=spiffe://switchyard.lab/metadata/gateway serial=bfd11b119e5b6af38815ed18ce628572 expires=2026-12-10T00:42:03Z
+2026/12/10 00:38:09 svid id=spiffe://switchyard.lab/metadata/peer/2 serial=8f083e65787006f7fed21618b1ddbbd0 expires=2026-12-10T00:42:03Z
+elected peer=2 term=2615
+applied peer=2 index=23 term=2615 digest=3eaf1601125e94677353a6b5dcacaf9810554193a4c0f74efae0901849560f75
+--- metadata-2
+2026/12/10 00:38:04 svid id=spiffe://switchyard.lab/metadata/gateway serial=bfd11b119e5b6af38815ed18ce628572 expires=2026-12-10T00:42:03Z
+2026/12/10 00:38:04 svid id=spiffe://switchyard.lab/metadata/peer/3 serial=86514b31611c34f63f1c4bb3e60fbfec expires=2026-12-10T00:42:03Z
+applied peer=3 index=23 term=2615 digest=3eaf1601125e94677353a6b5dcacaf9810554193a4c0f74efae0901849560f75
+$ bash ops/meta-client.sh delivery-steps metadata-writer put release lesson-09
+2026/12/10 00:38:42 svid id=spiffe://switchyard.lab/client/writer serial=5d361cc4047bc314e6fbcb860247da79 expires=2026-12-10T00:42:03Z
+metadata-0 → 503 upstream unavailable
+metadata-1 → 200 {"found":true,"value":"lesson-09"}
+metadata-2 → 503 upstream unavailable
+$ bash ops/meta-client.sh delivery-steps metadata-reader get release
+2026/12/10 00:38:47 svid id=spiffe://switchyard.lab/client/reader serial=64913e5ff4d6d72c9f0ea6b48a01863c expires=2026-12-10T00:42:03Z
+metadata-0 → 503 upstream unavailable
+metadata-1 → 200 {"found":true,"value":"lesson-09"}
+metadata-2 → 503 upstream unavailable
+$ bash ops/meta-client.sh delivery-steps metadata-reader put release lesson-09
+2026/12/10 00:38:52 svid id=spiffe://switchyard.lab/client/reader serial=64913e5ff4d6d72c9f0ea6b48a01863c expires=2026-12-10T00:42:03Z
+metadata-0 → 403 command forbidden
+metadata-1 → 403 command forbidden
+metadata-2 → 403 command forbidden
+$ kubectl -n spire logs daemonset/spire-agent | grep -E "PID attested|Fetched X.509 SVID" | grep -B1 "client/reader" | tail -2
+time="2026-12-10T00:38:51Z" level=debug msg="PID attested to have selectors" pid=41766 selectors="[type:\"k8s\" value:\"sa:metadata-reader\" type:\"k8s\" value:\"ns:delivery-steps\" type:\"k8s\" value:\"node-name:blueprint-delivery-control-plane\" type:\"k8s\" value:\"pod-uid:3fe0e43f-467e-4844-b5c5-f236ea80a8b3\" type:\"k8s\" value:\"pod-name:meta-client-metadata-reader\" type:\"k8s\" value:\"pod-image-count:1\" type:\"k8s\" value:\"pod-init-image-count:0\" type:\"k8s\" value:\"pod-image:docker.io/library/import-2026-12-10@sha256:3773197b68c51d90694d3f109be94089e2321fcdac768756360784b75815c78b\" type:\"k8s\" value:\"pod-image:docker.io/library/switchyard-delivery:identity\" type:\"k8s\" value:\"pod-label:app:metadata-client\" type:\"k8s\" value:\"container-name:client\" type:\"k8s\" value:\"container-image:docker.io/library/import-2026-12-10@sha256:3773197b68c51d90694d3f109be94089e2321fcdac768756360784b75815c78b\" type:\"k8s\" value:\"container-image:docker.io/library/switchyard-delivery:identity\"]" subsystem_name=workload_attestor
+time="2026-12-10T00:38:51Z" level=debug msg="Fetched X.509 SVID" count=1 method=FetchX509SVID pid=41766 registered=true service=WorkloadAPI spiffe_id="spiffe://switchyard.lab/client/reader" subsystem_name=endpoints ttl=191.001213242
+$ bash ops/meta-client.sh delivery-steps metadata-reader svid | openssl x509 -noout -serial -issuer -subject -dates -ext subjectAltName,extendedKeyUsage
+serial=64913E5FF4D6D72C9F0EA6B48A01863C
+issuer=C = US, O = SPIFFE, serialNumber = 48958832914578420510446688648376320770
+subject=C = US, O = SPIRE
+notBefore=Dec 10 00:36:53 2026 GMT
+notAfter=Dec 10 00:42:03 2026 GMT
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication, TLS Web Client Authentication
+X509v3 Subject Alternative Name: 
+    URI:spiffe://switchyard.lab/client/reader
+$ kubectl -n spire exec daemonset/spire-agent -- /opt/spire/bin/spire-agent api fetch x509 -socketPath /run/spire/sockets/spire-agent.sock
+rpc error: code = PermissionDenied desc = no identity issued
+command terminated with exit code 1
+$ kubectl -n delivery-steps logs metadata-0 -c gateway | grep svid
+2026/12/10 00:38:13 svid id=spiffe://switchyard.lab/metadata/gateway serial=bfd11b119e5b6af38815ed18ce628572 expires=2026-12-10T00:42:03Z
+2026/12/10 00:39:34 svid id=spiffe://switchyard.lab/metadata/gateway serial=946e02a66a97d1a22ba15f8686b5bb0 expires=2026-12-10T00:44:34Z
+2026/12/10 00:41:51 svid id=spiffe://switchyard.lab/metadata/gateway serial=f27468edae1065bad601516f4ad73f39 expires=2026-12-10T00:46:51Z
+$ kubectl -n delivery-steps get pods -l app=metadata -o custom-columns='NAME:.metadata.name,RESTARTS:.status.containerStatuses[*].restartCount,VOLUMES:.spec.volumes[*].name'
+NAME         RESTARTS   VOLUMES
+metadata-0   0,0,0      wal,sockets,spiffe
+metadata-1   0,0,0      wal,sockets,spiffe
+metadata-2   0,0,0      wal,sockets,spiffe

@@ -1,8 +1,8 @@
 # Tenancy and abuse control
 
-> Shared unit · Time: 3 weeks at 12–15 hours a week · Builds on [Core 03 Docker and Postgres](../../../2-core/03-docker-and-postgres/README.md) and [Core 08 Shipping safely](../../../2-core/08-shipping-safely/README.md) · Used by all three tracks · Status: ready
+> Shared unit · Time: 4 weeks at 12–15 hours a week · Builds on [Core 03 Docker and Postgres](../../../2-core/03-docker-and-postgres/README.md) and [Core 08 Shipping safely](../../../2-core/08-shipping-safely/README.md); lessons 09–10 also on [Kubernetes and delivery](../kubernetes-and-delivery/README.md) · Used by all three tracks · Status: ready
 
-Build a shared Switchyard jobs API for two tenant fixtures. Issue short-lived tokens and publish public keys, then verify tokens and enforce an explicit route policy. Bind tenant context to a PostgreSQL transaction and enforce it with row-level security. Start with an in-process token bucket and move its state to Redis so API instances share the same allowance.
+Build a shared Switchyard jobs API for two tenant fixtures. Issue short-lived tokens and publish public keys, then verify tokens and enforce an explicit route policy. Bind tenant context to a PostgreSQL transaction and enforce it with row-level security. Start with an in-process token bucket and move its state to Redis so API instances share the same allowance. Then give the services themselves identities: move the Kubernetes lab's metadata path from hand-issued certificates to short-lived SPIFFE identities issued by SPIRE, and finish with an access review that removes what nothing uses.
 
 Start with [Before you start](lessons/00-before-you-start.md).
 
@@ -18,6 +18,8 @@ Start with [Before you start](lessons/00-before-you-start.md).
 | 3 | 06 | [Share a bucket across API instances](lessons/06-share-a-bucket-across-api-instances.md) | Make refill and debit atomic in Redis. Send a retry delay when capacity runs out. |
 | 3 | 07 | [Wire and run the lab](lessons/07-wire-and-run-the-lab.md) | Use the issuer, verifier, policy, quota, and database through one loopback CLI. |
 | 3 | 08 | [Verify the tenant and quota boundaries](lessons/08-verify-the-tenant-and-quota-boundaries.md) | Prove isolation on a reused connection and catch doubled allowance when each replica has a separate bucket. |
+| 4 | 09 | [Get workload identities from the platform](lessons/09-get-workload-identities-from-the-platform.md) | Run SPIRE on kind. Move the gateway and the Raft voters to SVIDs chosen by what each workload is, rotate them without restarts, and watch the agent attest a process. |
+| 4 | 10 | [Review who can reach what](lessons/10-review-who-can-reach-what.md) | List every identity, service account, Secret and database grant next to evidence of use. Remove unused credentials and move the API off a superuser login. |
 
 This unit reworks the token, authorization, tenant, and rate-limit steps from [Safe shared queries](README.md).
 
@@ -27,15 +29,17 @@ The [gate](gate/README.md) checks token validation and rotation, the reader/writ
 
 The CLI runs on loopback with generated fixture credentials and an in-memory signing key. The rotation test coordinates overlap and refresh explicitly. Redis loss makes protected routes temporarily unavailable in shared quota mode so the service keeps its admission cap.
 
+Lessons 09 and 10 change the Kubernetes lab instead. The lesson replay checks their code offline: the SPIFFE TLS tests (a verified principal, rotation without a restart, a lookalike CA refused, a voter refusing the wrong voter), the chart rendered in both identity modes, and the Kubernetes unit's own gate, which must still pass. Their live steps are in the lessons, captured from a real kind cluster.
+
 ## What good looks like
 
 What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.
 
 | Level | Here, you can… |
 |---|---|
-| Junior | Explain a token refusal, a role refusal, a hidden job row, and a quota refusal. |
-| Intermediate | Scope a database transaction to one tenant and show that a pooled connection carries no tenant state into the next transaction. |
-| Senior | Use evidence to defend the key-overlap window, the runtime role grants, and the availability trade-off of the shared quota. |
+| Junior | Explain a token refusal, a role refusal, a hidden job row, and a quota refusal. Read a SPIFFE ID and say which workload holds it. |
+| Intermediate | Scope a database transaction to one tenant and show that a pooled connection carries no tenant state into the next transaction. Write registration entries whose selectors give each workload exactly one identity. |
+| Senior | Use evidence to defend the key-overlap window, the runtime role grants, and the availability trade-off of the shared quota. Run an access review that removes access nothing needs without breaking what something does. |
 
 ## Practice
 

@@ -35,6 +35,7 @@ You'll meet these in every lesson. Each lesson explains them properly when they 
 - **Go 1.26.6 or later**, from the core.
 - **Docker**, from Core 03. Lesson 04 starts a PostgreSQL container and lesson 06 a Redis one, both published only on loopback (127.0.0.1). The gate starts and removes its own.
 - **Bash, Python 3 and curl**, for the lab and the gate.
+- **For lessons 09 and 10 only:** the finished lab from the [Kubernetes and delivery](../../kubernetes-and-delivery/README.md) unit (its kind cluster, `kubectl` and `helm`), plus OpenSSL. Those two lessons work in that unit's directory.
 
 Check them:
 
@@ -78,7 +79,9 @@ Everything you write goes in that directory, as one Go module, `switchyard/tenan
 | 06 | The token bucket in Redis | Two "API instances" sharing one budget, and Redis paused |
 | 07 | The command that wires it all together | A full curl session: tokens, jobs, 429s, two instances, a Redis outage |
 | 08 | The live test | The gate, and a one-word bug that only one check catches |
+| 09 | SPIRE on the Kubernetes lab; SPIFFE TLS for the gateway, the voters and a client | Voters that couldn't elect a leader, electing again on SVIDs; the agent's attestation of a process; rotation with no restarts; an entry that makes a stranger the writer |
+| 10 | An access review script, and a least-privilege database login | The review before and after; a job run end to end on the new login; a grant cut too far |
 
-Lessons 01–03 need only Go. From lesson 04 on, the lab containers stay running between lessons; lesson 08 removes them.
+Lessons 01–03 need only Go. From lesson 04 on, the lab containers stay running between lessons; lesson 08 removes them. Lessons 09 and 10 use the Kubernetes lab instead.
 
 Read more: [OWASP Multi-Tenant Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html), a short checklist of the ways shared systems leak between tenants.

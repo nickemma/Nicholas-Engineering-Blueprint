@@ -354,7 +354,7 @@ postgres → Connection timed out after 4002 milliseconds
 
 The impostor got straight through to the jobs API: `jobs → 200`. NetworkPolicy doesn't know *which* program sent a packet; it knows the sending Pod's labels, and anyone who can create a Pod in the namespace can choose them. PostgreSQL still timed out, because its policy admits only `app=jobs` and `app=migrate`; a different false label would have opened that too.
 
-Labels are only as trustworthy as the permission to set them. That's why lesson 09 gave the scaler no right to create Pods, and why a real cluster pairs network policy with RBAC that limits who may create Pods at all, and often with a network plugin that can check a workload's identity (a service account or a certificate) instead of a label.
+Labels are only as trustworthy as the permission to set them. That's why lesson 09 gave the scaler no right to create Pods, and why a real cluster pairs network policy with RBAC that limits who may create Pods at all, and often with a network plugin that can check a workload's identity (a service account or a certificate) instead of a label. The Tenancy and abuse control unit's [lesson 09](../../tenancy-and-abuse-control/lessons/09-get-workload-identities-from-the-platform.md) gives this lab's metadata path identities like that.
 
 ## Check it
 

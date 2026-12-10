@@ -180,7 +180,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
      ┌──────────┼──────────────┐
      ▼          ▼              ▼
  AI INFRA    STORAGE       CLOUD & NETWORK
- (~34 wk)    (~27 wk)      (~25 wk)
+ (~35 wk)    (~28 wk)      (~26 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
 
@@ -254,7 +254,7 @@ Written once, and pulled by the tracks that need them. If you take a second trac
 
 Pick one. Each lists the shared units it needs.
 
-**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~34 weeks with units). Needs: Kubernetes and delivery; Tenancy and abuse control.
+**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~35 weeks with units). Needs: Kubernetes and delivery; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -264,7 +264,7 @@ Pick one. Each lists the shared units it needs.
 | [04 Securing the AI layer](3-tracks/ai-infrastructure/04-securing-the-ai-layer/README.md) | A tool-using agent, attacked with real prompt injection, then defended outside the model | Pass the adversarial suite against a scripted model; remove each of six defences, from approval to the tool server's tenant check, and see each caught | 9 | Ready |
 | [05 Capstone: an inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | A packaged streaming chat gateway with a CPU model benchmark and before-and-after profiles | Match the stream contract in both decoder builds, exclude incomplete streams from goodput, and separate parser speed from client latency | 2 | Ready |
 
-**[Storage engines](3-tracks/storage-engines/README.md)** (~27 weeks with units). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
+**[Storage engines](3-tracks/storage-engines/README.md)** (~28 weeks with units). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -274,7 +274,7 @@ Pick one. Each lists the shared units it needs.
 | [04 Integrity and encryption](3-tracks/storage-engines/04-integrity-and-encryption/README.md) | Tenant-scoped storage, encrypted values, and a witnessed job-event log | Verify tenant boundaries, reject invalid ciphertext, and check audit replay and checkpoint continuity | 2 | Ready |
 | [05 Capstone: a distributed KV store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | A three-peer Go/Rust key-value service with a reproducible YCSB benchmark | Recover a committed write after leader loss, rebuild a lagging Rust projection, and compare read paths with matched workloads and profiles | 2 | Ready |
 
-**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~25 weeks with units). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
+**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~26 weeks with units). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|

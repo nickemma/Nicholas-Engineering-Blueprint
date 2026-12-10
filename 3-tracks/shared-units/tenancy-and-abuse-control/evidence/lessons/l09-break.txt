@@ -1,0 +1,33 @@
+$ (cd core && go test -count=1 -run SPIFFE ./internal/edge)
+--- FAIL: TestSPIFFEPrincipalIsTheVerifiedID (0.01s)
+    spiffe_test.go:149: principal = ""
+--- FAIL: TestSPIFFERotationNeedsNoRestart (0.01s)
+    spiffe_test.go:169: serial 2 → 4, principal ""
+2026/12/09 16:37:19 http: TLS handshake error from 127.0.0.1:59806: x509svid: could not verify leaf certificate: x509: certificate signed by unknown authority (possibly because of "x509: ECDSA verification failure" while trying to verify candidate authority certificate "serial:1")
+FAIL
+FAIL	switchyard/metad/internal/edge	0.025s
+FAIL
+$ bash ops/meta-client.sh delivery-steps default put release stolen
+2026/12/10 00:43:29 no SVID from /spiffe-workload-api/spire-agent.sock: context deadline exceeded
+$ kubectl -n spire logs daemonset/spire-agent --since=2m | grep "No identity issued" | tail -1
+time="2026-12-10T00:43:28Z" level=error msg="No identity issued" method=FetchX509SVID pid=44828 registered=false service=WorkloadAPI subsystem_name=endpoints
+$ broad=$(kubectl -n spire exec spire-server-0 -- /opt/spire/bin/spire-server entry create -parentID spiffe://switchyard.lab/node/kind -spiffeID spiffe://switchyard.lab/client/writer -selector k8s:ns:delivery-steps | awk '/^Entry ID/ {print $4}')
+$ bash ops/meta-client.sh delivery-steps default put release stolen
+2026/12/10 00:43:42 svid id=spiffe://switchyard.lab/client/writer serial=628eb3f8cbdee40b5b493caf27c32865 expires=2026-12-10T00:48:41Z
+metadata-0 → 503 upstream unavailable
+metadata-1 → 200 {"found":true,"value":"stolen"}
+metadata-2 → 503 upstream unavailable
+$ kubectl -n delivery-steps logs metadata-0 -c gateway | grep svid | tail -1
+2026/12/10 00:43:41 svid id=spiffe://switchyard.lab/metadata/gateway serial=f27468edae1065bad601516f4ad73f39 expires=2026-12-10T00:46:51Z
+$ kubectl -n spire exec spire-server-0 -- /opt/spire/bin/spire-server entry delete -entryID "$broad"
+Deleted entry with ID: 958be789-3973-4f7a-badc-23bdf2ce5a15
+
+Deleted 1 entries successfully
+$ bash ops/meta-client.sh delivery-steps default put release stolen-again
+2026/12/10 00:43:53 svid id=spiffe://switchyard.lab/client/writer serial=628eb3f8cbdee40b5b493caf27c32865 expires=2026-12-10T00:48:41Z
+metadata-0 → 503 upstream unavailable
+metadata-1 → 200 {"found":true,"value":"stolen-again"}
+metadata-2 → 503 upstream unavailable
+$ sleep 10
+$ bash ops/meta-client.sh delivery-steps default put release stolen-again
+2026/12/10 00:44:37 no SVID from /spiffe-workload-api/spire-agent.sock: context deadline exceeded

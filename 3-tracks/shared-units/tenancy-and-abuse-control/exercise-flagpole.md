@@ -51,7 +51,7 @@ curl -s https://eval.flagpole.local/v1/evaluate -H "Authorization: Bearer $APP_T
 4. Per-organisation rate limits on evaluation (default 200 a second, burst 400), shared through Redis, failing open to local buckets, `429` with `Retry-After`. **And a limit per client address on requests with no valid token** (Switchyard's open T19).
 
 **Between services.**
-5. Mutual TLS between `flagpole-eval`, `flagpole-admin`, and the issuer, with SPIFFE-style identities, certificates that last a day, and renewal without restarts. Show a CA rotation under load with no errors.
+5. Mutual TLS between `flagpole-eval`, `flagpole-admin`, and the issuer, with SPIFFE-style identities, certificates that last a day, and renewal without restarts. Show a CA rotation under load with no errors. [Lesson 09](lessons/09-get-workload-identities-from-the-platform.md) does this for Switchyard with SPIRE on kind: now do it for Flagpole's services, with your own registration entries, and show that a Pod with no entry gets no identity.
 6. Webhooks on every flag change: Standard Webhooks signatures, a replay window, rotation with two signatures, SSRF checks at dial time, and a delivery worker that can't hold back anything else.
 
 **Secrets and data.**

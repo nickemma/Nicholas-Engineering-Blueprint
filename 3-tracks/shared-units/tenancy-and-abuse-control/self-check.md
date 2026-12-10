@@ -49,9 +49,22 @@ Answer from memory, then check yourself against the lessons.
 20. Why does the live test use a one-connection pool, and which bug does it catch that the HTTP checks miss?
 21. What does the gate's negative control prove, and why must it fail with an exact message?
 
+### 09 Get workload identities from the platform
+
+22. How does the SPIRE agent know which Pod a process belongs to, and what did the server check before it trusted the agent?
+23. Why does the gateway build its TLS configuration on every handshake, and why does it insist on one SPIFFE ID?
+24. Why did go-spiffe's ready-made server configuration leave every caller with an empty principal?
+25. You delete a registration entry. What stops at once, and what keeps working, for how long?
+
+### 10 Review who can reach what
+
+26. Why do permissions come from configuration and evidence of use from logs and statistics, and never the other way round?
+27. The table statistics said no row was ever deleted. Why does the API's login still have `DELETE` on one table?
+28. Which grant did the statistics miss entirely, and how did its absence show up?
+
 ## From memory
 
-Draw the path from client credentials to a tenant-scoped query and a budget decision. Label the component that decides each refusal (`401`, `403`, `404`, `429`, `503`) and the evidence you'd collect when that decision is wrong. Then run the gate and compare.
+Draw the path from client credentials to a tenant-scoped query and a budget decision. Label the component that decides each refusal (`401`, `403`, `404`, `429`, `503`) and the evidence you'd collect when that decision is wrong. Then run the gate and compare. Then draw lesson 09's path from a process to an SVID, and label who checks what at each hop.
 
 ## After the extensions
 

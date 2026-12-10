@@ -1,0 +1,24 @@
+$ kubectl -n delivery-steps exec postgres-0 -- psql -U switchyard -d switchyard -c 'REVOKE USAGE ON SEQUENCE switchyard_fence FROM switchyard_app'
+REVOKE
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null 2>&1 & sleep 2
+$ curl -s localhost:18080/jobs -H 'Content-Type: application/json' -d '{"description":"no fence","duration_ms":0}'; echo
+{"id":124,"state":"queued","description":"no fence","duration_ms":0,"created_at":"2026-12-10T00:57:14.887301Z","updated_at":"2026-12-10T00:57:14.887301Z"}
+
+$ sleep 5; curl -s localhost:18080/jobs/124; echo
+{"id":124,"state":"queued","description":"no fence","duration_ms":0,"created_at":"2026-12-10T00:57:14.887301Z","updated_at":"2026-12-10T00:57:14.887301Z"}
+
+$ kill %1
+$ kubectl -n delivery-steps logs deployment/jobs --since=30s | grep -v '"route":"GET /' | tail -3
+{"time":"2026-12-10T00:56:55.83968532Z","level":"INFO","msg":"request","method":"POST","route":"POST /jobs","status":201,"duration_ms":2}
+{"time":"2026-12-10T00:57:14.890244004Z","level":"INFO","msg":"request","method":"POST","route":"POST /jobs","status":201,"duration_ms":3}
+$ kubectl -n delivery-steps logs deployment/worker --since=2m | grep 'lease failed' | tail -1
+{"time":"2026-12-10T00:57:28.795497055Z","level":"WARN","msg":"lease failed","error":"failed after 8 attempts: rpc error: code = Internal desc = internal error"}
+$ kubectl -n delivery-steps logs postgres-0 --since=2m | grep 'permission denied' | tail -1
+2026-12-10 00:57:31.147 UTC [11519] ERROR:  permission denied for sequence switchyard_fence
+$ kubectl -n delivery-steps exec postgres-0 -- psql -U switchyard -d switchyard -c 'GRANT USAGE ON SEQUENCE switchyard_fence TO switchyard_app'
+GRANT
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null 2>&1 & sleep 5
+$ curl -s localhost:18080/jobs/124; echo
+{"id":124,"state":"completed","description":"no fence","duration_ms":0,"created_at":"2026-12-10T00:57:14.887301Z","updated_at":"2026-12-10T00:57:32.957055Z"}
+
+$ kill %1
