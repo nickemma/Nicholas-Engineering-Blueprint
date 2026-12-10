@@ -1,1 +1,4 @@
 ok   3-tracks/shared-units/tenancy-and-abuse-control (731 steps)
+
+# Offline replay after Kubernetes lesson 11 was added, 2026-12-10
+ok   3-tracks/shared-units/tenancy-and-abuse-control (754 steps, 804 s)

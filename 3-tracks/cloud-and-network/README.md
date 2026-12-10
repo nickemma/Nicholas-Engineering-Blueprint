@@ -1,6 +1,6 @@
 # Track: Cloud and network
 
-> About 26 weeks: 13 of its own, plus 13 in shared units · Builds on: the end of the core · Status: ready
+> About 27 weeks: 13 of its own, plus 14 in shared units · Builds on: the end of the core · Status: ready
 
 ## Who it's for
 
@@ -14,7 +14,7 @@ Network Software Engineer; Edge Engineer; Platform Engineer; Infrastructure Engi
 
 Skip any you've already done on another track.
 
-- [Kubernetes and delivery](../shared-units/kubernetes-and-delivery/README.md) (5 weeks)
+- [Kubernetes and delivery](../shared-units/kubernetes-and-delivery/README.md) (6 weeks)
 - [AWS and Terraform](../shared-units/aws-and-terraform/README.md) (2 weeks)
 - [Messaging and resilience](../shared-units/messaging-and-resilience/README.md) (2 weeks)
 - [Tenancy and abuse control](../shared-units/tenancy-and-abuse-control/README.md) (4 weeks)

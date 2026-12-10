@@ -1,6 +1,6 @@
 # AWS and Terraform · Evidence
 
-The reference run used Terraform 1.15.8 and AWS provider 6.66.0. The [gate capture](gate.txt) shows validation, both mock plans, the CI identity's trust tests, the SQS receipt test, and the expected failure of the widened-ingress variant.
+The gate was recaptured on 2026-12-10 with Terraform 1.15.8, AWS provider 6.66.0, and Go 1.27.4. The [gate capture](gate.txt) shows validation, the mock deployment and restore plans, CI trust, regional replication, the SQS receipt test, and the expected failure of the widened-ingress variant.
 
 The [clean lesson replay](replay.txt) rebuilt the unit and ran its checks from a new scratch directory.
 
@@ -13,11 +13,11 @@ The [clean lesson replay](replay.txt) rebuilt the unit and ran its checks from a
   - lesson 02's plan failing without credentials (9 s spent trying the EC2 metadata service), the 35-resource plan, and the database rule opened to the internet validating without complaint;
   - lesson 03's delivery policy, readable once the queue ARNs are overridden;
   - lesson 03's CI identity (step 6, added 2026-12-09): `init` reusing `infra/`'s provider, the trust tests, the trust policy in the plan, and the test failing when the trust is loosened to `StringLike` with `*`;
-  - lesson 04's service counts, database and container definition;
+  - lesson 04's service counts, database and container definition, plus the regional replication and latest-point restore plans captured on 2026-12-10;
   - lesson 05's queue test, and the same test failing with the delete moved before the handler.
 - `gate.txt` (above) was recaptured from the staged final code.
 
-Changes to the final code in this rebuild, all outside its behaviour:
+Changes during the original 2026-12-01 rebuild:
 
 - **Comments.** Seven comments in `ecs.tf` and `alarms.tf` referred to steps, a Helm hook and a game day from an older version of the Blueprint. Two were wrong:
   - one said releases "replace tasks without dropping below the desired count", when 0%/100% does the opposite, on purpose;

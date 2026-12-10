@@ -19,6 +19,12 @@ terraform -chdir=ci init -backend=false -input=false -lockfile=readonly -no-colo
   "-plugin-dir=$PWD/infra/.terraform/providers" >/dev/null
 terraform -chdir=ci validate -no-color
 terraform -chdir=ci test -no-color
+# The copies in a second region: database backups and release images (lesson 04).
+terraform -chdir=recovery fmt -check -recursive
+terraform -chdir=recovery init -backend=false -input=false -lockfile=readonly -no-color \
+  "-plugin-dir=$PWD/infra/.terraform/providers" >/dev/null
+terraform -chdir=recovery validate -no-color
+terraform -chdir=recovery test -no-color
 (cd queue && go vet ./... && go test -race -count=1 -v ./...)
 
 mkdir "$work/negative"

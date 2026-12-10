@@ -15,6 +15,8 @@ plan.tftest.hcl
     mock provider + fixed identities  →  plan  →  asserts on planned values
     run "bootstrap_then_review"        services at 0; entry, database, tasks, roles, queues, alarms
     run "after_migration"              services at 1; replacement never overlaps; image pinned
+    run "restore_in_another_region"    in us-west-2, the database restored from the copied backups
+    run "restore_at_drill_cutoff"      freeze the recovery point and give account-wide resources unique names
 
 gate: fmt → init → validate → test → queue tests → a copy with the database opened → must FAIL on DATABASE_INGRESS
 ~~~
@@ -182,6 +184,43 @@ run "after_migration" {
     error_message = "Start one coordinator, preserve the verified digest, and replace without overlapping coordinators."
   }
 }
+run "restore_in_another_region" {
+  command = plan
+  variables {
+    region               = "us-west-2"
+    availability_zones   = ["us-west-2a", "us-west-2b"]
+    restore_from_backups = "arn:aws:rds:us-west-2:123456789012:auto-backup:ab-fixture"
+  }
+  assert {
+    condition = (
+      length(aws_db_instance.main.restore_to_point_in_time) == 1 &&
+      aws_db_instance.main.restore_to_point_in_time[0].source_db_instance_automated_backups_arn == var.restore_from_backups &&
+      aws_db_instance.main.restore_to_point_in_time[0].use_latest_restorable_time == true
+    )
+    error_message = "RESTORE: in recovery, start the database from the newest point in the replicated backups"
+  }
+}
+
+run "restore_at_drill_cutoff" {
+  command = plan
+  variables {
+    region               = "us-west-2"
+    availability_zones   = ["us-west-2a", "us-west-2b"]
+    restore_from_backups = "arn:aws:rds:us-west-2:123456789012:auto-backup:ab-fixture"
+    restore_at           = "2026-12-10T12:34:00Z"
+  }
+  assert {
+    condition = (
+      aws_db_instance.main.restore_to_point_in_time[0].restore_time == var.restore_at &&
+      aws_db_instance.main.restore_to_point_in_time[0].use_latest_restorable_time != true &&
+      aws_iam_role.execution.name == "switchyard-execution-us-west-2" &&
+      aws_iam_role.delivery.name == "switchyard-delivery-us-west-2" &&
+      aws_iam_role.delivery_execution.name == "switchyard-delivery-execution-us-west-2" &&
+      aws_budgets_budget.monthly[0].name == "switchyard-monthly-us-west-2"
+    )
+    error_message = "DRILL: restore at the chosen point and keep account-wide names distinct"
+  }
+}
 ~~~
 
 The top of the file gives the mock **fixed identities**:
@@ -192,7 +231,7 @@ The top of the file gives the mock **fixed identities**:
 
 Without these, every ID would be invented or "known after apply", and "this rule references that group" couldn't be compared. The `variables` add an `alert_email`, so the budget is planned too.
 
-Then two `run` blocks, each a plan with assertions. Each `assert` has a `condition` that must be true, and an `error_message` printed if it isn't. **`bootstrap_then_review`**, with the default inputs, checks:
+Then four `run` blocks, each a plan with assertions. Each `assert` has a `condition` that must be true, and an `error_message` printed if it isn't. **`bootstrap_then_review`**, with the default inputs, checks:
 
 1. **Services at zero** before the migration.
 2. **The entry**: an HTTPS listener on 443, an internet-facing load balancer, and the ingress rule's range equal to `var.client_cidr`.
@@ -213,6 +252,8 @@ Then two `run` blocks, each a plan with assertions. Each `assert` has a `conditi
 - the API's deployment at 0% minimum and 100% maximum, so releases never overlap coordinators;
 - the API's image exactly equal to the digest you supplied.
 
+**`restore_in_another_region`** plans the lab in `us-west-2` with lesson 04's restore option, and checks that the database is restored from exactly the backups named, at the newest restorable time. A run's `variables` override the file's, so the other inputs stay as they were. **`restore_at_drill_cutoff`** checks that the drill can pin the recovery point and create its own IAM roles and budget alongside the source stack.
+
 `jsondecode(...)` turns the JSON that `jsonencode` produced back into values, so the test can check one field of a policy or a container definition.
 
 ### Step 2: Run the gate
@@ -229,10 +270,12 @@ Success! The configuration is valid.
 tests/plan.tftest.hcl... in progress
   run "bootstrap_then_review"... pass
   run "after_migration"... pass
+  run "restore_in_another_region"... pass
+  run "restore_at_drill_cutoff"... pass
 tests/plan.tftest.hcl... tearing down
 tests/plan.tftest.hcl... pass
 
-Success! 2 passed, 0 failed.
+Success! 4 passed, 0 failed.
 Success! The configuration is valid.
 
 tests/trust.tftest.hcl... in progress
@@ -242,12 +285,21 @@ tests/trust.tftest.hcl... tearing down
 tests/trust.tftest.hcl... pass
 
 Success! 2 passed, 0 failed.
+Success! The configuration is valid.
+
+tests/replication.tftest.hcl... in progress
+  run "replicated"... pass
+  run "same_region_refused"... pass
+tests/replication.tftest.hcl... tearing down
+tests/replication.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
 ?   	switchyard/cloud/cmd/cloud-delivery	[no test files]
 === RUN   TestFailedHandlerKeepsMessage
     delivery_test.go:72: failed handler kept the message eligible for redelivery; success deleted the second receipt
 --- PASS: TestFailedHandlerKeepsMessage (0.00s)
 PASS
-ok  	switchyard/cloud/internal/sqsprobe	1.037s
+ok  	switchyard/cloud/internal/sqsprobe	1.043s
 DATABASE_INGRESS: PostgreSQL must accept only the API security group.
 negative control: rejected the widened PostgreSQL ingress
 ~~~
@@ -255,8 +307,8 @@ negative control: rejected the widened PostgreSQL ingress
 The gate:
 
 1. Checks formatting and initialises, using the lock file read-only, so a provider that doesn't match the pinned checksums fails.
-2. Validates, and runs both test runs: every assertion holds.
-3. Does the same for `ci/`, lesson 03's CI identity: the trust policy is exactly one branch of one repository, and a wildcard repository is refused.
+2. Validates, and runs the four test runs: every assertion holds.
+3. Does the same for `ci/`, lesson 03's CI identity: the trust policy is exactly one branch of one repository, and a wildcard repository is refused. And for `recovery/`, lesson 04's copies: the backups and the images both go to the recovery region, and a recovery region equal to the lab's is refused.
 4. Runs lesson 05's queue test.
 5. Copies the configuration into a temporary directory and makes **lesson 02's "Break it"** change: the database rule gets `cidr_ipv4 = "0.0.0.0/0"` instead of the API's group.
 6. Runs the tests on that copy. They must **fail**, and the failure must contain `DATABASE_INGRESS`, the assertion written to catch exactly this. It does.
@@ -273,7 +325,8 @@ The tests prove the configuration says what you intended. They can't prove AWS a
 - that the migration succeeds;
 - that the health check passes;
 - that the alarm fires;
-- that the budget email arrives.
+- that the budget email arrives;
+- how much a restore in the second region loses, and how long it takes.
 
 If you have a sandbox AWS account, the [optional cloud exercise](../cloud-exercise.md) walks through building the stack for real, checking each of those, and tearing it all down. Read its cost warning first.
 

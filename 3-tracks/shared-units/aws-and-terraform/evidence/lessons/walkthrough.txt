@@ -444,6 +444,67 @@ $ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_ecs_task_defin
 $ bash -n ops/build-images.sh && echo syntax-ok
 syntax-ok
 [exit 0]
+=== L04 step 6 · regional copies and restore
+$ terraform -chdir=recovery init -no-color -plugin-dir="$PWD/infra/.terraform/providers" | grep -E "Installed|successfully"
+- Installed hashicorp/aws v6.66.0 (unauthenticated)
+Terraform has been successfully initialized!
+$ terraform -chdir=recovery test -no-color
+tests/replication.tftest.hcl... in progress
+  run "replicated"... pass
+  run "same_region_refused"... pass
+tests/replication.tftest.hcl... tearing down
+tests/replication.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
+$ terraform -chdir=recovery test -verbose -no-color 2>/dev/null | sed -n '/# aws_db_instance_automated_backups_replication.main will be created/,/^    }/p'
+  # aws_db_instance_automated_backups_replication.main will be created
+  + resource "aws_db_instance_automated_backups_replication" "main" {
+      + id                     = (known after apply)
+      + kms_key_id             = "arn:aws:kms:us-west-2:123456789012:key/fixture"
+      + region                 = "us-west-2"
+      + retention_period       = 7
+      + source_db_instance_arn = "arn:aws:rds:us-east-1:123456789012:db:switchyard"
+    }
+$ terraform -chdir=recovery test -verbose -no-color 2>/dev/null | sed -n '/# aws_ecr_replication_configuration.release will be created/,/^    }/p'
+  # aws_ecr_replication_configuration.release will be created
+  + resource "aws_ecr_replication_configuration" "release" {
+      + id          = (known after apply)
+      + region      = (known after apply)
+      + registry_id = (known after apply)
+
+      + replication_configuration {
+          + rule {
+              + destination {
+                  + region      = "us-west-2"
+                  + registry_id = "123456789012"
+                }
+              + repository_filter {
+                  + filter      = "switchyard"
+                  + filter_type = "PREFIX_MATCH"
+                }
+            }
+        }
+    }
+$ terraform -chdir=infra test -verbose -no-color | grep -E '^Plan:|restore_to_point_in_time'
+Plan: 64 to add, 0 to change, 0 to destroy.
+$ terraform -chdir=infra test -verbose -no-color -var region=us-west-2 -var 'availability_zones=["us-west-2a","us-west-2b"]' -var restore_from_backups=arn:aws:rds:us-west-2:123456789012:auto-backup:ab-example | sed -n '/restore_to_point_in_time {/,/}/p;/^Plan:/p'
+      + restore_to_point_in_time {
+          + source_db_instance_automated_backups_arn = "arn:aws:rds:us-west-2:123456789012:auto-backup:ab-example"
+          + use_latest_restorable_time               = true
+        }
+Plan: 64 to add, 0 to change, 0 to destroy.
+$ terraform -chdir=infra test -no-color -var restore_from_backups=arn:aws:rds:us-west-2:123456789012:db:switchyard 2>&1 | sed -n '/Error: Invalid value/,/validation rule/p'
+Error: Invalid value for variable
+
+  on variables.tf line 59:
+  59: variable "restore_from_backups" {
+    ├────────────────
+    │ var.restore_from_backups is "arn:aws:rds:us-west-2:123456789012:db:switchyard"
+
+Give the ARN of an RDS automated backup
+(arn:aws:rds:REGION:ACCOUNT:auto-backup:...).
+
+This was checked by the validation rule at variables.tf:63,3-13.
 === L05
 $ (cd queue && go vet ./... && go test -race -count=1 -v ./...)
 ?   	switchyard/cloud/cmd/cloud-delivery	[no test files]

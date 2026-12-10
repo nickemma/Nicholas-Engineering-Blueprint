@@ -134,7 +134,7 @@ resource "aws_cloudwatch_metric_alarm" "db_storage" {
 # emails you before a forgotten "terraform destroy" becomes expensive.
 resource "aws_budgets_budget" "monthly" {
   count        = var.alert_email == "" ? 0 : 1
-  name         = "switchyard-monthly"
+  name         = "switchyard-monthly${local.recovery_suffix}"
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)
   limit_unit   = "USD"
@@ -156,6 +156,8 @@ resource "aws_budgets_budget" "monthly" {
   }
 }
 ~~~
+
+The budget name uses lesson 04’s recovery suffix so both stacks can have a budget in the same account.
 
 - An **SNS topic** is a broadcast channel; alarms publish to it, and subscribers receive the message. The email subscription only exists if `alert_email` is set. AWS emails a confirmation link first, and nothing is delivered until you click it.
 - **`api_errors`** divides the load balancer's 5xx count by its request count, per 5-minute period, using **metric math** (`errors / requests`). It fires when more than 1.44% of requests fail in two periods in a row. That number is a **burn rate**: with an error budget of 0.1% failed requests, failing at 14.4 times that rate would use up a month's budget in about two days. `treat_missing_data = "notBreaching"` means no traffic isn't an outage.

@@ -1,0 +1,429 @@
+$ kubectl get pv -o custom-columns=CLAIM:.spec.claimRef.name,PATH:.spec.hostPath.path,NODE:.spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values[0]
+CLAIM             PATH                                                                                                  NODE
+wal-metadata-1    /var/local-path-provisioner/pvc-0e48ebde-a56a-4ea1-9fcb-e6491e15df92_delivery-steps_wal-metadata-1    blueprint-delivery-control-plane
+wal-metadata-0    /var/local-path-provisioner/pvc-2660e4d0-56e9-4e45-91b9-02942dcca010_delivery-steps_wal-metadata-0    blueprint-delivery-control-plane
+wal-metadata-2    /var/local-path-provisioner/pvc-a1b5753d-d774-4e46-b81b-37e415603dc5_delivery-steps_wal-metadata-2    blueprint-delivery-control-plane
+data-postgres-0   /var/local-path-provisioner/pvc-cfa2bb9a-7fd6-4c4a-919f-334a52747a7e_delivery-steps_data-postgres-0   blueprint-delivery-control-plane
+$ docker exec blueprint-delivery-control-plane sh -c 'ls /var/local-path-provisioner/*metadata-0/ /var/local-path-provisioner/*postgres-0/pgdata | head -8'
+/var/local-path-provisioner/pvc-2660e4d0-56e9-4e45-91b9-02942dcca010_delivery-steps_wal-metadata-0/:
+raft.klog
+
+/var/local-path-provisioner/pvc-cfa2bb9a-7fd6-4c4a-919f-334a52747a7e_delivery-steps_data-postgres-0/pgdata:
+PG_VERSION
+base
+global
+pg_commit_ts
+
+$ helm get values delivery -n delivery-steps -o yaml > ops/values-lab.yaml
+$ cat ops/values-lab.yaml
+canaryImage: localhost:15119/delivery@sha256:4d6e4b3fe0c1e9a73b3b55c0a70b10acca13c96d1c468f6f8190eee9ecd2e30c
+image: localhost:15119/delivery@sha256:4d6e4b3fe0c1e9a73b3b55c0a70b10acca13c96d1c468f6f8190eee9ecd2e30c
+metadata:
+  enabled: true
+networkPolicy: true
+observability:
+  enabled: true
+scaler:
+  enabled: true
+stableImage: localhost:15119/delivery@sha256:4d6e4b3fe0c1e9a73b3b55c0a70b10acca13c96d1c468f6f8190eee9ecd2e30c
+
+$ openssl x509 -enddate -noout -in .lab/step-secrets/peers/0.crt
+notAfter=Dec 11 15:33:21 2026 GMT
+$ date -u
+Thu Dec 10 15:54:06 UTC 2026
+
+$ bash ops/lab-secrets.sh delivery-steps "$PWD/.lab/step-secrets" 2>/dev/null
+secret/switchyard-db configured
+secret/switchyard-gateway configured
+secret/switchyard-peers configured
+$ kubectl -n delivery-steps rollout restart statefulset/metadata
+statefulset.apps/metadata restarted
+$ kubectl -n delivery-steps rollout status statefulset/metadata --timeout=180s
+Waiting for partitioned roll out to finish: 0 out of 3 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for partitioned roll out to finish: 1 out of 3 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for partitioned roll out to finish: 2 out of 3 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 3 new pods have been updated...
+$ openssl x509 -enddate -noout -in .lab/step-secrets/peers/0.crt
+notAfter=Dec 11 15:54:10 2026 GMT
+
+$ bash ops/backup-store.sh blueprint-delivery-backup 18333 .lab/backup
+backup store: http://blueprint-delivery-backup:8333/backups (from the host: http://127.0.0.1:18333/backups)
+$ kubectl -n delivery-steps create secret generic backup-store --from-file=.lab/backup/url --from-file=.lab/backup/access-key --from-file=.lab/backup/secret-key
+secret/backup-store created
+$ export BACKUP_URL=$(cat .lab/backup/host-url) BACKUP_ACCESS_KEY=$(cat .lab/backup/access-key) BACKUP_SECRET_KEY=$(cat .lab/backup/secret-key)
+$ date > /tmp/hello && sh chart/files/backup/store.sh put hello.txt /tmp/hello
+$ sh chart/files/backup/store.sh list
+2026-12-10T15:55:01.000Z 29 hello.txt
+$ sh chart/files/backup/store.sh get missing.txt /tmp/missing; echo "exit $?"
+curl: (22) The requested URL returned error: 404
+exit 22
+
+$ docker build -q --provenance=false -t switchyard-postgres:17 -f ops/postgres.Dockerfile ops
+sha256:a890a6146284f9ec94e6d5bfeb0144d2d15c2d48afb13ecd8f9b13dbb2e70c54
+$ bash ops/publish.sh switchyard-postgres:17 localhost:15119/postgres:17 2>/dev/null > .lab/postgres.ref
+$ bash ops/sign.sh "$(cat .lab/postgres.ref)" .lab/signing/lab.key 2>/dev/null
+$ bash ops/verify-release.sh "$(cat .lab/postgres.ref)" .lab/signing/lab.pub 2>/dev/null
+signature and SPDX attestation verified for localhost:15119/postgres@sha256:a890a6146284f9ec94e6d5bfeb0144d2d15c2d48afb13ecd8f9b13dbb2e70c54
+
+$ kubectl -n delivery-steps delete job migrate
+job.batch "migrate" deleted from delivery-steps namespace
+$ helm upgrade delivery chart -n delivery-steps -f ops/values-lab.yaml | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 4
+$ kubectl -n delivery-steps rollout status statefulset/postgres --timeout=180s
+Waiting for partitioned roll out to finish: 0 out of 1 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+$ kubectl -n delivery-steps wait --for=condition=complete job/migrate --timeout=150s
+job.batch/migrate condition met
+$ kubectl -n delivery-steps create job --from=cronjob/dump dump-now
+job.batch/dump-now created
+$ kubectl -n delivery-steps wait --for=condition=complete job/dump-now --timeout=90s
+job.batch/dump-now condition met
+$ kubectl -n delivery-steps logs job/dump-now
+dump 20261210T155817Z: 9454 bytes
+$ sh chart/files/backup/store.sh list dumps/
+2026-12-10T15:58:17.000Z 9454 dumps/20261210T155817Z.dump
+
+$ sh chart/files/backup/store.sh get dumps/20261210T155817Z.dump /tmp/switchyard.dump
+$ docker run --rm -v /tmp/switchyard.dump:/switchyard.dump:ro postgres:17 pg_restore -l /switchyard.dump | grep -E "^;.*(Archive created|Dumped from)|TABLE DATA"
+; Archive created at 2026-12-10 15:58:17 UTC
+;     Dumped from database version: 17.11 (Debian 17.11-1.pgdg13+2)
+3454; 0 16403 TABLE DATA public job_effects switchyard
+3453; 0 16391 TABLE DATA public jobs switchyard
+3451; 0 16385 TABLE DATA public schema_migrations switchyard
+3455; 0 16413 TABLE DATA public submission_keys switchyard
+
+$ helm upgrade delivery chart -n delivery-steps -f ops/values-lab.yaml | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 5
+$ kubectl -n delivery-steps rollout status statefulset/postgres --timeout=180s
+Waiting for partitioned roll out to finish: 0 out of 1 new pods have been updated...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+$ bash ops/base-backup.sh delivery-steps
+NOTICE:  all required WAL segments have been archived
+base backup 20261210T155840Z: 4113510 bytes
+
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null 2>&1 &
+$ sleep 2; curl -s localhost:18080/jobs -H 'Content-Type: application/json' -d '{"description":"archived","duration_ms":0}'; echo
+{"id":4,"state":"queued","description":"archived","duration_ms":0,"created_at":"2026-12-10T15:58:51.188946Z","updated_at":"2026-12-10T15:58:51.188946Z"}
+
+$ sleep 65
+$ kubectl -n delivery-steps exec postgres-0 -c postgres -- psql -U switchyard -xc "select archived_count, last_archived_wal, last_archived_time, failed_count, last_failed_time from pg_stat_archiver"
+-[ RECORD 1 ]------+------------------------------
+archived_count     | 4
+last_archived_wal  | 000000010000000000000003
+last_archived_time | 2026-12-10 15:59:12.910993+00
+failed_count       | 0
+last_failed_time   |
+
+$ sh chart/files/backup/store.sh list wal/
+2026-12-10T15:58:41.000Z 2511522 wal/000000010000000000000001.gz
+2026-12-10T15:58:42.000Z 241 wal/000000010000000000000002.00000028.backup.gz
+2026-12-10T15:58:42.000Z 16507 wal/000000010000000000000002.gz
+2026-12-10T15:59:12.000Z 17542 wal/000000010000000000000003.gz
+
+$ kubectl -n delivery-steps exec postgres-0 -c postgres -- ls -l /var/lib/postgresql/data/pgdata/pg_wal
+total 49164
+-rw------- 1 postgres postgres 16777216 Dec 10 15:58 000000010000000000000001
+-rw------- 1 postgres postgres 16777216 Dec 10 15:58 000000010000000000000002
+-rw------- 1 postgres postgres      338 Dec 10 15:58 000000010000000000000002.00000028.backup
+-rw------- 1 postgres postgres 16777216 Dec 10 15:59 000000010000000000000003
+drwx------ 2 postgres postgres     4096 Dec 10 15:59 archive_status
+drwx------ 2 postgres postgres     4096 Dec 10 15:53 summaries
+$ kubectl -n delivery-steps exec postgres-0 -c postgres -- ls /var/lib/postgresql/data/pgdata/pg_wal/archive_status
+000000010000000000000001.done
+000000010000000000000002.00000028.backup.done
+000000010000000000000002.done
+000000010000000000000003.done
+
+$ helm upgrade delivery chart -n delivery-steps -f ops/values-lab.yaml | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 6
+$ kubectl -n delivery-steps rollout status statefulset/metadata --timeout=240s | tail -1
+partitioned roll out complete: 3 new pods have been updated...
+$ kubectl -n delivery-steps get pods -l app=metadata
+NAME         READY   STATUS    RESTARTS   AGE
+metadata-0   4/4     Running   0          4s
+metadata-1   4/4     Running   0          8s
+metadata-2   4/4     Running   0          34s
+$ kubectl -n delivery-steps logs metadata-0 -c log-copy
+copied 2191 bytes
+$ sh chart/files/backup/store.sh list metadata/
+2026-12-10T16:00:45.000Z 2191 metadata/metadata-0.klog
+2026-12-10T16:00:41.000Z 1584 metadata/metadata-1.klog
+2026-12-10T16:00:37.000Z 2395 metadata/metadata-2.klog
+
+$ bash ops/mirror-images.sh localhost:15119 curlimages/curl:8.18.0 otel/opentelemetry-collector:0.162.0 prom/prometheus:v3.15.0 grafana/grafana:13.2.3 2>/dev/null | grep "^localhost"
+localhost:15119/curlimages/curl:8.18.0
+localhost:15119/otel/opentelemetry-collector:0.162.0
+localhost:15119/prom/prometheus:v3.15.0
+localhost:15119/grafana/grafana:13.2.3
+$ curl -s localhost:15119/v2/_catalog; echo
+{"repositories":["curlimages/curl","delivery","grafana/grafana","otel/opentelemetry-collector","postgres","prom/prometheus"]}
+
+
+$ for i in 0 1 2; do kubectl -n delivery-steps port-forward pod/metadata-$i 1844$i:8443 >/dev/null 2>&1 & done; sleep 3
+$ for i in 0 1 2; do printf 'metadata-%s: ' $i; curl -s --cacert .lab/step-secrets/gateway/ca.crt --cert .lab/step-secrets/gateway/writer.crt --key .lab/step-secrets/gateway/writer.key https://127.0.0.1:1844$i/command -d '{"Op":"put","Key":"drill","Value":"written-before-the-loss"}'; echo; done
+metadata-0: upstream unavailable
+metadata-1: {"found":true,"value":"written-before-the-loss"}
+metadata-2: upstream unavailable
+$ sleep 20; sh chart/files/backup/store.sh list metadata/
+2026-12-10T16:01:30.000Z 2330 metadata/metadata-0.klog
+2026-12-10T16:01:26.000Z 1894 metadata/metadata-1.klog
+2026-12-10T16:01:22.000Z 2876 metadata/metadata-2.klog
+$ kubectl -n delivery-steps exec postgres-0 -c postgres -- psql -U switchyard -tAc "select failed_count, last_archived_wal, now() - last_archived_time as age from pg_stat_archiver"
+0|000000010000000000000003|00:02:29.445698
+$ sh chart/files/backup/store.sh list base/
+2026-12-10T15:58:43.000Z 4113510 base/20261210T155840Z.tar.gz
+
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null &
+$ bash ops/write-loop.sh http://localhost:18080 > .lab/drill-writes.txt &
+$ sleep 60
+$ date -u +%Y-%m-%dT%H:%M:%S.%NZ | tee .lab/drill-lost-at
+2026-12-10T16:02:56.425242691Z
+$ docker kill blueprint-delivery-control-plane
+blueprint-delivery-control-plane
+[1]-  Exit 1                  kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 > /dev/null 2>&1
+$ kill %2 %1
+bash: line 13: kill: %1: no such job
+$ tail -2 .lab/drill-writes.txt
+[2]+  Terminated              bash ops/write-loop.sh http://localhost:18080 > .lab/drill-writes.txt
+61 2026-12-10T16:02:54.834885Z
+62 2026-12-10T16:02:55.889621Z
+
+$ bash ops/standby.sh blueprint-standby 15119 blueprint-delivery-registry .lab/standby.kubeconfig
+Creating cluster "blueprint-standby" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-blueprint-standby"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-blueprint-standby --kubeconfig .lab/standby.kubeconfig
+
+Thanks for using kind! 😊
+standby cluster blueprint-standby pulls from blueprint-delivery-registry
+$ export KUBECONFIG="$PWD/.lab/standby.kubeconfig"
+$ kubectl create namespace delivery-steps
+namespace/delivery-steps created
+$ kubectl label namespace delivery-steps pod-security.kubernetes.io/enforce=restricted
+namespace/delivery-steps labeled
+$ kubectl -n delivery-steps create secret generic backup-store --from-file=.lab/backup/url --from-file=.lab/backup/access-key --from-file=.lab/backup/secret-key
+secret/backup-store created
+$ bash ops/lab-secrets.sh delivery-steps "$PWD/.lab/step-secrets" >/dev/null 2>&1
+
+$ for ref in $(grep -o 'localhost:15119/[a-z/]*@sha256:[a-f0-9]*' ops/values-lab.yaml | sort -u); do bash ops/verify-release.sh "$ref" .lab/signing/lab.pub 2>/dev/null; done
+signature and SPDX attestation verified for localhost:15119/delivery@sha256:4d6e4b3fe0c1e9a73b3b55c0a70b10acca13c96d1c468f6f8190eee9ecd2e30c
+signature and SPDX attestation verified for localhost:15119/postgres@sha256:a890a6146284f9ec94e6d5bfeb0144d2d15c2d48afb13ecd8f9b13dbb2e70c54
+$ helm install delivery chart -n delivery-steps -f ops/values-lab.yaml --set database.restore=true,metadata.restore=true | grep -E "STATUS|REVISION"
+STATUS: deployed
+REVISION: 1
+$ kubectl -n delivery-steps wait --for=condition=Ready pod/postgres-0 --timeout=600s
+pod/postgres-0 condition met
+
+$ kubectl -n delivery-steps logs postgres-0 -c restore
+restored base/20261210T155840Z.tar.gz; WAL replay starts when PostgreSQL does
+$ kubectl -n delivery-steps logs postgres-0 -c postgres | grep -E "restored log|recovery|redo|last completed|timeline|ready to accept"
+2026-12-10 16:04:30.205 UTC [26] LOG:  starting backup recovery with redo LSN 0/2000028, checkpoint LSN 0/2000080, on timeline ID 1
+2026-12-10 16:04:30.342 UTC [26] LOG:  restored log file "000000010000000000000002" from archive
+2026-12-10 16:04:30.399 UTC [26] LOG:  starting archive recovery
+2026-12-10 16:04:30.469 UTC [26] LOG:  redo starts at 0/2000028
+2026-12-10 16:04:30.625 UTC [26] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-10 16:04:30.802 UTC [26] LOG:  restored log file "000000010000000000000004" from archive
+2026-12-10 16:04:30.846 UTC [26] LOG:  completed backup recovery with redo LSN 0/2000028 and end LSN 0/2000120
+2026-12-10 16:04:30.846 UTC [26] LOG:  consistent recovery state reached at 0/2000120
+2026-12-10 16:04:30.847 UTC [1] LOG:  database system is ready to accept read-only connections
+2026-12-10 16:04:30.995 UTC [26] LOG:  restored log file "000000010000000000000005" from archive
+2026-12-10 16:04:31.143 UTC [26] LOG:  redo done at 0/500F478 system usage: CPU: user: 0.00 s, system: 0.01 s, elapsed: 0.67 s
+2026-12-10 16:04:31.143 UTC [26] LOG:  last completed transaction was at log time 2026-12-10 16:02:42.243084+00
+2026-12-10 16:04:31.311 UTC [26] LOG:  restored log file "000000010000000000000005" from archive
+2026-12-10 16:04:31.430 UTC [26] LOG:  selected new timeline ID: 2
+2026-12-10 16:04:31.566 UTC [26] LOG:  archive recovery complete
+2026-12-10 16:04:31.578 UTC [24] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-12-10 16:04:31.806 UTC [24] LOG:  checkpoint complete: wrote 18 buffers (0.1%); 0 WAL file(s) added, 0 removed, 4 recycled; write=0.021 s, sync=0.065 s, total=0.241 s; sync files=17, longest=0.015 s, average=0.004 s; distance=65536 kB, estimate=65536 kB; lsn=0/6000028, redo lsn=0/6000028
+2026-12-10 16:04:31.825 UTC [1] LOG:  database system is ready to accept connections
+
+$ bash ops/base-backup.sh delivery-steps
+NOTICE:  all required WAL segments have been archived
+base backup 20261210T160436Z: 4115387 bytes
+$ kubectl -n delivery-steps exec postgres-0 -c postgres -- psql -U switchyard -tAc "select last_archived_wal, failed_count from pg_stat_archiver"
+000000020000000000000007.00000028.backup|0
+
+$ kubectl -n delivery-steps rollout status statefulset/metadata --timeout=300s | tail -1
+partitioned roll out complete: 3 new pods have been updated...
+$ for i in 0 1 2; do kubectl -n delivery-steps logs metadata-$i -c restore; kubectl -n delivery-steps logs metadata-$i -c metad | grep -E "recovered|elected"; kubectl -n delivery-steps logs metadata-$i -c metad | grep applied | tail -1; done
+restored 2330 bytes from metadata-0
+recovered peer=1 bytes=0
+elected peer=1 term=39
+applied peer=1 index=8 term=39 digest=19c26b7079213d889b07c2d6d890f82095019c42b2022ef6f97f09e482d04840
+restored 2330 bytes from metadata-0
+recovered peer=2 bytes=0
+applied peer=2 index=8 term=39 digest=19c26b7079213d889b07c2d6d890f82095019c42b2022ef6f97f09e482d04840
+restored 2330 bytes from metadata-0
+recovered peer=3 bytes=0
+applied peer=3 index=8 term=39 digest=19c26b7079213d889b07c2d6d890f82095019c42b2022ef6f97f09e482d04840
+
+$ kubectl -n delivery-steps rollout status deployment/jobs --timeout=300s
+deployment "jobs" successfully rolled out
+$ kubectl -n delivery-steps rollout status deployment/frontend-stable --timeout=300s
+deployment "frontend-stable" successfully rolled out
+$ kubectl -n delivery-steps port-forward svc/frontend-entry 18080:8080 >/dev/null 2>&1 &
+$ sleep 2; python3 ops/recovery-report.py .lab/drill-writes.txt .lab/drill-lost-at http://localhost:18080
+acknowledged before the loss: 58 (ids 5-62)
+present after the restore:    45
+first lost: id 50, acknowledged at 16:02:43.270629
+RPO: 14.2 s (newest surviving write 16:02:42.219488, loss 16:02:56.425242)
+RTO: 114 s from the loss to this read
+
+$ for i in 0 1 2; do kubectl -n delivery-steps port-forward pod/metadata-$i 1844$i:8443 >/dev/null 2>&1 & done; sleep 3
+$ for i in 0 1 2; do printf 'metadata-%s: ' $i; curl -s --cacert .lab/step-secrets/gateway/ca.crt --cert .lab/step-secrets/gateway/reader.crt --key .lab/step-secrets/gateway/reader.key https://127.0.0.1:1844$i/command -d '{"Op":"get","Key":"drill"}'; echo; done
+metadata-0: {"found":true,"value":"written-before-the-loss"}
+metadata-1: upstream unavailable
+metadata-2: upstream unavailable
+
+$ kind delete cluster --name blueprint-standby
+Deleting cluster "blueprint-standby" ...
+Deleted nodes: ["blueprint-standby-control-plane"]
+$ export KUBECONFIG="$PWD/.lab/kubeconfig"
+$ docker start blueprint-delivery-control-plane
+blueprint-delivery-control-plane
+$ until kubectl get --raw /readyz >/dev/null 2>&1; do sleep 2; done; kubectl get --raw /readyz; echo
+ok
+$ kubectl -n delivery-steps wait --for=condition=Ready pod/postgres-0 pod/metadata-0 pod/metadata-1 pod/metadata-2 --timeout=300s
+pod/postgres-0 condition met
+pod/metadata-0 condition met
+pod/metadata-1 condition met
+pod/metadata-2 condition met
+$ kubectl -n delivery-steps exec postgres-0 -c postgres -- psql -U switchyard -tAc "select max(id) from jobs"
+62
+
+$ docker rm -f blueprint-delivery-backup && docker volume rm blueprint-delivery-backup
+blueprint-delivery-backup
+blueprint-delivery-backup
+$ bash ops/backup-store.sh blueprint-delivery-backup 18333 .lab/backup
+backup store: http://blueprint-delivery-backup:8333/backups (from the host: http://127.0.0.1:18333/backups)
+$ bash ops/base-backup.sh delivery-steps
+NOTICE:  base backup done, waiting for required WAL segments to be archived
+NOTICE:  all required WAL segments have been archived
+base backup 20261210T160554Z: 4116310 bytes
+$ sh chart/files/backup/store.sh list
+2026-12-10T16:06:09.000Z 4116310 base/20261210T160554Z.tar.gz
+2026-12-10T16:06:08.000Z 20896 wal/000000010000000000000006.gz
+2026-12-10T16:06:08.000Z 242 wal/000000010000000000000007.00000028.backup.gz
+2026-12-10T16:06:08.000Z 16506 wal/000000010000000000000007.gz
+
+$ SWITCHYARD_DELIVERY_PROMTOOL=1 bash "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/run.sh" "$PWD" 2>&1 | grep -vE "^(=== RUN|--- PASS|PASS|ok |\?)"
+==> Linting chart
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+chart rendered durable storage, peer discovery, observability, and scoped worker scaling
+chart rendered WAL archiving, voter log copies, and a restore that seeds every voter
+promotion check kept stable unchanged when candidate readiness failed
+FAIL unready candidate changed stable
+negative control: caught a promotion script that bypassed readiness
+  SUCCESS
+
+
+$ bash ops/ci-release.sh switchyard-delivery:release localhost:15119/delivery:release .lab/signing/lab.key .lab/signing/lab.pub .lab/release.ref 2>&1 | grep -E "^signature" ; cat .lab/release.ref
+signature and SPDX attestation verified for localhost:15119/delivery@sha256:4d6e4b3fe0c1e9a73b3b55c0a70b10acca13c96d1c468f6f8190eee9ecd2e30c
+localhost:15119/delivery@sha256:4d6e4b3fe0c1e9a73b3b55c0a70b10acca13c96d1c468f6f8190eee9ecd2e30c
+$ for variant in candidate unsigned; do printf "FROM switchyard-delivery:release\nLABEL io.switchyard.lab.fixture=%s\n" "$variant" | docker build -q --provenance=false -t "switchyard-delivery:$variant" - >/dev/null; bash ops/publish.sh "switchyard-delivery:$variant" "localhost:15119/delivery:$variant" 2>/dev/null > ".lab/$variant.ref"; done; bash ops/sign.sh "$(cat .lab/candidate.ref)" .lab/signing/lab.key 2>/dev/null; cat .lab/candidate.ref .lab/unsigned.ref
+localhost:15119/delivery@sha256:69e4d6a2511dcf18dabb49a1e413968f4f497fe08227333de5d7332e42890a4b
+localhost:15119/delivery@sha256:797ff6967b3f1292e61f085f6bd6c781caabde460fe7e163cceef656d94c7b1a
+
+$ time python3 "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/live.py" --stable "$(cat .lab/release.ref)" --candidate "$(cat .lab/candidate.ref)" --unsigned "$(cat .lab/unsigned.ref)" --public-key .lab/signing/lab.pub --postgres "$(cat .lab/postgres.ref)"
+release: verified signature and SPDX attestation; unsigned digest refused
+identity: both stable Pods reported the verified manifest digest
+Grafana: the provisioned delivery dashboard was readable
+baseline: jobs and metadata clients saw committed state
+controller: durable backlog drove scale-up; RBAC denied Deployment edits
+tracing: Collector received the stable frontend span as a child of the entry span
+canary: candidate was running and unready; promotion stopped and stable served the original job
+alert: canary fired while stable stayed healthy
+rollback: restored the known digest and cleared the canary alert
+durability: replacement voter reused its claim and applied the committed prefix
+Pod Security: rejected a root-user fixture at admission
+entry path allowed
+curl: (28) Connection timed out after 4002 milliseconds
+direct access timed out
+backup: base backup taken, WAL archived, voter log copies current
+loss: killed blueprint-delivery after 80 acknowledged writes
+restore: 22 of 80 acknowledged writes survived, with no gaps; metadata value intact
+RPO: 29.8 s of acknowledged writes lost (target 60 s)
+RTO: standby served the marker job 98 s after the loss (target 900 s)
+failback: deleted blueprint-delivery-standby; blueprint-delivery is running again
+
+real	5m20.401s
+user	0m27.694s
+sys	0m15.722s
+
+$ cp -r chart /tmp/one-voter
+$ sed -i 's|^\(          if \[ -s /data/raft.klog \].*\)$|\1\n          [ "${HOSTNAME##*-}" = 0 ] \|\| { echo "left empty"; exit 0; }|' /tmp/one-voter/templates/metadata.yaml
+$ kubectl create namespace one-voter
+namespace/one-voter created
+$ kubectl -n one-voter create secret generic backup-store --from-file=.lab/backup/url --from-file=.lab/backup/access-key --from-file=.lab/backup/secret-key
+secret/backup-store created
+$ bash ops/lab-secrets.sh one-voter "$PWD/.lab/one-voter-secrets" >/dev/null 2>&1
+
+$ for t in 1 2 3 4 5 6; do helm install one-voter /tmp/one-voter -n one-voter -f ops/values-lab.yaml --set database.enabled=false,observability.enabled=false,scaler.enabled=false,metadata.logCopies=false,metadata.restore=true >/dev/null; kubectl -n one-voter rollout status statefulset/metadata --timeout=180s >/dev/null; sleep 5; echo "trial $t"; for i in 0 1 2; do kubectl -n one-voter logs metadata-$i -c metad | grep -E "elected|index=1 " | sed "s/^/  /"; done; helm uninstall one-voter -n one-voter >/dev/null; kubectl -n one-voter delete pvc --all >/dev/null; done
+trial 1
+  elected peer=1 term=124
+  applied peer=1 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  elected peer=2 term=1
+  applied peer=2 index=1 term=1 digest=52062ba771ca0f80b9f2898313e9471466cb60fcf6cebbca1b7f8f23d962d28e
+  applied peer=3 index=1 term=1 digest=52062ba771ca0f80b9f2898313e9471466cb60fcf6cebbca1b7f8f23d962d28e
+trial 2
+  elected peer=1 term=124
+  applied peer=1 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=2 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=3 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+trial 3
+  elected peer=1 term=124
+  applied peer=1 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=2 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=3 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+trial 4
+  elected peer=1 term=124
+  applied peer=1 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=2 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=3 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+trial 5
+  elected peer=1 term=124
+  applied peer=1 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=2 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=3 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+trial 6
+  elected peer=1 term=124
+  applied peer=1 index=1 term=3 digest=a514b4ff7acf760ba95427d6a6cac823c1cb6865cbffae9a3385b87ec46c6863
+  applied peer=2 index=1 term=1 digest=52062ba771ca0f80b9f2898313e9471466cb60fcf6cebbca1b7f8f23d962d28e
+  elected peer=3 term=1
+  applied peer=3 index=1 term=1 digest=52062ba771ca0f80b9f2898313e9471466cb60fcf6cebbca1b7f8f23d962d28e
+
+$ kubectl delete namespace one-voter
+namespace "one-voter" deleted
+$ rm -rf /tmp/one-voter .lab/one-voter-secrets

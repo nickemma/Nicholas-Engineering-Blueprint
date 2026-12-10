@@ -96,7 +96,7 @@ Two things are **not** in the picture. The Pod's own service account token isn't
 
 ## Before you start
 
-This lesson and the next change the Kubernetes lab, not the tenancy lab. Work in the Kubernetes unit's directory, `~/blueprint/delivery`, with its cluster running and `delivery-steps` deployed as that unit left it. If you rebuilt the cluster since, lesson 00 to lesson 10 of the [Kubernetes and delivery](../../kubernetes-and-delivery/README.md) unit bring it back. Your metadata Pods may still be electing leaders if your certificates haven't expired yet; the lesson works the same either way.
+This lesson and the next change the Kubernetes lab, not the tenancy lab. Work in the Kubernetes unit's directory, `~/blueprint/delivery`, with its cluster running and `delivery-steps` deployed as that unit left it. If you rebuilt the cluster since, lesson 00 to lesson 11 of the [Kubernetes and delivery](../../kubernetes-and-delivery/README.md) unit bring it back. Your metadata Pods may still be electing leaders if your certificates haven't expired yet; the lesson works the same either way.
 
 <!-- continue: ../../kubernetes-and-delivery -->
 
@@ -1963,7 +1963,7 @@ Last, run the Kubernetes unit's offline gate: everything it checked must still h
 bash "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/run.sh" "$PWD"
 ~~~
 
-It ends with the same lines as in that unit's lesson 10. The chart in `files` mode, the delivery tests and the promotion check all still pass.
+It ends with the same lines as in that unit's lesson 11. The chart in `files` mode, the delivery tests and the promotion check all still pass.
 
 ## Break it
 

@@ -180,7 +180,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
      ┌──────────┼──────────────┐
      ▼          ▼              ▼
  AI INFRA    STORAGE       CLOUD & NETWORK
- (~35 wk)    (~28 wk)      (~26 wk)
+ (~36 wk)    (~29 wk)      (~27 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
 
@@ -243,8 +243,8 @@ Written once, and pulled by the tracks that need them. If you take a second trac
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
-| [Kubernetes and delivery](3-tracks/shared-units/kubernetes-and-delivery/README.md) | Switchyard on kind with Helm, signed releases, Prometheus, and a worker controller | Block a failed canary, restore the last good release, and verify a replaced Raft voter reuses its volume | 5 | Ready |
-| [AWS and Terraform](3-tracks/shared-units/aws-and-terraform/README.md) | Switchyard on Fargate and RDS, with private networking and scoped IAM | Mock both deployment phases, catch widened database ingress, and verify SQS receipt handling after a failed delivery | 2 | Ready |
+| [Kubernetes and delivery](3-tracks/shared-units/kubernetes-and-delivery/README.md) | Switchyard on kind with Helm, signed releases, Prometheus, and a worker controller | Block a failed canary, restore the last good release, and measure data loss and recovery time after losing the cluster | 6 | Ready |
+| [AWS and Terraform](3-tracks/shared-units/aws-and-terraform/README.md) | Switchyard on Fargate and RDS, with private networking and scoped IAM | Test deployment, cross-region replication and restore plans, reject widened database ingress, and verify SQS receipt handling | 2 | Ready |
 | [Messaging and resilience](3-tracks/shared-units/messaging-and-resilience/README.md) | A versioned RabbitMQ producer and worker with PostgreSQL idempotency and dependency circuit breakers | Crash after commit, recover the completion from a redelivery, and prove that premature acknowledgment loses the delivery | 2 | Ready |
 | [Event streams](3-tracks/shared-units/event-streams/README.md) | A Kafka job history and read model backed by a PostgreSQL outbox and inbox | Crash the relay and projector, resume from committed offsets, and rebuild the same model from the retained log | 2 | Ready |
 | [Caching](3-tracks/shared-units/caching/README.md) | Redis cache-aside for PostgreSQL job status, with TTLs, invalidation, and singleflight | Measure one PostgreSQL read for 32 concurrent readers in one process and verify database fallback during a Redis pause | 1 | Ready |
@@ -254,7 +254,7 @@ Written once, and pulled by the tracks that need them. If you take a second trac
 
 Pick one. Each lists the shared units it needs.
 
-**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~35 weeks with units). Needs: Kubernetes and delivery; Tenancy and abuse control.
+**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~36 weeks with units). Needs: Kubernetes and delivery; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -264,7 +264,7 @@ Pick one. Each lists the shared units it needs.
 | [04 Securing the AI layer](3-tracks/ai-infrastructure/04-securing-the-ai-layer/README.md) | A tool-using agent, attacked with real prompt injection, then defended outside the model | Pass the adversarial suite against a scripted model; remove each of six defences, from approval to the tool server's tenant check, and see each caught | 9 | Ready |
 | [05 Capstone: an inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | A packaged streaming chat gateway with a CPU model benchmark and before-and-after profiles | Match the stream contract in both decoder builds, exclude incomplete streams from goodput, and separate parser speed from client latency | 2 | Ready |
 
-**[Storage engines](3-tracks/storage-engines/README.md)** (~28 weeks with units). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
+**[Storage engines](3-tracks/storage-engines/README.md)** (~29 weeks with units). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -274,7 +274,7 @@ Pick one. Each lists the shared units it needs.
 | [04 Integrity and encryption](3-tracks/storage-engines/04-integrity-and-encryption/README.md) | Tenant-scoped storage, encrypted values, and a witnessed job-event log | Verify tenant boundaries, reject invalid ciphertext, and check audit replay and checkpoint continuity | 2 | Ready |
 | [05 Capstone: a distributed KV store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | A three-peer Go/Rust key-value service with a reproducible YCSB benchmark | Recover a committed write after leader loss, rebuild a lagging Rust projection, and compare read paths with matched workloads and profiles | 2 | Ready |
 
-**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~26 weeks with units). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
+**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~27 weeks with units). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|

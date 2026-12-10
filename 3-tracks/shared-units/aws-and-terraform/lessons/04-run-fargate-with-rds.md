@@ -1,6 +1,6 @@
 # 04 Run Switchyard on Fargate with RDS
 
-> Shared unit: AWS and Terraform · Time: ~6 h · Builds on: 03
+> Shared unit: AWS and Terraform · Time: ~7 h · Builds on: 03
 
 ## The problem
 
@@ -533,12 +533,340 @@ terraform -chdir=infra test -verbose | sed -n '/# aws_ecs_task_definition.api wi
 
 Everything the container gets, in one place. The database URL has the mock's address and no password. The image is pinned by digest. The secret arrives as `PGPASSWORD` from the secret's ARN, with `:password::` selecting the JSON key inside it. The logs go to `/switchyard/api`.
 
+### Step 6: Keep copies in another region
+
+Everything so far lives in one region. The database's backups are kept 7 days, but in the **same** region as the database, and the images are in that region's registry. A region-wide outage can make both the database and its local backups and images unavailable. Copies that survive must be somewhere the failure can't reach: here, a **second region**.
+
+AWS can make both copies for you:
+
+- **Cross-region automated backups.** RDS copies every snapshot and transaction log of the database to a region you name, as soon as each is ready. From those you can restore a new database in that region, to any point in the copied window.
+- **ECR replication.** The registry copies every image pushed to a matching repository to the other region, under the same repository name.
+
+Then, if the first region is lost, the same Terraform builds the lab in the second region, and the database starts from the copied backups instead of empty. First, let `infra/` do that. Add a variable at the end of `infra/variables.tf`:
+
+<!-- append: infra/variables.tf -->
+~~~hcl
+variable "restore_from_backups" {
+  description = "ARN of automated backups to restore the database from, in this region. Null builds an empty database."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.restore_from_backups == null || can(regex("^arn:aws:rds:[a-z0-9-]+:[0-9]{12}:auto-backup:", var.restore_from_backups))
+    error_message = "Give the ARN of an RDS automated backup (arn:aws:rds:REGION:ACCOUNT:auto-backup:...)."
+  }
+}
+
+variable "restore_at" {
+  description = "Optional RFC 3339 recovery point from the destination backup window."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.restore_at == null || (var.restore_from_backups != null && can(timecmp(var.restore_at, var.restore_at)))
+    error_message = "Set restore_at to an RFC 3339 timestamp and supply restore_from_backups."
+  }
+}
+
+locals {
+  recovery_suffix = var.restore_from_backups == null ? "" : "-${var.region}"
+}
+~~~
+
+And in `infra/database.tf`, at the end of the instance:
+
+<!-- edit: infra/database.tf -->
+~~~hcl
+  final_snapshot_identifier = var.deletion_protection ? "switchyard-final" : null
+}
+~~~
+
+to:
+
+~~~hcl
+  final_snapshot_identifier = var.deletion_protection ? "switchyard-final" : null
+
+  # Recovery in another region: start from the newest point in the
+  # replicated backups instead of an empty database.
+  dynamic "restore_to_point_in_time" {
+    for_each = var.restore_from_backups == null ? [] : [var.restore_from_backups]
+    content {
+      source_db_instance_automated_backups_arn = restore_to_point_in_time.value
+      restore_time                             = var.restore_at
+      use_latest_restorable_time               = var.restore_at == null ? true : null
+    }
+  }
+}
+~~~
+
+A `dynamic` block writes a nested block once for each element of `for_each`. With the variable unset, the list is empty and the instance is exactly what it was, so the plan doesn't change. With an ARN, RDS restores the newest restorable moment by default. Set `restore_at` to choose a specific point within the copied backup window. The drill uses this to freeze the recovery point before any later copies arrive. The restored database keeps its schema, its rows and its `switchyard` user.
+
+IAM role names are shared across regions in the account. Give the recovery stack's roles a region suffix so both stacks can exist at once. In `infra/iam.tf`, change the three role names:
+
+<!-- edit: infra/iam.tf -->
+~~~hcl
+resource "aws_iam_role" "execution" {
+  name               = "switchyard-execution"
+~~~
+
+to:
+
+~~~hcl
+resource "aws_iam_role" "execution" {
+  name               = "switchyard-execution${local.recovery_suffix}"
+~~~
+
+<!-- edit: infra/iam.tf -->
+~~~hcl
+resource "aws_iam_role" "delivery" {
+  name               = "switchyard-delivery"
+~~~
+
+to:
+
+~~~hcl
+resource "aws_iam_role" "delivery" {
+  name               = "switchyard-delivery${local.recovery_suffix}"
+~~~
+
+<!-- edit: infra/iam.tf -->
+~~~hcl
+resource "aws_iam_role" "delivery_execution" {
+  name               = "switchyard-delivery-execution"
+~~~
+
+to:
+
+~~~hcl
+resource "aws_iam_role" "delivery_execution" {
+  name               = "switchyard-delivery-execution${local.recovery_suffix}"
+~~~
+
+The copies themselves aren't part of the lab stack. They must outlive a `terraform destroy` of it, and they point at the region you'd rebuild in. So, like lesson 03's CI identity, they get their own small root module, `recovery/`. Create `recovery/versions.tf` with the same contents as `ci/versions.tf`:
+
+<!-- run: mkdir -p recovery/tests && cp ci/versions.tf recovery/versions.tf -->
+
+~~~bash
+mkdir -p recovery/tests && cp ci/versions.tf recovery/versions.tf
+~~~
+
+Create `recovery/main.tf`:
+
+<!-- file: recovery/main.tf -->
+~~~hcl
+# Copies that survive the loss of the lab's region: the database's automated
+# backups and the release images, both replicated to a second region.
+
+variable "region" {
+  type    = string
+  default = "us-east-1"
+}
+
+variable "recovery_region" {
+  description = "The region the copies go to, and the lab is rebuilt in."
+  type        = string
+  default     = "us-west-2"
+  validation {
+    condition     = var.recovery_region != var.region
+    error_message = "A copy in the same region is lost with it: choose another region."
+  }
+}
+
+data "aws_caller_identity" "current" {}
+
+# The lab's database, built by infra/.
+data "aws_db_instance" "main" {
+  db_instance_identifier = "switchyard"
+}
+
+# The database is encrypted, and a KMS key belongs to one region, so the
+# copies need a key of their own in the recovery region.
+resource "aws_kms_key" "backups" {
+  region                  = var.recovery_region
+  description             = "switchyard replicated database backups"
+  deletion_window_in_days = 7
+}
+
+# RDS copies every snapshot and transaction log to the recovery region as it
+# is ready, so the database can be restored there to a recent point in time.
+resource "aws_db_instance_automated_backups_replication" "main" {
+  region                 = var.recovery_region
+  source_db_instance_arn = data.aws_db_instance.main.db_instance_arn
+  kms_key_id             = aws_kms_key.backups.arn
+  retention_period       = 7
+}
+
+# ECR copies every image pushed to a matching repository from now on. Images
+# pushed before this rule exists are not copied.
+resource "aws_ecr_replication_configuration" "release" {
+  replication_configuration {
+    rule {
+      destination {
+        region      = var.recovery_region
+        registry_id = data.aws_caller_identity.current.account_id
+      }
+      repository_filter {
+        filter      = "switchyard"
+        filter_type = "PREFIX_MATCH"
+      }
+    }
+  }
+}
+~~~
+
+- `recovery_region`'s validation refuses the lab's own region. A copy in the same region is lost with it. (A validation may refer to another variable since Terraform 1.9.)
+- Provider 6 lets a resource name its own `region`. The KMS key and the backup replication are created in the recovery region; everything else in this module stays in the lab's region.
+- The database's storage is encrypted, and a KMS key belongs to one region. RDS needs a key in the recovery region to encrypt the copies there.
+- `data "aws_db_instance"` reads the lab's database, which `infra/` created, by its identifier. A data source reads something that already exists; it creates nothing.
+- The ECR rule matches repositories whose names **start with** `switchyard`, so it covers `switchyard` and `switchyard-migrations`. It only copies images pushed **after** the rule exists. Apply it before you publish a release.
+
+Prove it offline. Create `recovery/tests/replication.tftest.hcl`:
+
+<!-- file: recovery/tests/replication.tftest.hcl -->
+~~~hcl
+# Both copies go to the recovery region, offline, against a mock provider.
+mock_provider "aws" {
+  override_during = plan
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "123456789012" }
+  }
+  mock_data "aws_db_instance" {
+    defaults = { db_instance_arn = "arn:aws:rds:us-east-1:123456789012:db:switchyard" }
+  }
+  mock_resource "aws_kms_key" {
+    defaults = { arn = "arn:aws:kms:us-west-2:123456789012:key/fixture" }
+  }
+}
+
+run "replicated" {
+  command = plan
+  assert {
+    condition = (
+      aws_db_instance_automated_backups_replication.main.region == "us-west-2" &&
+      aws_kms_key.backups.region == "us-west-2" &&
+      aws_db_instance_automated_backups_replication.main.kms_key_id == aws_kms_key.backups.arn &&
+      aws_db_instance_automated_backups_replication.main.source_db_instance_arn == "arn:aws:rds:us-east-1:123456789012:db:switchyard" &&
+      aws_db_instance_automated_backups_replication.main.retention_period >= 1
+    )
+    error_message = "BACKUP_COPY: the database's backups go to the recovery region, encrypted with a key there"
+  }
+  assert {
+    condition = alltrue([
+      for rule in aws_ecr_replication_configuration.release.replication_configuration[0].rule :
+      length(rule.destination) == 1 &&
+      rule.destination[0].region == "us-west-2" &&
+      rule.destination[0].registry_id == data.aws_caller_identity.current.account_id &&
+      length(rule.repository_filter) == 1 &&
+      rule.repository_filter[0].filter == "switchyard" &&
+      rule.repository_filter[0].filter_type == "PREFIX_MATCH"
+    ]) && length(aws_ecr_replication_configuration.release.replication_configuration[0].rule) == 1
+    error_message = "IMAGE_COPY: both release repositories replicate to the recovery region"
+  }
+}
+
+run "same_region_refused" {
+  command = plan
+  variables {
+    recovery_region = "us-east-1"
+  }
+  expect_failures = [var.recovery_region]
+}
+~~~
+
+- The mock gives the account, the database and the key fixed identities, so the plan knows the ARNs it compares.
+- `replicated` checks that both copies go to `us-west-2`, the default recovery region, and that the backups name the lab's database and are kept at least a day.
+- `same_region_refused` sets the recovery region to the lab's own and **expects** the validation to fail.
+
+<!-- run: cp infra/.terraform.lock.hcl infra/.gitignore recovery/ && terraform -chdir=recovery fmt -check -recursive && terraform -chdir=infra fmt -check -recursive -->
+
+Use `infra/`'s lock file, `.gitignore` and provider, as for `ci/`, then run the tests and read the two copies in the plan:
+
+~~~bash
+cp infra/.terraform.lock.hcl infra/.gitignore recovery/
+~~~
+
+~~~text
+$ terraform -chdir=recovery init -no-color -plugin-dir="$PWD/infra/.terraform/providers" | grep -E "Installed|successfully"
+- Installed hashicorp/aws v6.66.0 (unauthenticated)
+Terraform has been successfully initialized!
+$ terraform -chdir=recovery test -no-color
+tests/replication.tftest.hcl... in progress
+  run "replicated"... pass
+  run "same_region_refused"... pass
+tests/replication.tftest.hcl... tearing down
+tests/replication.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
+$ terraform -chdir=recovery test -verbose -no-color 2>/dev/null | sed -n '/# aws_db_instance_automated_backups_replication.main will be created/,/^    }/p'
+  # aws_db_instance_automated_backups_replication.main will be created
+  + resource "aws_db_instance_automated_backups_replication" "main" {
+      + id                     = (known after apply)
+      + kms_key_id             = "arn:aws:kms:us-west-2:123456789012:key/fixture"
+      + region                 = "us-west-2"
+      + retention_period       = 7
+      + source_db_instance_arn = "arn:aws:rds:us-east-1:123456789012:db:switchyard"
+    }
+$ terraform -chdir=recovery test -verbose -no-color 2>/dev/null | sed -n '/# aws_ecr_replication_configuration.release will be created/,/^    }/p'
+  # aws_ecr_replication_configuration.release will be created
+  + resource "aws_ecr_replication_configuration" "release" {
+      + id          = (known after apply)
+      + region      = (known after apply)
+      + registry_id = (known after apply)
+
+      + replication_configuration {
+          + rule {
+              + destination {
+                  + region      = "us-west-2"
+                  + registry_id = "123456789012"
+                }
+              + repository_filter {
+                  + filter      = "switchyard"
+                  + filter_type = "PREFIX_MATCH"
+                }
+            }
+        }
+    }
+~~~
+
+- The backups' copy is planned in `us-west-2`, encrypted with the key there, from the database in `us-east-1`. (`2>/dev/null` hides the expected validation error that `same_region_refused` provokes.)
+- The ECR configuration belongs to the lab region's registry (its own `region` is the provider's, known after apply), and its one rule sends `switchyard*` to `us-west-2` in the same account.
+
+Now the restore option in `infra/`, through lesson 01's peek. Unset, nothing changes; set, with the recovery region's zones, the database gains its restore block:
+
+~~~text
+$ terraform -chdir=infra test -verbose -no-color | grep -E '^Plan:|restore_to_point_in_time'
+Plan: 64 to add, 0 to change, 0 to destroy.
+$ terraform -chdir=infra test -verbose -no-color -var region=us-west-2 -var 'availability_zones=["us-west-2a","us-west-2b"]' -var restore_from_backups=arn:aws:rds:us-west-2:123456789012:auto-backup:ab-example | sed -n '/restore_to_point_in_time {/,/}/p;/^Plan:/p'
+      + restore_to_point_in_time {
+          + source_db_instance_automated_backups_arn = "arn:aws:rds:us-west-2:123456789012:auto-backup:ab-example"
+          + use_latest_restorable_time               = true
+        }
+Plan: 64 to add, 0 to change, 0 to destroy.
+$ terraform -chdir=infra test -no-color -var restore_from_backups=arn:aws:rds:us-west-2:123456789012:db:switchyard 2>&1 | sed -n '/Error: Invalid value/,/validation rule/p'
+Error: Invalid value for variable
+
+  on variables.tf line 59:
+  59: variable "restore_from_backups" {
+    ├────────────────
+    │ var.restore_from_backups is "arn:aws:rds:us-west-2:123456789012:db:switchyard"
+
+Give the ARN of an RDS automated backup
+(arn:aws:rds:REGION:ACCOUNT:auto-backup:...).
+
+This was checked by the validation rule at variables.tf:63,3-13.
+~~~
+
+- The default plan has no restore block and the same 64 resources as step 5.
+- In `us-west-2`, the same 64 resources, with the database restored from the newest restorable time in the copied backups. Every other resource is built new in that region, exactly as for a first build.
+- An ARN that names a database, not automated backups, is refused before any plan.
+
+The mocked plans show what Terraform would copy and restore. Measure data loss and recovery time in a sandbox account using the [cloud exercise’s recovery drill](../cloud-exercise.md#recover-in-another-region).
+
 ## Check it
 
 1. Follow the database password from creation to the API's process. Which roles and services touch it, and where is it never written?
 2. Why do the services start at zero tasks?
 3. With `minimum_healthy_percent = 0` and `maximum_percent = 100`, what happens during a release, and what does it cost? Why not the usual 100 and 200?
 4. Why does only the delivery task have a task role?
+5. Why do the backup copies need a KMS key of their own, and why does `recovery/` live outside `infra/`?
 
 <details>
 <summary>Answers</summary>
@@ -547,10 +875,11 @@ Everything the container gets, in one place. The database URL has the mock's add
 2. Because the schema doesn't exist until the migration has run. Starting the API first would fail its health checks, or worse, run against the wrong schema. Zero tasks on the first apply, then a person runs the migration, checks its exit code, and flips `services_enabled`.
 3. ECS stops the old API task, then starts the new one, so there's a short window with no API, and requests fail until the new task passes its health check. 100/200 would start the new task first, leaving two coordinators running at once and both recovering the same jobs, which Core 03's design forbids. The gap is the price of a single owner.
 4. It's the only task whose own code calls an AWS API (SQS). The API and worker talk to PostgreSQL and to each other, which needs network rules, not IAM permissions. Giving them task roles would only add permissions nobody uses.
+5. The database is encrypted, and a KMS key exists in one region only, so the copies in the recovery region must be encrypted with a key there. `recovery/` is separate so that destroying the lab stack doesn't destroy the copies, and so its plan never touches the running lab.
 
 </details>
 
-This proves the planned database is private, encrypted and password-free in Terraform's eyes, that the services wait for the migration, and that releases never overlap coordinators. It doesn't prove the images work, the migration succeeds, or the API passes its health check: those need a real account.
+This proves the planned database is private, encrypted and password-free in Terraform's eyes, that the services wait for the migration, that releases never overlap coordinators, and that the backups and images are planned to be copied to a second region the lab can be rebuilt in. It doesn't prove the images work, the migration succeeds, or the API passes its health check: those need a real account.
 
 ## If it goes wrong
 
@@ -560,5 +889,7 @@ This proves the planned database is private, encrypted and password-free in Terr
 | `desired_count = 1` on the first plan | `services_enabled` defaults to true, or is set | Keep its default `false` |
 | `bash -n` reports a syntax error | A line of `build-images.sh` was mistyped | Copy it again; `bash -n` points at the line |
 | The plan shows two API tasks during a deployment | `deployment_maximum_percent` above 100 | Keep it at 100 with minimum 0 |
+| `same_region_refused` fails with `Missing expected failure` | The validation of `recovery_region` was removed or compares the wrong variable | Compare `var.recovery_region` with `var.region` |
+| The plan in the recovery region is fine, but creating its subnets fails in AWS | `availability_zones` still names the lab region's zones, which the plan can't check offline | Pass the recovery region's two zones with `-var` |
 
 Read more: AWS documentation, [Password management with RDS and Secrets Manager](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html), [Passing secrets to ECS containers](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/specifying-sensitive-data-secrets.html), and [ECS rolling deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html).

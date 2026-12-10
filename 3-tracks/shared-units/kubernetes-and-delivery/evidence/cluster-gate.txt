@@ -12,3 +12,9 @@ Pod Security: rejected a root-user fixture at admission
 entry path allowed
 curl: (28) Connection timed out after 4002 milliseconds
 direct access timed out
+backup: base backup taken, WAL archived, voter log copies current
+loss: killed blueprint-delivery after 80 acknowledged writes
+restore: 22 of 80 acknowledged writes survived, with no gaps; metadata value intact
+RPO: 29.8 s of acknowledged writes lost (target 60 s)
+RTO: standby served the marker job 98 s after the loss (target 900 s)
+failback: deleted blueprint-delivery-standby; blueprint-delivery is running again

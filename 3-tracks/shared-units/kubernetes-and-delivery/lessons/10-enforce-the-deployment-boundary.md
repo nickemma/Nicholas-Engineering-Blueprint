@@ -1,6 +1,6 @@
 # 10 Enforce the deployment boundary
 
-> Shared unit: Kubernetes and delivery · Time: ~6 h · Builds on: 09
+> Shared unit: Kubernetes and delivery · Time: ~5 h · Builds on: 09
 
 ## The problem
 
@@ -8,7 +8,7 @@ Inside the `delivery-steps` namespace, every Pod can open a connection to every 
 
 And nothing stops a Pod from running as root. Every Pod this chart defines carries lesson 01's security settings, but that's a convention. The next chart someone installs in this namespace might not.
 
-Lesson 09 narrowed what one controller may *ask the API server* to do. This lesson adds the two other boundaries: what a Pod may **be** when it's admitted, and whom it may **talk to** on the network. Then it runs the whole release and recovery as the unit's gate.
+Lesson 09 narrowed what one controller may *ask the API server* to do. This lesson adds the two other boundaries: what a Pod may **be** when it's admitted, and whom it may **talk to** on the network.
 
 ## The mental model
 
@@ -239,99 +239,6 @@ Read each line against the allowed-ingress map in the mental model:
 
 The pair is the proof: a request that must work, working, next to one that must fail, failing.
 
-### Step 5: The offline gate
-
-The gate runs in two parts. The offline part needs no cluster: it tests the Go packages, renders the full chart and checks the pieces the live part relies on, and runs `promote.sh` against a fake `kubectl` with an unready candidate. Then it deletes the readiness check from a copy of `promote.sh` and requires the same test to **fail**:
-
-~~~bash
-SWITCHYARD_DELIVERY_PROMTOOL=1 bash "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/run.sh" "$PWD"
-~~~
-
-<!-- run: bash "$BLUEPRINT_ROOT/3-tracks/shared-units/kubernetes-and-delivery/gate/run.sh" "$PWD" -->
-
-~~~text
-$ SWITCHYARD_DELIVERY_PROMTOOL=1 bash "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/run.sh" "$PWD" 2>&1 | grep -vE "^(=== RUN|--- PASS|PASS|ok |\?)"
-==> Linting chart
-[INFO] Chart.yaml: icon is recommended
-
-1 chart(s) linted, 0 chart(s) failed
-chart rendered durable storage, peer discovery, observability, and scoped worker scaling
-promotion check kept stable unchanged when candidate readiness failed
-FAIL unready candidate changed stable
-negative control: caught a promotion script that bypassed readiness
-  SUCCESS
-~~~
-
-- `[INFO] Chart.yaml: icon is recommended` is Helm's lint being thorough about chart metadata; it isn't a failure.
-- `promotion check kept stable unchanged when candidate readiness failed` is the real `promote.sh`, run against a fake `kubectl` whose candidate never becomes ready.
-- `FAIL unready candidate changed stable` **is supposed to appear**. It's the same test run against a copy of `promote.sh` with the readiness wait deleted, and the next line, `negative control: caught a promotion script that bypassed readiness`, confirms the gate saw it fail. A check that can't fail proves nothing.
-- `SUCCESS` at the end is promtool passing the alert rule tests from lesson 08.
-
-### Step 6: The live gate
-
-The live gate replays the whole unit in a fresh namespace of your cluster, against a release built by `ops/ci-release.sh`. First the release: test, build the `full` image, publish, sign, verify; then a candidate and an unsigned impostor derived from it, as in lesson 06:
-
-~~~bash
-export COSIGN_PASSWORD="$(cat .lab/signing/password)"
-bash ops/ci-release.sh switchyard-delivery:release localhost:15119/delivery:release \
-  .lab/signing/lab.key .lab/signing/lab.pub .lab/release.ref
-for variant in candidate unsigned; do
-  printf "FROM switchyard-delivery:release\nLABEL io.switchyard.lab.fixture=%s\n" "$variant" |
-    docker build -q --provenance=false -t "switchyard-delivery:$variant" - >/dev/null
-  bash ops/publish.sh "switchyard-delivery:$variant" "localhost:15119/delivery:$variant" 2>/dev/null > ".lab/$variant.ref"
-done
-bash ops/sign.sh "$(cat .lab/candidate.ref)" .lab/signing/lab.key 2>/dev/null
-~~~
-
-~~~text
-$ bash ops/ci-release.sh switchyard-delivery:release localhost:15119/delivery:release .lab/signing/lab.key .lab/signing/lab.pub .lab/release.ref 2>&1 | grep -E "^ok|^signature|naming to" ; cat .lab/release.ref
-ok  	switchyard/delivery/cmd/frontend	1.037s
-ok  	switchyard/delivery/cmd/peer-bridge	1.035s
-ok  	switchyard/delivery/internal/scaling	1.033s
-ok  	switchyard/delivery/internal/telemetry	1.039s
-#7 naming to docker.io/library/switchyard-delivery:release 0.0s done
-signature and SPDX attestation verified for localhost:15119/delivery@sha256:9299a5a89cb17449d4b34c9e06717ee5a28892a2cec293d45c50b9a1895d0bfb
-localhost:15119/delivery@sha256:9299a5a89cb17449d4b34c9e06717ee5a28892a2cec293d45c50b9a1895d0bfb
-$ for variant in candidate unsigned; do printf "FROM switchyard-delivery:release\nLABEL io.switchyard.lab.fixture=%s\n" "$variant" | docker build -q --provenance=false -t "switchyard-delivery:$variant" - >/dev/null; bash ops/publish.sh "switchyard-delivery:$variant" "localhost:15119/delivery:$variant" 2>/dev/null > ".lab/$variant.ref"; done; bash ops/sign.sh "$(cat .lab/candidate.ref)" .lab/signing/lab.key 2>/dev/null; cat .lab/candidate.ref .lab/unsigned.ref
-localhost:15119/delivery@sha256:891f1afeffc13be373a46710f789f85560bde7ce19454fdb61ed105631dc8945
-localhost:15119/delivery@sha256:02a58a959d48b6ae54839dcc288997ecd569844efbb150b469e01234fc412929
-~~~
-
-Then the gate itself:
-
-~~~bash
-python3 "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/live.py" \
-  --stable "$(cat .lab/release.ref)" --candidate "$(cat .lab/candidate.ref)" \
-  --unsigned "$(cat .lab/unsigned.ref)" --public-key .lab/signing/lab.pub
-~~~
-
-~~~text
-$ time python3 "$blueprint/3-tracks/shared-units/kubernetes-and-delivery/gate/live.py" --stable "$(cat .lab/release.ref)" --candidate "$(cat .lab/candidate.ref)" --unsigned "$(cat .lab/unsigned.ref)" --public-key .lab/signing/lab.pub
-release: verified signature and SPDX attestation; unsigned digest refused
-identity: both stable Pods reported the verified manifest digest
-Grafana: the provisioned delivery dashboard was readable
-baseline: jobs and metadata clients saw committed state
-controller: durable backlog drove scale-up; RBAC denied Deployment edits
-tracing: Collector received the stable frontend span as a child of the entry span
-canary: candidate was running and unready; promotion stopped and stable served the original job
-alert: canary fired while stable stayed healthy
-rollback: restored the known digest and cleared the canary alert
-durability: replacement voter reused its claim and applied the committed prefix
-Pod Security: rejected a root-user fixture at admission
-entry path allowed
-curl: (28) Connection timed out after 4002 milliseconds
-direct access timed out
-
-real	1m56.818s
-user	0m15.116s
-sys	0m7.542s
-~~~
-
-- The release digest is `9299…`, the **same** digest lesson 09's `full` image got. The release job built the same source with the same base image, so it produced byte-identical layers: a reproducible build. That's also why lesson 09 deployed `full` from the registry instead of `kind load`. A node that already holds this image under a loaded name reports *that* name, and the gate's identity check would fail.
-- Each line is one claim from this unit, checked live in a fresh namespace: the signed release and the refused unsigned one (06), digests on the running Pods (06), the dashboard (08), committed state (03, 04), the scaler and its RBAC (09), the trace (07), the contained canary, its alert and the rollback (05, 06, 08), the voter's claim (04), and admission and network policy (this lesson).
-- `curl: (28) Connection timed out` followed by `direct access timed out` is the gate's own client being blocked from the jobs API: the second, failing half of step 4's proof.
-- It took about two minutes. The gate deleted its namespace when it finished; `delivery-steps` is untouched.
-
 ## Break it
 
 NetworkPolicy trusts **labels**. Run the same client, but label it as if it were a stable frontend:
@@ -363,7 +270,6 @@ Labels are only as trustworthy as the permission to set them. That's why lesson 
 3. Why isn't `frontend-entry` allowed to reach the jobs API directly?
 4. What did Pod Security reject in the root client, and at what point?
 5. In the "Break it", which permission would have stopped the impostor, and who should hold it?
-6. The gate requires a deliberately broken `promote.sh` to fail. Why?
 
 <details>
 <summary>Answers</summary>
@@ -373,11 +279,10 @@ Labels are only as trustworthy as the permission to set them. That's why lesson 
 3. The design sends every client request through a frontend, where releases are routed and counted. A direct path from the entry would let requests bypass the stable and canary tracks.
 4. Running as user 0. Admission, when the Pod was submitted: it was never created, so it never ran.
 5. Permission to create Pods (with arbitrary labels) in the namespace. Only the release process and a few operators should have it; a namespace where anyone can create Pods can't rely on label-based network policy.
-6. To prove the test can fail. A check that passes whether or not `promote.sh` waits for readiness isn't checking readiness.
 
 </details>
 
-This proves the unit's claims end to end, in a fresh namespace: a verified release, a contained failed canary with its own alert, a rollback, a voter that comes back with its own claim and log, a controller with one narrow permission, and admission and network boundaries that refuse what they should and allow what they must. Taken together, that's a delivery path you can defend.
+This proves that the lab namespace admits only Pods that meet the restricted profile, and that its network allows the connections the design needs and drops the ones it doesn't, shown with a request that must work next to one that must fail. It also shows the limit: a policy that trusts labels is only as strong as the permission to set them. [Lesson 11](11-lose-the-cluster-and-restore-it-in-another.md) loses the whole cluster and runs the unit's gate.
 
 ## If it goes wrong
 
@@ -387,7 +292,5 @@ This proves the unit's claims end to end, in a fresh namespace: a verified relea
 | The entry request fails after the policy | A policy selects the entry, or the frontends lost their allowed path | `kubectl -n delivery-steps describe networkpolicy`; the entry must stay unselected |
 | `pods "policy-client" is forbidden: violates PodSecurity "restricted:latest"` | The client manifest lost one of its security settings | Compare with step 2: non-root, seccomp, no escalation, all capabilities dropped |
 | `kubectl label` warns that existing Pods violate `restricted` | Pods created before the label that wouldn't be admitted now | The warning doesn't stop them; fix their templates before they're next replaced |
-| The gate's identity check fails | The node already holds the same image under a name you gave it with `kind load` (for example `switchyard-delivery:full`), so it reports that name instead of the registry digest | Deploy lesson 09's image from the registry, as shown there. If you did `kind load` it, recreate the cluster (lesson 00, then `ops/registry.sh` again) before the gate. Don't remove the image with `crictl rmi`: the node then can't start it at all |
-| The gate fails with `select a disposable kind context` | `KUBECONFIG` points at another cluster | `export KUBECONFIG="$PWD/.lab/kubeconfig"` |
 
 Read more: Kubernetes documentation, [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) and [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/).

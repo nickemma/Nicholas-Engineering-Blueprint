@@ -16,6 +16,17 @@ grep -q 'publishNotReadyAddresses: true' "$work/rendered.yaml"
 grep -q 'resourceNames: \[worker\]' "$work/rendered.yaml"
 echo 'chart rendered durable storage, peer discovery, observability, and scoped worker scaling'
 
+sh -n chart/files/backup/store.sh
+helm template delivery chart --namespace delivery-check --set "$settings" \
+  --set database.archive=true,database.restore=true,metadata.logCopies=true,metadata.restore=true \
+  > "$work/restore.yaml"
+grep -q 'archive_command=gzip' "$work/restore.yaml"
+grep -q 'restore_command=' "$work/restore.yaml"
+grep -q 'name: log-copy' "$work/restore.yaml"
+# Every voter restores the same copy: a restore that leaves voters empty can elect an empty leader.
+test "$(grep -c 'store.sh get metadata/metadata-0.klog /data/raft.klog' "$work/restore.yaml")" = 1
+echo 'chart rendered WAL archiving, voter log copies, and a restore that seeds every voter'
+
 # Replay approval logic with an unready candidate and no cluster mutations.
 mkdir -p "$work/fixture"/{bin,ops}
 cp ops/promote.sh "$work/fixture/ops/"

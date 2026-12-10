@@ -1,6 +1,6 @@
 # Track: Storage engines
 
-> About 28 weeks: 16 of its own, plus 12 in shared units · Builds on: the end of the core · Status: ready
+> About 29 weeks: 16 of its own, plus 13 in shared units · Builds on: the end of the core · Status: ready
 
 ## Who it's for
 
@@ -14,7 +14,7 @@ Storage Engineer; Database Engineer; Data Infrastructure Engineer; Distributed S
 
 Skip any you've already done on another track. [AWS and Terraform](../shared-units/aws-and-terraform/README.md) is optional here.
 
-- [Kubernetes and delivery](../shared-units/kubernetes-and-delivery/README.md) (5 weeks)
+- [Kubernetes and delivery](../shared-units/kubernetes-and-delivery/README.md) (6 weeks)
 - [Event streams](../shared-units/event-streams/README.md) (2 weeks)
 - [Caching](../shared-units/caching/README.md) (1 week)
 - [Tenancy and abuse control](../shared-units/tenancy-and-abuse-control/README.md) (4 weeks)

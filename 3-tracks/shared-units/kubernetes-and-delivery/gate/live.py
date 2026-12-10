@@ -1,4 +1,5 @@
-"""Exercise the Switchyard release in a fresh namespace on a local kind cluster."""
+"""Exercise the Switchyard release in a fresh namespace on a local kind cluster,
+then lose that cluster and restore the namespace in a second one."""
 
 import argparse
 import contextlib
@@ -8,7 +9,9 @@ import re
 import ssl
 import subprocess
 import tempfile
+import threading
 import time
+from datetime import datetime, timezone
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -41,15 +44,40 @@ def http(base, path, data=None, context=None):
         return 0, b"", {}
 
 
+def parse_time(text):
+    return datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
+
+
 class Lab:
-    def __init__(self, namespace, root, args):
+    def __init__(self, namespace, root, args, kubeconfig=None):
         self.ns, self.root, self.args = namespace, root, args
+        self.env = dict(os.environ, **({"KUBECONFIG": str(kubeconfig)} if kubeconfig else {}))
 
     def kube(self, *args, **kwargs):
-        return call("kubectl", "-n", self.ns, *args, **kwargs)
+        return call("kubectl", "-n", self.ns, *args, env=self.env, **kwargs)
 
     def helm(self, *args):
-        return call("helm", "upgrade", "--install", "delivery", "./chart", "-n", self.ns, *args)
+        return call("helm", "upgrade", "--install", "delivery", "./chart", "-n", self.ns, *args,
+                    env=self.env, timeout=300)
+
+    def store(self, *args):
+        backup = self.args.backup
+        env = dict(os.environ, BACKUP_URL=f"{(backup / 'host-url').read_text().rsplit('/', 1)[0]}/{self.ns}",
+                   BACKUP_ACCESS_KEY=(backup / "access-key").read_text(),
+                   BACKUP_SECRET_KEY=(backup / "secret-key").read_text())
+        return call("sh", "chart/files/backup/store.sh", *args, env=env).stdout
+
+    def store_secret(self):
+        backup = self.args.backup
+        url = (backup / "url").read_text().rsplit("/", 1)[0] + "/" + self.ns
+        self.kube("create", "secret", "generic", "backup-store", "--from-literal=url=" + url,
+                  "--from-file=" + str(backup / "access-key"), "--from-file=" + str(backup / "secret-key"))
+
+    def settings(self):
+        args = self.args
+        return ["--set", f"image={args.stable},metadata.enabled=true,observability.enabled=true,"
+                         "scaler.enabled=true,networkPolicy=true",
+                "--set", f"database.image={args.postgres},database.archive=true,metadata.logCopies=true"]
 
     def json(self, *args):
         return json.loads(self.kube(*args, "-o", "json").stdout)
@@ -60,7 +88,7 @@ class Lab:
             process = subprocess.Popen(
                 ["kubectl", "-n", self.ns, "port-forward", "--address=127.0.0.1",
                  resource, f":{target_port}"],
-                stdout=capture, stderr=subprocess.STDOUT,
+                stdout=capture, stderr=subprocess.STDOUT, env=self.env,
             )
             try:
                 def address():
@@ -148,10 +176,14 @@ class Lab:
         assert result.returncode != 0, "unsigned artifact passed verification"
         print("release: verified signature and SPDX attestation; unsigned digest refused", flush=True)
 
+        call("bash", "ops/verify-release.sh", args.postgres, args.public_key)
         self.kube("label", "namespace", self.ns, "pod-security.kubernetes.io/enforce=restricted")
         call("bash", "ops/lab-secrets.sh", self.ns, self.root / "secrets")
-        self.helm("--set", f"image={args.stable},metadata.enabled=true,observability.enabled=true,"
-                          "scaler.enabled=true,networkPolicy=true")
+        bucket = (args.backup / "host-url").read_text().rsplit("/", 1)[0] + "/" + self.ns
+        call("curl", "-sS", "--fail", "-X", "PUT", "--aws-sigv4", "aws:amz:us-east-1:s3", "--user",
+             f"{(args.backup / 'access-key').read_text()}:{(args.backup / 'secret-key').read_text()}", bucket)
+        self.store_secret()
+        self.helm(*self.settings())
         self.kube("wait", "--for=condition=complete", "job/migrate", "--timeout=150s", timeout=165)
         for deployment in ("jobs", "worker", "frontend-entry", "frontend-stable", "frontend-canary",
                            "collector", "prometheus", "grafana", "worker-scaler"):
@@ -260,6 +292,84 @@ class Lab:
             assert until(lambda: self.metadata("get", key, want=value), "original metadata value")
             print("durability: replacement voter reused its claim and applied the committed prefix", flush=True)
             self.network_boundary(entry)
+        self.drill()
+
+    def drill(self):
+        args = self.args
+        cluster = call("kubectl", "config", "current-context").stdout.strip().removeprefix("kind-")
+        call("bash", "ops/base-backup.sh", self.ns, env=self.env, timeout=180)
+        writes, stop = [], threading.Event()
+        with self.forward("service/frontend-entry", 8080) as entry:
+            code, body, _ = http(entry, "/jobs", json.dumps(
+                {"description": "drill marker", "duration_ms": 0}).encode())
+            assert code == 201, (code, body)
+            marker = json.loads(body)["id"]
+            key, value = "drill-marker", "kept-across-clusters"
+            until(lambda: self.metadata("put", key, value, want=value), "metadata write before the drill", 80)
+            written = time.time()
+
+            def copied():
+                times = [parse_time(line.split()[0]) for line in self.store("list", "metadata/").splitlines()]
+                return len(times) == 3 and min(times) > written
+            until(copied, "every voter's log copy newer than the metadata write", 60)
+            print("backup: base backup taken, WAL archived, voter log copies current", flush=True)
+
+            def writer():
+                while not stop.is_set():
+                    code, body, _ = http(entry, "/jobs", json.dumps(
+                        {"description": "drill", "duration_ms": 0}).encode())
+                    if code == 201:
+                        job = json.loads(body)
+                        writes.append((job["id"], parse_time(job["created_at"])))
+                    time.sleep(0.5)
+            thread = threading.Thread(target=writer, daemon=True)
+            thread.start()
+            time.sleep(40)
+            nodes = call("kind", "get", "nodes", "--name", cluster).stdout.split()
+            lost = time.time()
+            call("docker", "kill", *nodes)
+            stop.set()
+            thread.join(10)
+        print(f"loss: killed {cluster} after {len(writes)} acknowledged writes", flush=True)
+
+        standby = cluster + "-standby"
+        port = args.stable.split("/", 1)[0].split(":")[1]
+        kubeconfig = self.root / "standby.kubeconfig"
+        try:
+            call("bash", "ops/standby.sh", standby, port, cluster + "-registry", str(kubeconfig), timeout=300)
+            other = Lab(self.ns, self.root, args, kubeconfig)
+            call("kubectl", "create", "namespace", self.ns, env=other.env)
+            other.kube("label", "namespace", self.ns, "pod-security.kubernetes.io/enforce=restricted")
+            other.store_secret()
+            call("bash", "ops/lab-secrets.sh", self.ns, self.root / "secrets", env=other.env)
+            for ref in (args.stable, args.postgres):
+                call("bash", "ops/verify-release.sh", ref, args.public_key)
+            other.helm(*self.settings(), "--set", "database.restore=true,metadata.restore=true")
+            other.kube("wait", "--for=condition=Ready", "pod/postgres-0", "--timeout=600s", timeout=620)
+            call("bash", "ops/base-backup.sh", self.ns, env=other.env, timeout=180)
+            for deployment in ("jobs", "frontend-entry", "frontend-stable"):
+                other.kube("rollout", "status", "deployment/" + deployment, "--timeout=300s", timeout=320)
+            other.kube("rollout", "status", "statefulset/metadata", "--timeout=300s", timeout=320)
+            with other.forward("service/frontend-entry", 8080) as entry:
+                until(lambda: http(entry, f"/jobs/{marker}")[0] == 200, "marker job through the standby", 300)
+                rto = time.time() - lost
+                found = [http(entry, f"/jobs/{job}")[0] == 200 for job, _ in writes]
+            kept = sum(found)
+            assert all(found[:kept]) and not any(found[kept:]), "restored writes are not a prefix of the acknowledged ones"
+            newest = writes[kept - 1][1] if kept else written
+            rpo = lost - newest
+            assert until(lambda: other.metadata("get", key, want=value), "metadata value in the standby")
+            print(f"restore: {kept} of {len(writes)} acknowledged writes survived, with no gaps; "
+                  f"metadata value intact", flush=True)
+            print(f"RPO: {rpo:.1f} s of acknowledged writes lost (target {args.rpo} s)", flush=True)
+            print(f"RTO: standby served the marker job {rto:.0f} s after the loss (target {args.rto} s)", flush=True)
+            assert rpo <= args.rpo and rto <= args.rto, "missed a recovery target"
+        finally:
+            call("kind", "delete", "cluster", "--name", standby, checked=False, timeout=180)
+            call("docker", "start", *nodes, checked=False)
+            until(lambda: call("kubectl", "get", "--raw", "/readyz", checked=False).returncode == 0,
+                  cluster + " back after the drill", 180)
+            print(f"failback: deleted {standby}; {cluster} is running again", flush=True)
 
 
 def main():
@@ -268,6 +378,10 @@ def main():
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--unsigned", required=True)
     parser.add_argument("--public-key", type=Path, required=True)
+    parser.add_argument("--postgres", required=True, help="signed PostgreSQL image digest with curl")
+    parser.add_argument("--backup", type=Path, default=Path(".lab/backup"), help="backup store details")
+    parser.add_argument("--rpo", type=float, default=60)
+    parser.add_argument("--rto", type=float, default=900)
     parser.add_argument("--probe-image", default="curlimages/curl:8.18.0")
     args = parser.parse_args()
     assert len({args.stable, args.candidate, args.unsigned}) == 3, "provide three distinct digests"

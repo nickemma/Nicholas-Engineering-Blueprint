@@ -21,9 +21,126 @@ aws ecs run-task --cluster "$cluster" --task-definition "$task" \
    **Expect:** `run-task` to return JSON describing one task, with `lastStatus` `PROVISIONING`. Wait for it with `aws ecs wait tasks-stopped`, then `aws ecs describe-tasks` should show the container's `exitCode` as `0` and the task's `stoppedReason` as an essential container having exited. Any other exit code means the migration failed: read `/switchyard/migrate` in CloudWatch Logs before going on.
 
 4. Review the next plan with `services_enabled = true`. **Expect** it to change only the two services' `desired_count`, from 0 to 1, with nothing added or destroyed. After applying it, check target health and submit a synthetic job through the certificate's HTTPS name. Poll the job until completion and inspect the logs and budget notification settings. Separately, submit the synthetic notice `switchyard-delivery-check` to the delivery queue and run the one-shot delivery task on the private task network. Confirm it handles the notice and deletes its receipt. Use the delivery task's own role to consume it.
-5. When finished, check the plan for destruction before removing the lab stack. Use the same backend and variables. Verify that the services, load balancer, NAT gateway, storage, and alarms are gone. **Expect** the destroy plan to list every resource from step 2 for destruction; afterwards, the VPC, NAT gateway and database consoles for the region should show none of them. Check the billing console the next day for anything still running. Remove images or registry resources created separately for the lab. Preserve any evidence or data you need before teardown.
+5. If you're doing the [regional recovery drill](#recover-in-another-region), do it now with the source lab running. When finished, check the plan for destruction before removing the lab stack. Use the same backend and variables. Verify that the services, load balancer, NAT gateway, storage, and alarms are gone. **Expect** the destroy plan to list every resource from step 2 for destruction; afterwards, the VPC, NAT gateway and database consoles for the region should show none of them. Check the billing console the next day for anything still running. Remove images or registry resources created separately for the lab. Preserve any evidence or data you need before teardown.
 
 The sample uses a single coordinator and a single NAT gateway. The coordinator replacement policy trades continuous availability for clear ownership of job recovery. The shared API/migration database user is a lab convenience. Split runtime and migration permissions before adapting the design to production.
+
+## Recover in another region
+
+Run this after step 4. Use synthetic jobs in a dedicated sandbox account. The targets are **RPO ≤ 60 s** and **RTO ≤ 15 min**, as in the [Kubernetes recovery drill](../kubernetes-and-delivery/lessons/11-lose-the-cluster-and-restore-it-in-another.md). Measure both even if the lab misses them. The second stack, backup copies, image storage and transfer incur charges while you run the drill.
+
+### Before the game day
+
+1. Choose a destination region that supports PostgreSQL 17, the instance class in `infra/database.tf`, and cross-region automated backups. Pick two of its availability zones and issue an ACM certificate there for a separate drill hostname you control. Keep the source hostname unchanged. Inspect the source region's ECR registry replication settings before applying the lab rule. Terraform manages the registry's whole replication configuration, so use a sandbox registry with no other rules. [Supported RDS regions and engines](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RDS_Fea_Regions_DB-eng.Feature.CrossRegionAutomatedBackups.html)
+
+   ~~~bash
+   source_region=us-east-1
+   recovery_region=us-west-2
+   aws ecr describe-registry --region "$source_region" --query replicationConfiguration
+   terraform -chdir=recovery init -lockfile=readonly
+   terraform -chdir=recovery plan -var "region=$source_region" \
+     -var "recovery_region=$recovery_region" -out copies.tfplan
+   terraform -chdir=recovery apply copies.tfplan
+   ~~~
+
+   **Expect** a KMS key and RDS automated backup replication in the destination, and an ECR replication rule in the source. Allow time for the initial copy. Read the destination's backup ARN and restore window:
+
+   ~~~bash
+   source_id=$(aws rds describe-db-instances --region "$source_region" \
+     --db-instance-identifier switchyard --query 'DBInstances[0].DbiResourceId' --output text)
+   aws rds describe-db-instance-automated-backups --region "$recovery_region" \
+     --dbi-resource-id "$source_id" \
+     --query 'DBInstanceAutomatedBackups[].[DBInstanceAutomatedBackupsArn,Status,RestoreWindow]' \
+     --output json
+   ~~~
+
+   Wait for a window whose latest time is after the source migration completed. Save the destination `auto-backup` ARN. The two endpoints of the window tell you what you can restore, and the latest time can lag the source. [Finding replicated RDS backups](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/AutomatedBackups.Replicating.Describe.html)
+
+2. After the rule is active, publish a release of the same lab code and migrations to the source `switchyard` and `switchyard-migrations` repositories. Record both source digests as `app_digest` and `migration_digest`, including their `sha256:` prefixes. Check that both digests are present in the destination registry:
+
+   ~~~bash
+   aws ecr describe-images --region "$recovery_region" --repository-name switchyard \
+     --image-ids "imageDigest=$app_digest" --query 'imageDetails[0].imageDigest' --output text
+   aws ecr describe-images --region "$recovery_region" --repository-name switchyard-migrations \
+     --image-ids "imageDigest=$migration_digest" --query 'imageDetails[0].imageDigest' --output text
+   ~~~
+
+   Each digest must match its source value. Replication is asynchronous, and setting up the rule alone leaves existing images in the source region. [ECR private image replication](https://docs.aws.amazon.com/AmazonECR/latest/userguide/replication.html)
+
+3. Create a fresh `infra-drill/` directory and copy in the `infra/*.tf` files, `.gitignore` and `.terraform.lock.hcl`. Use local state for the drill, leaving the source state and plans in their original directory. In `infra-drill/`, prepare a local `terraform.tfvars`. Set `region`, `availability_zones`, `certificate_arn`, `client_cidr` and `alert_email`. Use the **destination** registry hostname in both `image` and `migration_image`, followed by the original repository and verified digest. Keep `services_enabled = false`. The recovery inputs will come from the drill. Run `terraform -chdir=infra-drill init -lockfile=readonly`. The IAM roles and budget get destination-specific names once `restore_from_backups` is set.
+
+### Declare the loss and restore
+
+1. Set `source_url` to the source HTTPS URL. Run this in Bash. It submits one marker every five seconds and records only successful acknowledgments. Each marker has a description specific to this run.
+
+   ~~~bash
+   set -euo pipefail
+   run=$(date -u +%Y%m%dT%H%M%SZ)
+   ledger="regional-$run.tsv"
+   for n in $(seq 1 90); do
+     description="regional-$run-$n"
+     job=$(curl -fsS --max-time 5 -H 'Content-Type: application/json' \
+       -d "$(jq -cn --arg d "$description" '{description:$d,duration_ms:50}')" \
+       "$source_url/jobs")
+     jq -er '[.id, .description, .created_at] | @tsv' <<<"$job" >> "$ledger"
+     sleep 5
+   done
+   loss=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+   printf 'loss=%s ledger=%s\n' "$loss" "$ledger"
+   ~~~
+
+   The final line declares the simulated outage. Leave the source stack intact and stop sending it traffic for the drill. From here, use the destination's endpoints and your local evidence only.
+
+2. Immediately read the latest restorable time from the destination. Save the first value you observe, so a newer log copy arriving during the rebuild cannot improve the result. Record when you read it. If no usable restore window is present, record the failed precondition.
+
+   ~~~bash
+   backup_arn=YOUR_DESTINATION_AUTO_BACKUP_ARN
+   restore_at=$(aws rds describe-db-instance-automated-backups --region "$recovery_region" \
+     --db-instance-automated-backups-arn "$backup_arn" \
+     --query 'DBInstanceAutomatedBackups[0].RestoreWindow.LatestTime' --output text)
+   printf 'observed=%s restore_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$restore_at"
+   ~~~
+
+   Put `restore_from_backups` and `restore_at` in `terraform.tfvars` using the values you recorded. Format the timestamp in UTC with `date -u -d "$restore_at" +%Y-%m-%dT%H:%M:%SZ`. If the reported time is later than the declared loss, use the loss timestamp as the restore point. Plan from `infra-drill/` with `-out drill.tfplan`. Confirm the plan creates a new stack in the destination, names the copied backup ARN and chosen time, and keeps both services at zero. Apply the saved plan.
+
+3. Check RDS reports the restored instance available with a Secrets Manager secret in the recovery region. Reuse the migration task from step 3 with the `infra-drill/` outputs and add `--region "$recovery_region"` to every ECS CLI command. It should exit zero against the restored schema. Replan and apply with `services_enabled = true` in `terraform.tfvars`. Point the drill hostname at the new load balancer and wait for the target to become healthy. DNS and target readiness count toward the observed recovery time.
+
+### Read the result
+
+1. Before submitting new jobs, set `drill_url` to the destination HTTPS URL and check every ledger entry from the same Bash session. An HTTP 200 must have the original description. An HTTP 404 counts as missing. Any other response fails the check.
+
+   ~~~bash
+   (
+     set -euo pipefail
+     body=$(mktemp)
+     trap 'rm -f "$body"' EXIT
+     kept=0
+     missing=0
+     last=
+     while IFS=$'\t' read -r id description created; do
+       code=$(curl -sS --max-time 5 -o "$body" -w '%{http_code}' "$drill_url/jobs/$id")
+       case "$code" in
+         200)
+           jq -e --arg d "$description" '.description == $d' "$body" >/dev/null
+           if ((missing > 0)); then
+             echo "Job $id survived after a missing marker" >&2
+             exit 1
+           fi
+           kept=$((kept + 1))
+           last=$created
+           ;;
+         404) missing=$((missing + 1)) ;;
+         *) echo "Job $id returned HTTP $code" >&2; exit 1 ;;
+       esac
+     done < "$ledger"
+     printf 'kept=%s missing=%s newest=%s\n' "$kept" "$missing" "${last:-none}"
+   )
+   ~~~
+
+   If no markers survive, record that the workload RPO is at least the age of the oldest marker.
+2. Submit a fresh job and wait for it to reach `completed` through the drill hostname. Record the UTC time. Report **RTO** as the seconds from declared loss to that check and **workload RPO** as the seconds from the newest marker in the recovered prefix to declared loss. Report the age of the frozen database restore point separately. The marker cadence limits the workload measurement's precision.
+3. Write a short review using the [Kubernetes example](../kubernetes-and-delivery/evidence/recovery-review.md). Include the timeline, marker counts, chosen restore point, digest checks, both measured times against their targets, and the step that took longest. Note that AWS replication kept running during the simulated outage and that SQS queues and S3 artifacts were recreated empty.
+4. Tear down the destination stack with the same state and variable file, then remove the drill DNS record. Review a destroy plan for `recovery/` with the same two region variables and apply it before tearing down the source. Verify replication has stopped and the lab KMS key is scheduled for deletion. Delete the copy for `backup_arn` from the **Retained** tab of the destination's RDS automated backups. Remove the destination ECR repositories and images created for this lab, which outlive the replication rule. Finish with step 5 for the source stack. [Stopping RDS backup replication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/AutomatedBackups.StopReplicating.html) · [Removing ECR replication settings](https://docs.aws.amazon.com/AmazonECR/latest/userguide/registry-settings-remove.html)
 
 ## Let CI push without a stored key
 
