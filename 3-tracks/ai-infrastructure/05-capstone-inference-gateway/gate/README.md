@@ -48,9 +48,9 @@ From your project directory, collect your own measurements in `results/` and sum
 mkdir results
 mv model-run flame-before.svg flame-after.svg results/
 for variant in eager typed typed eager; do ./dist/profile-$variant 50000 -; done > results/parser-timing.jsonl
-# write results/README.md before exporting
+# write results/README.md and DESIGN.md's "What changed" before exporting
 bash "$blueprint/3-tracks/ai-infrastructure/05-capstone-inference-gateway/gate/export.sh" "$PWD" "$PWD/results" "$PWD/switchyard-inference-capstone.tar.gz"
 tar -tzf "$PWD/switchyard-inference-capstone.tar.gz"
 ~~~
 
-Use your reviewed package as the basis for the public repository or workplace deployment. The reference package is built locally. The gateway uses local fixture credentials and a per-process quota. Deployment onto multiple hosts needs the identity, transport, and shared allowance decisions described in the ADR.
+The archive carries your `DESIGN.md` beside the ADR; the helper refuses one without its "What changed" section ([Write the design before you build](../../../design-docs.md)). Use your reviewed package as the basis for the public repository or workplace deployment. The reference package is built locally. The gateway uses local fixture credentials and a per-process quota. Deployment onto multiple hosts needs the identity, transport, and shared allowance decisions described in the ADR.

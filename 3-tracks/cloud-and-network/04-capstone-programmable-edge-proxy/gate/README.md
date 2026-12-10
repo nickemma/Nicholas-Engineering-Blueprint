@@ -26,4 +26,4 @@ cd "$release/switchyard-edge-capstone"
 bash gate/run.sh "$PWD"
 ~~~
 
-Put your lesson 03 and 04 captures in `results/` with a `README.md` summarizing them. The export includes locked source, the runnable gate, benchmark and profile scripts, your `ADR.md`, and your `results/` as `evidence/`. It refuses the Blueprint's reference evidence and a results directory without a README. [Evidence and release archive](../evidence/README.md)
+Put your lesson 03 and 04 captures in `results/` with a `README.md` summarizing them. The export includes locked source, the runnable gate, benchmark and profile scripts, your `ADR.md` and `DESIGN.md`, and your `results/` as `evidence/`. It refuses the Blueprint's reference evidence, a results directory without a README, and a `DESIGN.md` without its "What changed" section ([Write the design before you build](../../../design-docs.md)). [Evidence and release archive](../evidence/README.md)

@@ -21,6 +21,7 @@ In plain terms, you'll have a key-value database that runs on three machines (he
 - **A peer that heals itself.** A peer that falls behind, or loses its Rust store entirely, rebuilds from a snapshot plus the log entries after it.
 - **Measurements you can defend.** A standard benchmark (YCSB) through the public API, and before and after flame graphs for two equivalent read paths.
 - **A package someone else can rebuild:** locked source, a launcher, raw results, and a design decision record.
+- **Your own design, checked against reality.** Before lesson 01 you write a short design document with your own choices and how you'd measure them; after the gate you record what changed and why. [Write the design before you build](../../design-docs.md)
 
 Words you'll meet:
 
@@ -109,6 +110,7 @@ Ports, the leader's ID and the temporary path will differ on your machine. What 
 - [ ] Your raw YCSB output for workloads A and C on both read paths, with every operation accounted for, including errors.
 - [ ] Before and after flame graphs for the same lookup replay, plus unprofiled timings.
 - [ ] A design decision record covering the acknowledgement and crash boundaries, what rebuilding a peer costs, and what your measurements do and don't show.
+- [ ] Your `DESIGN.md`, written before lesson 01, with its **What changed** section filled in after the gate ([Write the design before you build](../../design-docs.md)).
 
 ## Lessons
 

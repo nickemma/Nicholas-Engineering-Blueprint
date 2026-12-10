@@ -12,12 +12,16 @@ if [[ ! -s "$results/README.md" ]]; then
     echo "add README.md to $results summarizing your measurements" >&2
     exit 1
 fi
+if ! grep -q '^## What changed' "$work/DESIGN.md" 2>/dev/null; then
+    echo "add DESIGN.md, the design you wrote before lesson 01, with its '## What changed' section filled in" >&2
+    exit 1
+fi
 destination=$(realpath -m "${3:?provide a new archive path}")
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 root=$stage/switchyard-inference-capstone
 mkdir "$root"
-for item in Cargo.toml Cargo.lock README.md ADR.md .gitignore src tests bench; do
+for item in Cargo.toml Cargo.lock README.md ADR.md DESIGN.md .gitignore src tests bench; do
   cp -R -- "$work/$item" "$root/"
 done
 find "$root" -type d -name __pycache__ -prune -exec rm -rf -- {} +

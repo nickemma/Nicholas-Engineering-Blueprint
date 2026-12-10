@@ -14,6 +14,10 @@ if [[ ! -s "$results/README.md" ]]; then
     echo "add README.md to $results summarizing your measurements" >&2
     exit 1
 fi
+if ! grep -q '^## What changed' "$workspace/DESIGN.md" 2>/dev/null; then
+    echo "add DESIGN.md, the design you wrote before lesson 01, with its '## What changed' section filled in" >&2
+    exit 1
+fi
 output="$(realpath -m "${3:?provide output archive}")"
 if [[ -e "$output" ]]; then
     echo 'choose a fresh output archive' >&2
@@ -30,7 +34,7 @@ cp "$workspace"/lab/{check.py,openbao.sh} "$release/lab/"
 cp -r "$workspace/lab/xdp" "$release/lab/"
 cp "$module/gate/run.sh" "$release/gate/"
 cp "$module/gate/standalone.md" "$release/README.md"
-cp "$workspace/ADR.md" "$release/"
+cp "$workspace/ADR.md" "$workspace/DESIGN.md" "$release/"
 cp -R "$results" "$release/evidence"
 cat > "$release/.gitignore" <<'IGNORE'
 /target/

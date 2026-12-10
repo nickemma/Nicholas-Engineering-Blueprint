@@ -15,6 +15,7 @@ Unprofiled Rust lookups took 4.93–5.14 s with the range path and 2.67–3.09 s
 - [Client history](history.json)
 - [Clean lesson replay](replay.txt)
 - [Design decision record](ADR.md)
+- [Reference design document](DESIGN.md), written for the archive after the build, from lesson 00's prompt: it records what the build settled rather than a real before-and-after. Read it only after writing your own.
 - [YCSB matrix](ycsb/matrix.json)
 - Workload A raw results [range trial 1](ycsb/1-range-a.txt), [point trial 1](ycsb/1-point-a.txt), [range trial 2](ycsb/2-range-a.txt), [point trial 2](ycsb/2-point-a.txt)
 - Workload C raw results [range trial 1](ycsb/1-range-c.txt), [point trial 1](ycsb/1-point-c.txt), [range trial 2](ycsb/2-range-c.txt), [point trial 2](ycsb/2-point-c.txt)

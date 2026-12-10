@@ -15,6 +15,7 @@ In plain terms, you'll have a small server that sits between apps and a language
 - **It cleans up when a caller leaves.** If a client hangs up halfway through an answer, the gateway closes the connection to the model too and frees the slot.
 - **Two builds you can compare.** One parses the model's stream the slow, obvious way, and one parses it with typed decoding. A profiler shows exactly where the CPU time goes in each.
 - **A package someone else can rebuild.** It contains locked source, the commands, your raw measurements, two flame graphs, and a one-page design record explaining your choices.
+- **Your own design, checked against reality.** Before lesson 01 you write a short design document with your own choices and how you'd measure them; after the gate you record what changed and why. [Write the design before you build](../../design-docs.md)
 
 Words you'll meet:
 
@@ -99,6 +100,7 @@ The model's words and the order of the three status lines can differ on your mac
 - [ ] Your raw benchmark samples: every request, including the failed ones, with the model digest and binary hashes.
 - [ ] Before and after flame graphs from the same fixed parser replay, plus the unprofiled timings.
 - [ ] A design decision record covering capacity, cancellation, what counts as a completed answer, and what your measurements do and don't show.
+- [ ] Your `DESIGN.md`, written before lesson 01, with its **What changed** section filled in after the gate ([Write the design before you build](../../design-docs.md)).
 
 ## Lessons
 

@@ -109,6 +109,6 @@ __pycache__/
 
 ## Check it
 
-Move your model run, flame graphs, and timings into `results/`, and add `results/README.md` with your own numbers, each linked to its raw file. The archive's `evidence/` is that directory, and the export helper refuses the Blueprint's reference evidence or a results directory without a README. Export the code and evidence without compiled binaries, working weights, credential files, or repository internals. Review the archive manifest before publishing or deploying the project. Follow the [gate guide](../gate/README.md) to produce the archive.
+Move your model run, flame graphs, and timings into `results/`, and add `results/README.md` with your own numbers, each linked to its raw file. The archive's `evidence/` is that directory, and the export helper refuses the Blueprint's reference evidence or a results directory without a README. Export the code and evidence without compiled binaries, working weights, credential files, or repository internals. Review the archive manifest before publishing or deploying the project. You'll produce the archive after the gate, in lesson 06.
 
 <!-- run: test -s README.md && test -s ADR.md && test -s .gitignore -->

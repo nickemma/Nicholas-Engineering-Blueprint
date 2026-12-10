@@ -135,9 +135,13 @@ The archive's `evidence/` is your `results/`, so a reviewer sees what your machi
 
 </details>
 
-### Step 4 — Verify the archive
+### Step 4 — Compare your design with what you built
 
-Export the locked source, runnable gate, benchmark and profile commands, your results, and the decision record. Extract into a fresh directory and run its portable gate.
+Open the `DESIGN.md` you wrote before lesson 01 and fill in its **What changed** section, as [Write the design before you build](../../../design-docs.md#after-the-gate-what-changed) describes: each prediction in **How you'll know** next to what you measured and the file in `results/` that shows it; each place where the lessons' design differs from yours, and which you'd choose now; each risk, and whether it happened. The export refuses to package your project without that section.
+
+### Step 5 — Verify the archive
+
+Export the locked source, runnable gate, benchmark and profile commands, your results, the decision record, and your design document. Extract into a fresh directory and run its portable gate.
 
 ## Check it
 
@@ -146,7 +150,7 @@ module="$BLUEPRINT_ROOT/3-tracks/cloud-and-network/04-capstone-programmable-edge
 bash "$module/gate/run.sh" "$PWD"
 mkdir results
 mv pilot steady managed-steady.json reload.json edge-profile results/
-# write results/README.md before exporting
+# write results/README.md and DESIGN.md's "What changed" before exporting
 release=$(mktemp -d)
 bash "$module/gate/export.sh" "$PWD" "$PWD/results" "$release/switchyard-edge-capstone.tar.gz"
 tar -xzf "$release/switchyard-edge-capstone.tar.gz" -C "$release"

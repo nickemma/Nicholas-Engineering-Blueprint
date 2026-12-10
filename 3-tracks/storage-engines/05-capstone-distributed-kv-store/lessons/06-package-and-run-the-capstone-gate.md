@@ -183,7 +183,11 @@ Run the smoke gate when replaying the course. Use the default gate for a full be
 
 </details>
 
-### Step 4 — Export and verify
+### Step 4 — Compare your design with what you built
+
+Open the `DESIGN.md` you wrote before lesson 01 and fill in its **What changed** section, as [Write the design before you build](../../../design-docs.md#after-the-gate-what-changed) describes: each prediction in **How you'll know** next to what you measured and the file in `results/` that shows it; each place where the lessons' design differs from yours, and which you'd choose now; each risk, and whether it happened. The export refuses to package your project without that section.
+
+### Step 5 — Export and verify
 
 Write `results/README.md` with your own numbers: the recovery outcomes, the YCSB throughput and latency for both read paths, and the profile timings, each linked to its raw file. Use the export helper to make a clean archive from your workspace and your `results/` directory. Expand it in a fresh directory and repeat the recovery check there.
 

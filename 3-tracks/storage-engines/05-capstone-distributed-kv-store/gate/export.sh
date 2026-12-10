@@ -14,6 +14,10 @@ if [[ ! -s "$results/README.md" ]]; then
     echo "add README.md to $results summarizing your measurements" >&2
     exit 1
 fi
+if ! grep -q '^## What changed' "$learner/DESIGN.md" 2>/dev/null; then
+    echo "add DESIGN.md, the design you wrote before lesson 01, with its '## What changed' section filled in" >&2
+    exit 1
+fi
 output=$(realpath -m "${3:?provide a new archive path}")
 if [[ -e "$output" ]]; then echo "choose a fresh output archive" >&2; exit 1; fi
 temp=$(mktemp -d)
@@ -21,7 +25,7 @@ trap 'rm -rf "$temp"' EXIT
 project="$temp/switchyard-kv-capstone"
 mkdir -p "$project"/{lab,gate,storage/klog,klog}
 
-for item in go.mod go.sum cmd internal bench README.md ADR.md .gitignore; do
+for item in go.mod go.sum cmd internal bench README.md ADR.md DESIGN.md .gitignore; do
     cp -R "$learner/$item" "$project/"
 done
 for item in Cargo.toml Cargo.lock src; do

@@ -17,6 +17,7 @@ In plain terms, you'll have a proxy whose routing you can change while it's serv
 - **Safe changes.** The controller health-checks both origins before publishing, so a broken candidate is rejected and the old route keeps serving. A request already in flight finishes at the origin it started on, and requests sent after the acknowledgement go to the new one.
 - **Measurements you can defend.** Throughput, latency and memory with and without reloads, a matched comparison with Envoy (a widely used production proxy), and before and after flame graphs for one change to a hot code path.
 - **A release someone else can rebuild:** locked source, operator commands, raw results, and a design decision record.
+- **Your own design, checked against reality.** Before lesson 01 you write a short design document with your own choices and how you'd measure them; after the gate you record what changed and why. [Write the design before you build](../../design-docs.md)
 
 Words you'll meet:
 
@@ -97,6 +98,7 @@ On the last command, curl may instead report `alert certificate required`; eithe
 - [ ] Your per-request outcomes, update timings and RSS samples for the steady and reload trials, with the exact settings.
 - [ ] Before and after flame graphs on equivalent requests, plus unprofiled timings. A change that gave no speedup is a valid result if you explain it.
 - [ ] A design decision record covering the cutover contract and what your measurements do and don't show.
+- [ ] Your `DESIGN.md`, written before lesson 01, with its **What changed** section filled in after the gate ([Write the design before you build](../../design-docs.md)).
 
 ## Lessons
 
