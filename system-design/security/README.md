@@ -4,6 +4,8 @@ For infrastructure security, platform and SRE roles, and for every senior loop t
 
 **Worked design:** [an authorization service for sharing](authorization-service.md). Do it yourself first, then compare.
 
+[Security controls you built](controls.md) connects five common controls to their Blueprint labs and evidence.
+
 **How to use the prompts:**
 1. Set a 45-minute timer and design with the [template](../_template.md). Add a short **threat model** (what you protect, from whom) to the requirements.
 2. Open **the crux** only if you haven't named one by minute 10.
