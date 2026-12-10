@@ -233,12 +233,21 @@ tests/plan.tftest.hcl... tearing down
 tests/plan.tftest.hcl... pass
 
 Success! 2 passed, 0 failed.
+Success! The configuration is valid.
+
+tests/trust.tftest.hcl... in progress
+  run "trust"... pass
+  run "no_wildcard_repository"... pass
+tests/trust.tftest.hcl... tearing down
+tests/trust.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
 ?   	switchyard/cloud/cmd/cloud-delivery	[no test files]
 === RUN   TestFailedHandlerKeepsMessage
     delivery_test.go:72: failed handler kept the message eligible for redelivery; success deleted the second receipt
 --- PASS: TestFailedHandlerKeepsMessage (0.00s)
 PASS
-ok  	switchyard/cloud/internal/sqsprobe	1.026s
+ok  	switchyard/cloud/internal/sqsprobe	1.037s
 DATABASE_INGRESS: PostgreSQL must accept only the API security group.
 negative control: rejected the widened PostgreSQL ingress
 ~~~
@@ -247,9 +256,10 @@ The gate:
 
 1. Checks formatting and initialises, using the lock file read-only, so a provider that doesn't match the pinned checksums fails.
 2. Validates, and runs both test runs: every assertion holds.
-3. Runs lesson 05's queue test.
-4. Copies the configuration into a temporary directory and makes **lesson 02's "Break it"** change: the database rule gets `cidr_ipv4 = "0.0.0.0/0"` instead of the API's group.
-5. Runs the tests on that copy. They must **fail**, and the failure must contain `DATABASE_INGRESS`, the assertion written to catch exactly this. It does.
+3. Does the same for `ci/`, lesson 03's CI identity: the trust policy is exactly one branch of one repository, and a wildcard repository is refused.
+4. Runs lesson 05's queue test.
+5. Copies the configuration into a temporary directory and makes **lesson 02's "Break it"** change: the database rule gets `cidr_ipv4 = "0.0.0.0/0"` instead of the API's group.
+6. Runs the tests on that copy. They must **fail**, and the failure must contain `DATABASE_INGRESS`, the assertion written to catch exactly this. It does.
 
 Compare with lesson 02. The same broken configuration validated and planned without a word. Now the change can't pass the gate, whoever makes it.
 

@@ -279,6 +279,103 @@ $ terraform -chdir=infra test -verbose -no-color | sed -n '/# aws_sqs_queue.main
       + visibility_timeout_seconds        = 60
     }
 [exit 0]
+=== L03 step 6: the CI identity
+$ cp infra/.terraform.lock.hcl infra/.gitignore ci/
+$ terraform -chdir=ci init -plugin-dir="$PWD/infra/.terraform/providers"
+Initializing the backend...
+
+Initializing provider plugins...
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Installing hashicorp/aws v6.66.0...
+- Installed hashicorp/aws v6.66.0 (unauthenticated)
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform -chdir=ci test -no-color
+tests/trust.tftest.hcl... in progress
+  run "trust"... pass
+  run "no_wildcard_repository"... pass
+tests/trust.tftest.hcl... tearing down
+tests/trust.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
+$ terraform -chdir=ci test -verbose -no-color 2>&1 | sed -n '/# aws_iam_role.push will be created/,/^    }/p'
+  # aws_iam_role.push will be created
+  + resource "aws_iam_role" "push" {
+      + arn                  = (known after apply)
+      + assume_role_policy   = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRoleWithWebIdentity"
+                      + Condition = {
+                          + StringEquals = {
+                              + "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+                              + "token.actions.githubusercontent.com:sub" = "repo:octo-org/switchyard:ref:refs/heads/main"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Federated = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date          = (known after apply)
+      + id                   = (known after apply)
+      + managed_policy_arns  = (known after apply)
+      + max_session_duration = 3600
+      + name                 = "switchyard-ci-push"
+      + name_prefix          = (known after apply)
+      + tags_all             = (known after apply)
+      + unique_id            = (known after apply)
+    }
+=== L03 step 6 break it: trust every ref
+$ terraform -chdir=ci test -no-color
+tests/trust.tftest.hcl... in progress
+  run "trust"... fail
+
+Error: Test assertion failed
+
+  on tests/trust.tftest.hcl line 19, in run "trust":
+  19:     condition = jsondecode(aws_iam_role.push.assume_role_policy).Statement[0].Condition == {
+  20:       StringEquals = {
+  21:         "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+  22:         "token.actions.githubusercontent.com:sub" = "repo:octo-org/switchyard:ref:refs/heads/main"
+  23:       }
+  24:     }
+    ├────────────────
+    │ Warning: LHS and RHS values are of different types
+    │ Diff:
+    │ --- actual
+    │ +++ expected
+    │   {
+    │ -   "StringLike": {
+    │ +   "StringEquals": {
+    │       "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+    │ -     "token.actions.githubusercontent.com:sub": "repo:octo-org/switchyard:*"
+    │ +     "token.actions.githubusercontent.com:sub": "repo:octo-org/switchyard:ref:refs/heads/main"
+    │     }
+    │   }
+
+
+CI_TRUST: only octo-org/switchyard's main branch, for STS, may assume the
+push role
+  run "no_wildcard_repository"... pass
+tests/trust.tftest.hcl... tearing down
+tests/trust.tftest.hcl... fail
+
+Failure! 1 passed, 1 failed.
 === L04
 $ terraform -chdir=infra test -verbose -no-color | grep -E '^Plan:|desired_count'
       + desired_count                      = 0

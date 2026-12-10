@@ -13,6 +13,12 @@ fi
 terraform -chdir=infra init "${init[@]}" >/dev/null
 terraform -chdir=infra validate -no-color
 terraform -chdir=infra test -no-color
+# The CI identity: one branch of one repository, no stored key (lesson 03).
+terraform -chdir=ci fmt -check -recursive
+terraform -chdir=ci init -backend=false -input=false -lockfile=readonly -no-color \
+  "-plugin-dir=$PWD/infra/.terraform/providers" >/dev/null
+terraform -chdir=ci validate -no-color
+terraform -chdir=ci test -no-color
 (cd queue && go vet ./... && go test -race -count=1 -v ./...)
 
 mkdir "$work/negative"

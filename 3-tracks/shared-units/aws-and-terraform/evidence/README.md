@@ -1,6 +1,6 @@
 # AWS and Terraform · Evidence
 
-The reference run used Terraform 1.15.8 and AWS provider 6.66.0. The [gate capture](gate.txt) shows validation, both mock plans, the SQS receipt test, and the expected failure of the widened-ingress variant.
+The reference run used Terraform 1.15.8 and AWS provider 6.66.0. The [gate capture](gate.txt) shows validation, both mock plans, the CI identity's trust tests, the SQS receipt test, and the expected failure of the widened-ingress variant.
 
 The [clean lesson replay](replay.txt) rebuilt the unit and ran its checks from a new scratch directory.
 
@@ -12,6 +12,7 @@ The [clean lesson replay](replay.txt) rebuilt the unit and ran its checks from a
   - lesson 01's fresh `init`, and the validation refusing `0.0.0.0/0` and an image tag;
   - lesson 02's plan failing without credentials (9 s spent trying the EC2 metadata service), the 35-resource plan, and the database rule opened to the internet validating without complaint;
   - lesson 03's delivery policy, readable once the queue ARNs are overridden;
+  - lesson 03's CI identity (step 6, added 2026-12-09): `init` reusing `infra/`'s provider, the trust tests, the trust policy in the plan, and the test failing when the trust is loosened to `StringLike` with `*`;
   - lesson 04's service counts, database and container definition;
   - lesson 05's queue test, and the same test failing with the delete moved before the handler.
 - `gate.txt` (above) was recaptured from the staged final code.
@@ -28,6 +29,7 @@ Findings while building the lessons:
 - **With no resources, `plan` needs no credentials.** It only logs in to AWS once there's something to ask about.
 - **A test file's `variables` override `-var`.** Validation refusals have to be shown with `plan`, not `test`.
 - **An overridden resource gets invented values** for its other computed attributes (`url = "0nnkw1mt"`).
+- **The CI trust test needed a fixed ARN for the OIDC provider**, for the same reason: the trust policy is built from it.
 - **The extension tests needed fixed identities** for every ARN and ID they compare. Without them, Terraform reports `Unknown condition value`.
 
 The extension reference (a `notices` queue and a NAT gateway per zone, 75 resources) passed its own tests and lesson 06's. Copies with the delivery policy opened to `*`, or both task subnets routed through one NAT, each failed the intended assertion. The reference isn't published.
