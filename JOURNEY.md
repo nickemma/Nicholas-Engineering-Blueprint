@@ -32,8 +32,8 @@ It is **not** a technology checklist. Every tool appears because the system need
 
 | Who | Path | Weeks |
 |---|---|---|
-| Beginner, one track | Foundations + core + track | about 68–77 |
-| Experienced developer, one track | Test-out + core + track | about 60–69 |
+| Beginner, one track | Foundations + core + track | about 69–78 |
+| Experienced developer, one track | Test-out + core + track | about 61–70 |
 | Each extra track | Its own parts, plus any shared units not yet done | +13–26 |
 
 ---
@@ -160,7 +160,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
 | Core 03 | Docker with Compose, and the `psql` client |
 | Core 04 | [`rustup`](https://rustup.rs/) |
 | Core 05 | A C compiler and `ar`. For the full gate, the pinned Rust nightly with Miri and `rust-src`, `cargo-fuzz`, and a C++ compiler |
-| Core 06 | `perf`, `strace`, `bpftrace`, `tc` and `iperf3`, in a lab image the lessons build |
+| Core 06 | `perf`, `strace`, `bpftrace`, `tc` and `iperf3`, in a lab image the lessons build; gdb, core files and py-spy in a second one |
 | Kubernetes and delivery | [`kind`](https://kind.sigs.k8s.io/), `kubectl`, [`helm`](https://helm.sh/) |
 | AWS and Terraform | [`terraform`](https://developer.hashicorp.com/terraform/install); optionally the AWS CLI and an account (planning is free and offline; applying costs money while it runs, and the lessons cover clean-up) |
 | AI infrastructure | PyTorch, Ray and a small model server through `uv`. A GPU is optional: the steps that need one run on a rented GPU or come with their expected output |
@@ -191,9 +191,9 @@ You don't have to finish everything before you apply. These are the points where
 | After | About week | You can apply for | Because you've built |
 |---|---|---|---|
 | Core 03 | 20 | Junior backend roles | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
-| Core 07 | 40 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
-| Core 08 and Kubernetes and delivery | 48 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
-| Your track | 68–77 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
+| Core 07 | 41 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
+| Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
+| Your track | 69–78 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
 
 **Status** says how far each module is written: **Ready** (lessons, exercises and self-check written and checked), **In progress** (some lessons are in place), or **Planned** (includes outlines awaiting review). A gate marked "set at outline" is defined when that module is outlined.
 
@@ -219,7 +219,7 @@ For everyone. Each module builds on the one before it.
 | [03 Docker and Postgres](2-core/03-docker-and-postgres/README.md) | A Postgres repository, bounded connection pooling, durable submissions, and worker recovery in Compose | Both repositories pass the contract; a killed control plane recovers the job and rejects the stale lease; replacing PostgreSQL preserves the data | 3 | Ready |
 | [04 Rust foundations](2-core/04-rust-foundations/README.md) | Nine lessons, from Rust drills to `klog`, a checksummed append-only log | Preserve the verified prefix across every incomplete cut and a killed writer, and refuse complete corruption without rewriting bytes | 4 | Ready |
 | [05 Rust for systems](2-core/05-rust-for-systems/README.md) | A zero-copy frame cursor, an SPSC ring, C and Python interop, and a hand-written executor | Check the ring with Loom, Miri, and TSan, fuzz the frame cursor, and run the C slice checks under ASan | 5 | Ready |
-| [06 Linux, networking and profiling](2-core/06-linux-networking-and-profiling/README.md) | The Go ↔ Rust wire over TCP and Unix sockets, profiled and traced | Under injected loss and CPU contention: find the CPU bottleneck in a flame graph, fix it, and show the p99 gain | 5 | Ready |
+| [06 Linux, networking and profiling](2-core/06-linux-networking-and-profiling/README.md) | The Go ↔ Rust wire over TCP and Unix sockets, profiled and traced | Under injected loss and CPU contention: find the CPU bottleneck in a flame graph, fix it, and show the p99 gain | 6 | Ready |
 | [07 Distributed-systems fundamentals](2-core/07-distributed-systems-fundamentals/README.md) | A Go Raft core on a simulated network and three Unix-socket peers backed by Rust `klog`; leases, fencing, and consistent hashing | Kill a writer mid-append during a partition. The majority commits, and the restarted peer repairs its log and catches up. | 6 | Ready |
 | [08 Shipping safely](2-core/08-shipping-safely/README.md) | An mTLS gateway for Switchyard’s local Raft service, an external probe and alert, a recovery runbook, and an ADR | Break the upstream path, observe the alert, restore the saved configuration, and verify the original value | 3 | Ready |
 
@@ -234,7 +234,7 @@ Start at your current module. Use its gate to decide when to move on. Each exten
 | Rust from C or C++ | Core 04 teaches Rust from first principles. Core 05 adds concurrency, native layout and C FFI. | [Wrap a C++ record reader in Rust](2-core/deep-dives/c-for-rust-programmers/deep-dives/cpp-record-reader.md) after Core 05 to see how a native component crosses the ABI. |
 | Rust as a service | Core 01 teaches HTTP, error mapping, modular service boundaries and gRPC in Go. The Rust inference gateway and edge proxy apply service and networking skills to Rust workloads. | [Build a Rust job-status service](3-tracks/ai-infrastructure/deep-dives/rust-as-a-service.md) after Core 05 and Core 03 if you'll own a standalone Rust API. |
 | Docker and Kubernetes | Learn Docker and Compose in Core 03 so you can run and debug a multi-process application. Use Kubernetes and delivery during your track to learn rollout, recovery and access boundaries. | Start with the [Kubernetes workload build](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/workloads-and-rollouts.md), then take the [platform exercises](3-tracks/shared-units/kubernetes-and-delivery/exercises.md#kubernetes-platform-extensions) that match your work. |
-| Debugging | Use tests, logs and traces from Core 01. Use Go profiles and Linux `perf` in Core 06 to find performance bottlenecks. | [Debug a failing Go program with Delve](2-core/06-linux-networking-and-profiling/deep-dives/debug-a-go-program.md) when you need to inspect live or saved process state. Take the Pod exercise after Kubernetes and delivery. |
+| Debugging | Use tests, logs and traces from Core 01. Use Go profiles and Linux `perf` in Core 06 to find performance bottlenecks, and gdb with core files to read a native crash. | [Debug a failing Go program with Delve](2-core/06-linux-networking-and-profiling/deep-dives/debug-a-go-program.md) when you need to inspect live or saved process state. Take the Pod exercise after Kubernetes and delivery. |
 | System design | Start with the [short-link lab](system-design/classic/url-shortener-lab.md) in Core 03 and practise weekly. | Use the [20 building blocks](system-design/fundamentals/README.md#20-system-design-building-blocks) as your designs add load, state, and failure modes. |
 
 ### Shared units

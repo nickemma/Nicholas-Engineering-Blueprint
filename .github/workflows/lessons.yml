@@ -109,8 +109,14 @@ jobs:
           docker exec ${{ job.services.postgres.id }} psql -U switchyard -c "ALTER SYSTEM SET max_prepared_transactions = 10"
           docker restart ${{ job.services.postgres.id }}
           until docker exec ${{ job.services.postgres.id }} pg_isready -U switchyard; do sleep 1; done
-      - name: Install the protobuf compiler and PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler postgresql-client
+      - name: Install the protobuf compiler, PostgreSQL client, and gdb
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler postgresql-client gdb
+      - name: Write core files next to the crashing program
+        # Core 06 lesson 15's gate reads a core with gdb. The runner pipes
+        # cores to a handler by default, so no file would appear.
+        run: |
+          cat /proc/sys/kernel/core_pattern
+          sudo sysctl -w kernel.core_pattern=core
       - name: Cache the storage capstone's YCSB jars
         uses: actions/cache@v4
         with:

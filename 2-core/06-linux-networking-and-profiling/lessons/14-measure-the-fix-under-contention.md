@@ -439,8 +439,6 @@ File: fast
       80ms 50.00% 50.00%       80ms 50.00%  internal/runtime/syscall/linux.Syscall6
 ~~~
 
-<!-- run: bash "$BLUEPRINT_ROOT/2-core/06-linux-networking-and-profiling/gate/run.sh" "$PWD" -->
-
 ## Check it
 
 Find the checksum in the baseline graph and compare what remains after the change. Read the p99 interval and the number of actual drops. Explain why a profile with fewer CPU samples cannot alone establish a p99 gain.

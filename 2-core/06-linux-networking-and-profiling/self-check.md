@@ -25,6 +25,10 @@ Fill this in as you go, with evidence: commands, outputs, profiles and flame gra
 | 7 | What does `GOGC` trade? What does `GOMEMLIMIT` do when live data exceeds it? | | |
 | 7 | What's the cost of the bounded ring? | | |
 | 8 | Which fix moved the knee most? How do you know? | | |
+| 15 | What three things does gdb need, besides the core, to turn addresses into names? | | |
+| 15 | Why did one panic cost a connection and the other the whole process, and what does exit status 134 say? | | |
+| 15 | Which two lines wrote the connection counter for one bad connection, and how did you find them? | | |
+| 15 | Why did reading past the 16 MiB buffer fault 6.5 MB later instead of at its end? | | |
 
 ## What surprised me
 

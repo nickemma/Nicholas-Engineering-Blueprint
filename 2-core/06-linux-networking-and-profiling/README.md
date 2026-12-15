@@ -1,18 +1,18 @@
 # 06 Linux, networking, and profiling
 
-> The core · Time: 5 weeks at 12–15 hours a week · Builds on [02 Honest measurement](../02-python-runtime-and-honest-measurement/README.md), [03 Docker and Postgres](../03-docker-and-postgres/README.md), and [05 Rust for systems](../05-rust-for-systems/README.md) · Status: ready
+> The core · Time: 6 weeks at 12–15 hours a week · Builds on [02 Honest measurement](../02-python-runtime-and-honest-measurement/README.md), [03 Docker and Postgres](../03-docker-and-postgres/README.md), and [05 Rust for systems](../05-rust-for-systems/README.md) · Status: ready
 
 ## What you'll learn
 
-Use the USE method to narrow down a slow service. Read Go CPU, heap, mutex, and block profiles, then use Linux tools to check what the process and network are doing. Measure virtual-memory faults, observe file synchronization, calculate bandwidth-delay product, and check actual drops on a shaped TCP link. Read a trace across the Go HTTP and wire client boundaries.
+Use the USE method to narrow down a slow service. Read Go CPU, heap, mutex, and block profiles, then use Linux tools to check what the process and network are doing. Measure virtual-memory faults, observe file synchronization, calculate bandwidth-delay product, and check actual drops on a shaped TCP link. Read a trace across the Go HTTP and wire client boundaries. Read a crashed process's core file with gdb: its signal, threads, frames, and values.
 
 ## What you'll build
 
 First, diagnose five planted problems in the small Go service `hotspot`. Then add a framed probe to the real Switchyard control plane. Go sends a checked frame to the Rust data plane over TCP or a Unix socket, and Rust acknowledges the validated payload length. The Go caller bounds concurrent exchanges and forwards cancellation to the connection. The same wire contract is tested in both transports.
 
-Start with [Before you start](lessons/00-before-you-start.md). There are **14 lessons** following setup.
+Start with [Before you start](lessons/00-before-you-start.md). There are **15 lessons** following setup.
 
-For live debugging and post-mortem analysis, follow the [Delve build](deep-dives/debug-a-go-program.md) after the profiling lessons.
+Lesson 15 debugs native crashes in Rust, C, and Python with gdb and core files. For the same skills in Go, follow the [Delve build](deep-dives/debug-a-go-program.md) after it.
 
 ## Lessons
 
@@ -32,10 +32,11 @@ For live debugging and post-mortem analysis, follow the [Delve build](deep-dives
 | 12 | [Connect Switchyard over TCP and Unix sockets](lessons/12-connect-switchyard-over-tcp-and-unix.md) | A deadline-bound Go pool and an opt-in HTTP probe in Switchyard |
 | 13 | [Trace and profile the wire](lessons/13-trace-and-profile-the-wire.md) | OpenTelemetry span ancestry, a separate loopback profiler, two exact-compatible checksum builds |
 | 14 | [Measure the fix under contention](lessons/14-measure-the-fix-under-contention.md) | Actual drops, a CPU competitor, flame graphs, and a matched p99 comparison |
+| 15 | [Debug a native crash with gdb and core dumps](lessons/15-debug-a-native-crash-with-gdb-and-core-dumps.md) | Planted Rust, C, and Python crashes read from core files, a watchpoint on a corrupted counter, and a stripped binary's symbols recovered by build ID |
 
 ## The gate
 
-The [native gate](gate/README.md) builds both variants and exercises the real Go and Rust entry points over TCP and Unix sockets. It checks split frames, corrupted headers, request bounds, and trace ancestry. The extended gate adds packet loss and CPU contention, identifies the CPU bottleneck in the baseline, and checks the p99 change with `kload`.
+The [native gate](gate/README.md) builds both variants and exercises the real Go and Rust entry points over TCP and Unix sockets. It checks split frames, corrupted headers, request bounds, and trace ancestry, then crashes the lesson 15 drill build and requires the core's backtrace to name the C line. The extended gate adds packet loss and CPU contention, identifies the CPU bottleneck in the baseline, and checks the p99 change with `kload`.
 
 ## Checkpoint
 
