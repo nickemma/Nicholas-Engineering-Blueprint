@@ -1,0 +1,33 @@
+---
+// Sign-in, sign-up, password recovery and onboarding: one centered card on the
+// canvas (Showcase-2). Light and dark follow the learner's theme.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "../styles/app.css";
+import "../styles/shell.css";
+import Head from "../components/Head.astro";
+
+interface Props {
+  title: string;
+  wide?: boolean;
+}
+const { title, wide = false } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={title} />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body class="ui auth-page">
+    <main id="main" class:list={["auth-main", { wide }]}>
+      <slot />
+      <p class="auth-back"><a href="/dashboard/">Continue without an account</a></p>
+    </main>
+    <script>
+      import "../app/boot.ts";
+    </script>
+  </body>
+</html>

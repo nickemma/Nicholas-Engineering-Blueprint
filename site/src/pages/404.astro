@@ -1,9 +1,17 @@
 ---
-import Base from "../layouts/Base.astro";
+// Not found, inside the app shell so the sidebar and search still work.
+import AppShell from "../layouts/AppShell.astro";
+import Icon from "../components/Icon.astro";
 ---
-<Base title="Page not found">
-  <section class="band first">
-    <h1>That page isn't on the route</h1>
-    <p><a href="/">Back to the start</a></p>
+<AppShell title="Page not found" subtitle="That page isn't on the route.">
+  <section class="card state-card">
+    <span class="tile-icon"><Icon name="compass" /></span>
+    <h2>We couldn't find that page</h2>
+    <p>It may have moved when the curriculum was reorganised. Search for it, or pick up from one of these.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="/dashboard/"><Icon name="home" size={16} />Dashboard</a>
+      <a class="btn" href="/library/"><Icon name="book" size={16} />Course library</a>
+      <a class="btn" href="/path/"><Icon name="layers" size={16} />Learning path</a>
+    </div>
   </section>
-</Base>
+</AppShell>

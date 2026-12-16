@@ -1,5 +1,9 @@
 ---
-import Base from "./Base.astro";
+// A lab page in the app shell (Practice & labs). The simulation itself is
+// styled by the kit (src/islands/kit.tsx, .sk in app.css).
+import AppShell from "./AppShell.astro";
+import Icon from "../components/Icon.astro";
+import { LABS } from "../lib/labs.ts";
 
 interface Props {
   title: string;
@@ -7,12 +11,19 @@ interface Props {
   lede: string;
 }
 const { title, area, lede } = Astro.props;
+const lab = LABS.find((entry) => entry.url === Astro.url.pathname);
 ---
-<Base title={title} description={lede}>
-  <section class="band first wide lab-page">
-    <p class="eyebrow"><a href="/labs/">Labs</a> · {area}</p>
-    <h1>{title}</h1>
-    <p class="lede">{lede}</p>
+<AppShell title={title} description={lede} crumbs={[{ label: "Practice & labs", url: "/labs/" }, { label: title }]}>
+  <p class="lab-lede"><span class="badge">{area}</span> {lede}</p>
+  <div class="prose lab-page">
     <slot />
-  </section>
-</Base>
+  </div>
+  <div class="doc-actions">
+    {lab && <a class="btn primary" href={lab.practice}><Icon name="arrow-right" size={16} />Continue to the course exercise or gate</a>}
+    <button type="button" class="btn" data-bookmark={title}><Icon name="bookmark" size={16} /><span>Save for later</span></button>
+    <a class="btn ghost" href="/labs/"><Icon name="flask" size={16} />All labs</a>
+  </div>
+  <script>
+    import "../app/prose.ts";
+  </script>
+</AppShell>

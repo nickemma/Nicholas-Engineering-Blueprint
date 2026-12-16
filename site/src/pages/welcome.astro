@@ -1,0 +1,8 @@
+---
+import Auth from "../layouts/Auth.astro";
+import Welcome from "../app/Welcome.tsx";
+import { catalog } from "../lib/catalog.ts";
+const tracks = catalog().tracks.map((t) => ({ id: t.id, title: t.title, weeks: t.weeks }));
+const capstones = Object.fromEntries(catalog().capstones.map((c) => [c.track, c.title]));
+---
+<Auth title="Set up your learning path" wide><Welcome client:load tracks={tracks} capstones={capstones} /></Auth>

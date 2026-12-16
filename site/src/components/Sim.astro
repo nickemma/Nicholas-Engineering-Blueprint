@@ -1,0 +1,36 @@
+---
+// One placed simulation (src/lib/sims.ts), hydrated when it scrolls into view.
+// The disk and audit-log labs render in the browser only: the audit log hashes
+// with Web Crypto, and the disk lab's bytes animate from the first frame.
+import AgentLab from "../islands/AgentLab.tsx";
+import AnomalyLab from "../islands/AnomalyLab.tsx";
+import AuditLab from "../islands/AuditLab.tsx";
+import BurnRateLab from "../islands/BurnRateLab.tsx";
+import ControlLoopLab from "../islands/ControlLoopLab.tsx";
+import DiskLab from "../islands/DiskLab.tsx";
+import DriftLab from "../islands/DriftLab.tsx";
+import QueueLab from "../islands/QueueLab.tsx";
+import RaftCluster from "../islands/RaftCluster.tsx";
+import RetryLab from "../islands/RetryLab.tsx";
+import RolloutLab from "../islands/RolloutLab.tsx";
+import type { SimName } from "../lib/sims.ts";
+
+interface Props {
+  sim: SimName;
+  props?: Record<string, string>;
+}
+const { sim, props = {} } = Astro.props;
+---
+<div class="sim-slot">
+  {sim === "raft" && <RaftCluster client:visible {...props} />}
+  {sim === "queue" && <QueueLab client:visible />}
+  {sim === "disk" && <DiskLab client:only="react" />}
+  {sim === "retry-storm" && <RetryLab client:visible />}
+  {sim === "rollout" && <RolloutLab client:visible />}
+  {sim === "control-loop" && <ControlLoopLab client:visible />}
+  {sim === "burn-rate" && <BurnRateLab client:visible />}
+  {sim === "agent" && <AgentLab client:visible source={props.source === "indirect" ? "indirect" : "direct"} />}
+  {sim === "audit-log" && <AuditLab client:only="react" />}
+  {sim === "drift" && <DriftLab client:visible />}
+  {sim === "anomaly" && <AnomalyLab client:visible />}
+</div>

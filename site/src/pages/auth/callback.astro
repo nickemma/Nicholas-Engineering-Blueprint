@@ -1,0 +1,5 @@
+---
+import Auth from "../../layouts/Auth.astro";
+import { Callback } from "../../app/AuthForms.tsx";
+---
+<Auth title="Signing you in"><Callback client:only="react" /></Auth>

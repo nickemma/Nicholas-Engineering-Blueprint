@@ -17,6 +17,8 @@ __pycache__/
 target/
 
 # Site
+site/.env
+site/.env.*
 node_modules/
 dist/
 .astro/

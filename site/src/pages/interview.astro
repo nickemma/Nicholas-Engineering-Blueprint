@@ -1,0 +1,146 @@
+---
+// "Assessments & Interview Preparation" (Assessment Dashboard-5), without
+// the readiness percentage and scores: this page counts what the learner
+// has done (self-checks, DSA patterns, designs) and links to the real practice.
+import AppShell from "../layouts/AppShell.astro";
+import Icon from "../components/Icon.astro";
+import { allPages, pagesUnder } from "../lib/content.ts";
+import { AREAS, catalog } from "../lib/catalog.ts";
+import { AREA_ICONS } from "../lib/icons.ts";
+
+const c = catalog();
+const pages = allPages();
+const selfChecks = [...c.route, ...c.deepDives].map((id) => c.modules[id]).filter((m) => m.selfCheck);
+const dsa = c.practice.dsa.map((id) => c.modules[id]);
+const designAreas = c.practice.design.map((id) => c.modules[id]);
+const designs = designAreas
+  .filter((m) => !m.id.endsWith("fundamentals"))
+  .flatMap((area) => pagesUnder(area.url).map((p) => ({ url: p.url, title: p.title, area: area.name })));
+const fundamentals = c.modules["system-design/fundamentals"];
+const rehearsal = pages.get("/system-design/interview-rehearsal/");
+const scorecard = pages.get("/system-design/scorecard/");
+const coreFoundations = c.stages.filter((s) => s.name === "Foundations" || s.name === "The core").flatMap((s) => s.modules);
+const stepsOf = (ids: string[]) => JSON.stringify(ids.flatMap((id) => c.modules[id].steps));
+const designSteps = JSON.stringify(designs.map((d) => d.url));
+const areaLabel = (id: string) => AREAS.find((a) => a.id === id)?.label ?? id;
+const path = [
+  { label: "Fundamentals", sub: "Foundations and the core", steps: stepsOf(coreFoundations), url: "/path/" },
+  { label: "DSA", sub: `${dsa.length} patterns`, steps: JSON.stringify(dsa.flatMap((m) => m.steps)), url: "/dsa/" },
+  { label: "System design", sub: `${designs.length} worked designs`, steps: designSteps, url: "/system-design/" },
+  { label: "Rehearsal", sub: "Timed, scored, cold", steps: JSON.stringify(rehearsal ? [rehearsal.url] : []), url: rehearsal?.url ?? "/system-design/" },
+];
+---
+<AppShell title="Interview prep" heading="Assessments & interview preparation" subtitle="Test your understanding, practise the problems, and rehearse for technical interviews." wide>
+  <div class="split">
+    <section class="hero-card" aria-labelledby="prep">
+      <p class="eyebrow">Assess & prepare</p>
+      <h2 id="prep">Check it. Practise it. Explain it.</h2>
+      <p class="project-lede">Answer each module's self-check from memory, solve problems by pattern, and rehearse designs against a scorecard.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href={dsa[0].url} data-continue={JSON.stringify(dsa.flatMap((m) => m.steps))}><Icon name="play" size={16} /><span>Start DSA practice</span></a>
+        {rehearsal && <a class="btn" href={rehearsal.url}><Icon name="briefcase" size={16} />Interview rehearsal</a>}
+      </div>
+      <svg class="hero-art" width="190" height="150" viewBox="0 0 190 150" aria-hidden="true">
+        <rect x="70" y="6" width="104" height="120" rx="12" fill="#2d2775" stroke="#6d5ff5" />
+        {[0, 1, 2].map((i) => (
+          <g transform={`translate(84 ${26 + i * 32})`}>
+            <rect width="18" height="18" rx="4" fill="#8b7dff" /><path d="m4 9 4 4 7-8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <rect x="28" y="6" width="50" height="6" rx="3" fill="#a99dff" opacity="0.7" />
+          </g>
+        ))}
+        <rect x="8" y="64" width="92" height="66" rx="10" fill="#1a1f3a" stroke="#6d5ff5" />
+        <text x="30" y="106" fill="#c7bfff" font-family="JetBrains Mono, monospace" font-size="24" font-weight="700">{"</>"}</text>
+      </svg>
+    </section>
+
+    <section class="card" aria-labelledby="done-h">
+      <div class="card-head">
+        <div>
+          <h2 id="done-h">Your practice so far</h2>
+          <p>Counts of what you've marked done. No scores or readiness numbers: only you can judge that.</p>
+        </div>
+      </div>
+      <ul class="practice-counts">
+        <li data-steps={JSON.stringify(selfChecks.map((m) => m.selfCheck))}><Icon name="list-checks" size={18} /><span>Self-checks</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
+        <li data-steps={JSON.stringify(dsa.flatMap((m) => m.steps))}><Icon name="code" size={18} /><span>DSA patterns</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
+        <li data-steps={designSteps}><Icon name="network" size={18} /><span>System designs</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
+        <li data-steps={JSON.stringify(fundamentals?.steps ?? [])}><Icon name="layers" size={18} /><span>Design fundamentals</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="checks-h">
+    <div class="section-head">
+      <div>
+        <h2 id="checks-h">Self-checks</h2>
+        <p>Every module ends with one: answer with evidence from your own runs, then take its test from memory.</p>
+      </div>
+    </div>
+    <div class="grid auto">
+      {selfChecks.map((m) => (
+        <a class="tile check-tile" href={m.selfCheck} data-steps={JSON.stringify([m.selfCheck])}>
+          <span class="lib-top"><span class="tile-icon"><Icon name={AREA_ICONS[m.area]} /></span><span class="badge status" data-status-label="Done">Not started</span></span>
+          <h3>{m.title}</h3>
+          <span class="tile-foot"><span>{areaLabel(m.area)}</span></span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <div class="grid three section">
+    <section class="card" aria-labelledby="dsa-h">
+      <div class="card-head">
+        <div>
+          <h2 id="dsa-h" class="with-icon"><Icon name="code" />DSA practice</h2>
+          <p>Problems taught by pattern, in Go and Python.</p>
+        </div>
+      </div>
+      <ul class="pattern-chips">
+        {dsa.map((m) => (
+          <li data-steps={JSON.stringify(m.steps)}><a class="chip pattern" href={m.url}><span class="dot-status small-dot"><Icon name="check" size={11} /></span>{m.name}</a></li>
+        ))}
+      </ul>
+      <p class="card-foot"><a class="link" href="/dsa/">How to practise DSA <Icon name="arrow-right" size={16} /></a></p>
+    </section>
+
+    <section class="card" aria-labelledby="sd-h">
+      <div class="card-head">
+        <div>
+          <h2 id="sd-h" class="with-icon"><Icon name="network" />System design practice</h2>
+          <p>Worked designs, each linked back to code you built.</p>
+        </div>
+      </div>
+      <ul class="rows compact">
+        {designs.slice(0, 8).map((d) => (
+          <li data-steps={JSON.stringify([d.url])}>
+            <a class="row" href={d.url}>
+              <span class="dot-status small-dot"><Icon name="check" size={11} /></span>
+              <span class="row-body"><strong>{d.title}</strong><span>{d.area}</span></span>
+              <Icon name="chevron-right" size={16} />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="card-foot"><a class="link" href="/system-design/">All {designs.length} designs <Icon name="arrow-right" size={16} /></a></p>
+    </section>
+
+    <section class="card" aria-labelledby="path-h">
+      <div class="card-head">
+        <div>
+          <h2 id="path-h" class="with-icon"><Icon name="briefcase" />Interview preparation path</h2>
+          <p>A focused path to be interview-ready.</p>
+        </div>
+      </div>
+      <ol class="prep-path">
+        {path.map((step, i) => (
+          <li data-steps={step.steps}>
+            <span class="dot-status"><Icon name="check" size={14} /></span>
+            <a href={step.url}><strong>{i + 1}. {step.label}</strong><span>{step.sub}</span></a>
+            <span class="badge status" data-status-label>Not started</span>
+          </li>
+        ))}
+      </ol>
+      {scorecard && <p class="card-foot"><a class="link" href={scorecard.url}>Score a session with the scorecard <Icon name="arrow-right" size={16} /></a></p>}
+    </section>
+  </div>
+</AppShell>

@@ -1,0 +1,59 @@
+---
+// The completion checklist from the Infographic-1 mockup, as a side rail. It
+// tracks the lesson's own step and check headings and moves no content.
+// Progress is kept in this browser, and in the learner's account when they
+// sign in (src/lib/learner.ts).
+import type { Heading } from "../lib/content.ts";
+
+interface Props {
+  url: string;
+  title: string;
+  items: Heading[];
+}
+const { url, title, items } = Astro.props;
+---
+<aside class="rail" data-progress={url} data-title={title} aria-label="Completion checklist">
+  <h2 class="rail-title">Completion checklist</h2>
+  <ul>
+    {items.map((item) => (
+      <li>
+        <input type="checkbox" id={`done-${item.id}`} data-check={item.id} aria-label={`Done: ${item.text}`} />
+        <a href={`#${item.id}`}>{item.text}</a>
+      </li>
+    ))}
+  </ul>
+  <button type="button" class="rail-complete" disabled>Mark as complete</button>
+  <p class="rail-saved" hidden>Saved.</p>
+</aside>
+
+<script>
+  import { getState, setChecks, setComplete, subscribe } from "../lib/learner.ts";
+
+  for (const rail of document.querySelectorAll<HTMLElement>("[data-progress]")) {
+    const url = rail.dataset.progress!;
+    const title = rail.dataset.title ?? document.title;
+    const boxes = [...rail.querySelectorAll<HTMLInputElement>("[data-check]")];
+    const complete = rail.querySelector<HTMLButtonElement>(".rail-complete")!;
+    const saved = rail.querySelector<HTMLElement>(".rail-saved")!;
+    const sync = () => {
+      const progress = getState().progress[url];
+      for (const box of boxes) box.checked = progress?.complete || (progress?.checks.includes(box.dataset.check!) ?? false);
+      const done = progress?.complete ?? false;
+      complete.disabled = done || !boxes.every((box) => box.checked);
+      complete.textContent = done ? "Completed" : "Mark as complete";
+      complete.classList.toggle("is-done", done);
+    };
+    for (const box of boxes) {
+      box.addEventListener("change", () => {
+        setChecks(url, title, boxes.filter((b) => b.checked).map((b) => b.dataset.check!));
+        saved.hidden = false;
+      });
+    }
+    complete.addEventListener("click", () => {
+      setComplete(url, title, true);
+      saved.hidden = false;
+    });
+    subscribe(sync);
+    sync();
+  }
+</script>

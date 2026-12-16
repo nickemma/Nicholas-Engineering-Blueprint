@@ -1,83 +1,160 @@
 ---
-import Base from "../layouts/Base.astro";
-const tracks = [
-  { title: "AI infrastructure", slug: "ai-infrastructure", build: "An inference gateway", text: "Stream model responses, manage admission, and measure latency and throughput." },
-  { title: "Storage engines", slug: "storage-engines", build: "A distributed key-value store", text: "Build an LSM-tree engine and prove recovery after crashes and partitions." },
-  { title: "Cloud & network", slug: "cloud-and-network", build: "A programmable edge proxy", text: "Route traffic through a Rust proxy and reload it without dropping active requests." },
-];
+// The landing page (UI Mockup, top left): "Learn to build real systems". No
+// pricing. Below the hero: the three ways of learning
+// (learn, experiment, build), a live simulation, the route and the tracks.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "../styles/app.css";
+import "../styles/shell.css";
+import Head from "../components/Head.astro";
+import Icon from "../components/Icon.astro";
+import RaftCluster from "../islands/RaftCluster.tsx";
+import { LandingActions } from "../app/shell.tsx";
+import { catalog } from "../lib/catalog.ts";
+import { AREA_ICONS } from "../lib/icons.ts";
+import { DISCUSSIONS_URL, REPO, SITE_NAME, SITE_TAGLINE } from "../lib/site.ts";
+
+const c = catalog();
+const foundations = c.stages.find((s) => s.name === "Foundations")!;
+const core = c.stages.find((s) => s.name === "The core")!;
 ---
-<Base title="The Blueprint">
-  <div class="home">
-    <section class="home-intro" aria-labelledby="home-heading">
-      <div class="home-copy">
-        <p class="home-kicker">Go control planes. Rust data planes.</p>
-        <h1 id="home-heading">Build the systems<br />behind the service.</h1>
-        <p class="home-lede">Start with a Go service. Build a Rust data plane, connect them over Linux sockets, then ship a system you can test and explain.</p>
-        <div class="home-actions">
-          <a class="home-primary" href="/1-foundations/01-set-up-your-machine/">Start Foundations</a>
-          <a href="/journey/">Explore the curriculum</a>
-        </div>
-        <p class="home-entry">Already code? <a href="/1-foundations/test-out/">Take the test-out</a>.</p>
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={SITE_NAME} />
+  </head>
+  <body class="ui landing">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="land-top">
+      <a class="brand" href="/">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>
+        {SITE_NAME}
+      </a>
+      <nav aria-label="Main">
+        <a href="/library/">Curriculum</a>
+        <a href="/path/">Paths</a>
+        <a href="/projects/">Projects</a>
+      </nav>
+      <div class="land-actions">
+        <LandingActions client:load />
       </div>
+    </header>
 
-      <figure class="switchyard">
-        <figcaption><strong>Switchyard</strong><span>Core project</span></figcaption>
-        <div class="switchyard-flow">
-          <div class="switchyard-node">
-            <span class="node-language">GO</span>
-            <strong>Control plane</strong>
-            <span>HTTP, jobs, Raft</span>
+    <main id="main">
+      <section class="land-hero">
+        <div class="land-copy">
+          <span class="badge pill">{SITE_TAGLINE}</span>
+          <h1>Learn to build<br />real systems</h1>
+          <p class="land-lede">A structured, hands-on path to systems, distributed systems and AI infrastructure: from the foundations to senior-level engineering. Go control planes, Rust data planes, on your own machine.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="/welcome/">Start learning free <Icon name="arrow-right" size={16} /></a>
+            <a class="btn" href="/library/">Explore the curriculum</a>
           </div>
-          <div class="switchyard-wire"><span>TCP / Unix socket</span></div>
-          <div class="switchyard-node data-node">
-            <span class="node-language">RUST</span>
-            <strong>Data plane</strong>
-            <span>Frames, buffers, durable log</span>
-          </div>
+          <ul class="land-features">
+            <li><Icon name="route" />Structured paths</li>
+            <li><Icon name="flask" />Hands-on labs</li>
+            <li><Icon name="box" />Real projects</li>
+            <li><Icon name="briefcase" />Interview prep</li>
+          </ul>
         </div>
-        <div class="switchyard-foot"><span>Runs on Linux</span><a href="/2-core/01-go-runtime-and-reliable-services/">View the first module</a></div>
-      </figure>
-    </section>
+        <div class="land-art" aria-hidden="true">
+          <svg viewBox="0 0 420 340" width="100%" height="100%">
+            <defs>
+              <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9c2ff" stop-opacity="0.95" /><stop offset="1" stop-color="#6c5cf0" stop-opacity="0.75" /></linearGradient>
+              <linearGradient id="side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a6bf5" /><stop offset="1" stop-color="#4334c9" /></linearGradient>
+              <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#8b7dff" stop-opacity="0.45" /><stop offset="1" stop-color="#8b7dff" stop-opacity="0" /></radialGradient>
+            </defs>
+            <ellipse cx="230" cy="190" rx="190" ry="150" fill="url(#glow)" />
+            <g transform="translate(150 40)">
+              <path d="M90 0 180 50 90 100 0 50Z" fill="url(#glass)" stroke="#fff" stroke-opacity="0.6" />
+              <path d="M0 50 90 100v120L0 170Z" fill="url(#side)" opacity="0.9" />
+              <path d="M180 50 90 100v120l90-50Z" fill="#3a2db0" opacity="0.92" />
+              {[62, 50, 38].map((y, i) => (
+                <path d={`M90 ${y - 16} 122 ${y} 90 ${y + 16} 58 ${y}Z`} fill="#fff" opacity={0.45 + i * 0.25} stroke="#5847f0" stroke-opacity="0.35" />
+              ))}
+            </g>
+            <g transform="translate(40 170)">
+              <rect width="200" height="128" rx="14" fill="#141827" stroke="#5847f0" stroke-width="1.5" />
+              <rect width="200" height="26" rx="14" fill="#1f2540" />
+              <circle cx="18" cy="13" r="4" fill="#f87171" /><circle cx="32" cy="13" r="4" fill="#fbbf24" /><circle cx="46" cy="13" r="4" fill="#4ade80" />
+              <text x="20" y="62" fill="#8fdca9" font-family="JetBrains Mono, monospace" font-size="14">$ go test ./...</text>
+              <text x="20" y="86" fill="#c7d2fe" font-family="JetBrains Mono, monospace" font-size="14">ok  switchyard</text>
+              <text x="20" y="110" fill="#e4e7f2" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700">$</text>
+              <rect x="36" y="96" width="9" height="18" rx="2" fill="#e4e7f2" class="caret" />
+            </g>
+          </svg>
+        </div>
+      </section>
 
-    <section class="home-section" aria-labelledby="route-heading" id="full-route">
-      <header class="home-section-heading">
-        <h2 id="route-heading">The learning path</h2>
-        <a href="/journey/">Full roadmap</a>
-      </header>
-      <ol class="home-path">
-        <li><a href="/1-foundations/01-set-up-your-machine/"><strong>Foundations</strong><span>Go, Python, Linux, and networking from the beginning.</span></a></li>
-        <li><a href="/2-core/01-go-runtime-and-reliable-services/"><strong>Core</strong><span>Build and test Switchyard across eight modules.</span></a></li>
-        <li><a href="#tracks"><strong>Specialize</strong><span>Pick a track and ship a benchmarked capstone.</span></a></li>
-      </ol>
-    </section>
+      <section class="land-section" aria-labelledby="how">
+        <h2 id="how">Learn it, see it, build it</h2>
+        <p class="land-sub">The site teaches, shows and tracks. Your own computer runs the real engineering: terminal, compilers, Docker and debuggers are part of what you learn.</p>
+        <div class="grid three">
+          <div class="mode"><span class="mode-n">01</span><Icon name="book" size={26} /><h3>Learn</h3><p>Lessons, diagrams and maths, with a checklist that tracks every step.</p></div>
+          <div class="mode"><span class="mode-n">02</span><Icon name="flask" size={26} /><h3>Experiment</h3><p>Simulations in the browser: change parameters, break the system, and see why it fails.</p></div>
+          <div class="mode"><span class="mode-n">03</span><Icon name="terminal" size={26} /><h3>Build on your machine</h3><p>Implement, debug and test for real, then prove it with each module's gate.</p></div>
+        </div>
+      </section>
 
-    <section class="home-section" aria-labelledby="tracks-heading" id="tracks">
-      <header class="home-section-heading">
-        <h2 id="tracks-heading">Choose your track</h2>
-      </header>
-      <ul class="home-tracks">
-        {tracks.map((track) => (
-          <li>
-            <a href={`/3-tracks/${track.slug}/`}>
-              <span>{track.title}</span>
-              <h3>{track.build}</h3>
-              <p>{track.text}</p>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
+      <section class="land-section land-try" aria-labelledby="try">
+        <div class="land-try-copy">
+          <h2 id="try">Try it now: break a Raft cluster</h2>
+          <p class="land-sub">Fail the leader and watch a follower time out and win an election on its own. Send writes and see what a majority means. This is the simulation from Core 07's leader-election lesson.</p>
+          <a class="link" href="/2-core/07-distributed-systems-fundamentals/lessons/02-elect-a-leader-with-a-quorum/">Open the lesson <Icon name="arrow-right" size={16} /></a>
+        </div>
+        <div class="sim-slot"><RaftCluster client:visible nodes="3" /></div>
+      </section>
 
-    <section class="home-section home-practice" id="try-it" aria-labelledby="practice-heading">
-      <div>
-        <h2 id="practice-heading">Put a system under load.</h2>
-        <p>Change the arrival rate in the queue simulator and see what happens to wait time.</p>
-      </div>
-      <div class="home-actions">
-        <a class="home-primary" href="/labs/queue/">Try the queue lab</a>
-        <a href="/labs/">Browse all labs</a>
-        <a href="/system-design/interview-rehearsal/">Interview rehearsal</a>
-      </div>
-    </section>
-  </div>
-</Base>
+      <section class="land-section" aria-labelledby="route">
+        <h2 id="route">One route, from the foundations up</h2>
+        <ol class="path-cards land-path">
+          <li><a href="/path/#foundations"><span class="path-num">01</span><strong>Foundations</strong><span class="path-text">{foundations.modules.map((id) => c.modules[id].name).join(", ")}. Experienced developers take the test-out instead.</span></a></li>
+          <li><a href="/projects/"><span class="path-num">02</span><strong>Switchyard core</strong><span class="path-text">Build and test Switchyard, a Go control plane running a Rust data plane, across {core.modules.length} modules.</span></a></li>
+          <li><a href="/path/#tracks"><span class="path-num">03</span><strong>Specialize</strong><span class="path-text">Pick a track and ship a benchmarked capstone.</span></a></li>
+        </ol>
+      </section>
+
+      <section class="land-section" aria-labelledby="tracks">
+        <h2 id="tracks">Choose your track</h2>
+        <div class="grid three">
+          {c.tracks.map((track) => {
+            const capstone = c.capstones.find((cap) => cap.track === track.title);
+            return (
+              <a class="tile" href={track.url}>
+                <span class="tile-icon"><Icon name={AREA_ICONS[track.id]} /></span>
+                <h3>{track.title}</h3>
+                <p>{capstone?.title}. Benchmarked for: {capstone?.benchmarked}.</p>
+                <span class="tile-foot"><span><Icon name="clock" size={14} />{track.weeks}</span></span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="land-section land-cta">
+        <h2>Free, open, and yours to keep</h2>
+        <p class="land-sub">Every lesson is free and lives in a public repository. An account is optional: it keeps your progress on every device.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="/welcome/">Start learning free <Icon name="arrow-right" size={16} /></a>
+          <a class="btn" href={REPO} rel="noreferrer"><Icon name="external" size={16} />Read the source</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="land-foot">
+      <span>{SITE_NAME}</span>
+      <nav aria-label="Footer">
+        <a href="/journey/">Roadmap</a>
+        <a href="/help/">Help</a>
+        <a href={DISCUSSIONS_URL} rel="noreferrer">Discussions</a>
+        <a href="/support/">Support the project</a>
+        <a href="/settings/">Settings</a>
+      </nav>
+    </footer>
+    <script>
+      import "../app/boot.ts";
+    </script>
+  </body>
+</html>

@@ -1,15 +1,112 @@
 ---
-import Base from "../../layouts/Base.astro";
+// "Practice & Labs" (UI Mockup, bottom row): simulations that run in the
+// browser, each module's exercises, and each module's gate, which run on the
+// learner's own machine.
+import AppShell from "../../layouts/AppShell.astro";
+import Icon from "../../components/Icon.astro";
+import { AREAS, catalog } from "../../lib/catalog.ts";
+import { AREA_ICONS } from "../../lib/icons.ts";
 import { LABS } from "../../lib/labs.ts";
+import { PLACEMENTS } from "../../lib/sims.ts";
+import { allPages } from "../../lib/content.ts";
+
+const c = catalog();
+const pages = allPages();
+const ordered = [...c.route, ...c.deepDives].map((id) => c.modules[id]);
+const exercises = ordered.filter((m) => m.exercises);
+const gates = ordered.filter((m) => m.gateUrl);
+// Where each lab also appears inline: the pages whose split content carries it.
+const placedIn = (sim: string) =>
+  Object.entries(PLACEMENTS)
+    .filter(([, placed]) => placed.some((p) => p.sim === sim))
+    .flatMap(([file]) =>
+      [...pages.values()].filter((page) => page.file === file && ((page.view?.reading ?? page.parts ?? []).some((part) => "sim" in part && part.sim === sim))),
+    )
+    .map((page) => ({ url: page.url, title: page.title }));
+const areaLabel = (id: string) => AREAS.find((a) => a.id === id)?.label ?? id;
 ---
-<Base title="Labs" description="Interactive labs for DevOps, platform, SRE, backend, systems, security, MLOps, AIOps and AI security.">
-  <section class="band first">
-    <h1>Labs</h1>
-    <p class="lede">Each lab runs in your browser: most are small simulations, and one replays recorded attacks on a real model. Each shows one idea from the route, tells you what it leaves out, and links to the guide where you build the real thing.</p>
-    <ul class="cards two">
+<AppShell title="Practice & labs" subtitle="Apply what you learn: simulations in your browser, then exercises and gates on your own machine." wide>
+  <div class="practice-tabs" role="tablist" aria-label="Kind of practice">
+    <button type="button" role="tab" id="tab-labs" aria-controls="panel-labs" aria-selected="true" class="chip" aria-pressed="true">Simulations ({LABS.length})</button>
+    <button type="button" role="tab" id="tab-exercises" aria-controls="panel-exercises" aria-selected="false" class="chip" aria-pressed="false">Exercises ({exercises.length})</button>
+    <button type="button" role="tab" id="tab-gates" aria-controls="panel-gates" aria-selected="false" class="chip" aria-pressed="false">Gates ({gates.length})</button>
+  </div>
+
+  <section role="tabpanel" id="panel-labs" aria-labelledby="tab-labs">
+    <p class="panel-lede"><Icon name="monitor" size={18} />Run in your browser. Each shows one idea from the route, says what it leaves out, and links to where you build the real thing.</p>
+    <ul class="rows practice-list">
       {LABS.map((lab) => (
-        <li><a href={lab.url}><small>{lab.area}</small><h3>{lab.title}</h3><p>{lab.blurb}</p></a></li>
+        <li class="row practice-row">
+          <span class="row-icon"><Icon name="flask" size={18} /></span>
+          <span class="row-body">
+            <strong>{lab.title}</strong>
+            <span>{lab.blurb}</span>
+            <span class="row-tags">
+              <span class="badge">{lab.area}</span>
+              {placedIn(lab.sim).map((page) => <a class="badge progress" href={page.url}>In the lesson: {page.title}</a>)}
+            </span>
+          </span>
+          <a class="btn small" href={lab.url}>Open <Icon name="arrow-right" size={14} /></a>
+        </li>
       ))}
     </ul>
   </section>
-</Base>
+
+  <section role="tabpanel" id="panel-exercises" aria-labelledby="tab-exercises" hidden>
+    <p class="panel-lede"><Icon name="terminal" size={18} />Build on your own machine. Each exercise is a separate project with a finished-state spec and no solution.</p>
+    <ul class="rows practice-list">
+      {exercises.map((m) => (
+        <li class="row practice-row" data-steps={JSON.stringify([m.exercises])}>
+          <span class="row-icon"><Icon name={AREA_ICONS[m.area]} size={18} /></span>
+          <span class="row-body">
+            <strong>{m.title}</strong>
+            <span>{m.build}</span>
+            <span class="row-tags"><span class="badge">{areaLabel(m.area)}</span><span class="badge status" data-status-label>Not started</span></span>
+          </span>
+          <a class="btn small" href={m.exercises}>Open <Icon name="arrow-right" size={14} /></a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section role="tabpanel" id="panel-gates" aria-labelledby="tab-gates" hidden>
+    <p class="panel-lede"><Icon name="shield" size={18} />An automated check that injects a failure and tests what must still hold. Run it locally, then record the result on the gate page.</p>
+    <ul class="rows practice-list">
+      {gates.map((m) => (
+        <li class="row practice-row" data-steps={JSON.stringify([m.gateUrl])}>
+          <span class="row-icon"><Icon name="shield" size={18} /></span>
+          <span class="row-body">
+            <strong>{m.title}</strong>
+            {m.gate && <span>{m.gate}</span>}
+            <span class="row-tags"><span class="badge">{areaLabel(m.area)}</span><span class="badge status" data-status-label="Passed">Not started</span></span>
+          </span>
+          <a class="btn small" href={m.gateUrl}>Open <Icon name="arrow-right" size={14} /></a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <script>
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const show = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.setAttribute("aria-pressed", String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")!)!.hidden = !on;
+      }
+      if (focus) tab.focus();
+      history.replaceState(null, "", `#${tab.id.slice(4)}`);
+    };
+    for (const [i, tab] of tabs.entries()) {
+      tab.addEventListener("click", () => show(tab));
+      tab.addEventListener("keydown", (e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (step) show(tabs[(i + step + tabs.length) % tabs.length], true);
+      });
+    }
+    const initial = tabs.find((t) => t.id === `tab-${location.hash.slice(1)}`);
+    if (initial) show(initial);
+  </script>
+</AppShell>

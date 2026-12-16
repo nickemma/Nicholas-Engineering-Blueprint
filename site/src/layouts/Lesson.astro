@@ -1,0 +1,139 @@
+---
+// The lesson layout: lesson contents on the left, the lesson in the middle.
+// Matches the "Consensus with Raft" screen in the UI mockup.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/app.css";
+import "../styles/shell.css";
+import Head from "../components/Head.astro";
+import Notes from "../app/Notes.tsx";
+import type { Heading, Link } from "../lib/content.ts";
+import { REPO } from "../lib/links.ts";
+import { SITE_NAME } from "../lib/site.ts";
+
+interface Props {
+  title: string;
+  file: string;
+  headings: Heading[];
+  area: string;
+  module?: Link;
+  lesson?: { number: number; total: number };
+  previous?: Link;
+  next?: Link;
+}
+const { title, file, headings, area, module, lesson, previous, next } = Astro.props;
+
+// Group each H3 under the H2 before it.
+const contents: { heading: Heading; children: Heading[] }[] = [];
+for (const heading of headings) {
+  if (heading.depth === 2 || contents.length === 0) contents.push({ heading, children: [] });
+  else contents.at(-1)!.children.push(heading);
+}
+const nextIsLesson = next && /\/lessons\//.test(next.url);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={title} />
+  </head>
+  <body class="ui" data-visit={title}>
+    <a class="skip" href="#lesson">Skip to the lesson</a>
+    <div class:list={["lesson-shell", { "has-rail": Astro.slots.has("rail") }]}>
+      <aside class="lesson-side" aria-label="Lesson contents">
+        <a class="brand" href="/">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>
+          {SITE_NAME}
+        </a>
+        {module && <a class="side-back" href={module.url}><span aria-hidden="true">←</span> {module.title}</a>}
+        <details class="contents" open>
+          <summary>Lesson contents</summary>
+          <ol>
+            {contents.map(({ heading, children }) => (
+              <li>
+                <a href={`#${heading.id}`} data-spy={heading.id}><span class="dot" aria-hidden="true"></span>{heading.text}</a>
+                {children.length > 0 && (
+                  <ol>
+                    {children.map((child) => <li><a href={`#${child.id}`} data-spy={child.id}>{child.text}</a></li>)}
+                  </ol>
+                )}
+              </li>
+            ))}
+            {next && <li><a href={next.url}><span class="dot" aria-hidden="true"></span>{nextIsLesson ? "Next lesson" : "Next"}</a></li>}
+          </ol>
+        </details>
+        <div class="side-foot">
+          <button class="side-btn" type="button" data-bookmark={title} data-label="Save">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+            <span>Save</span>
+          </button>
+          <button id="theme" class="side-btn" type="button" aria-label="Switch between light and dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></svg>
+            <span>Theme</span>
+          </button>
+          <a class="side-btn" href={`${REPO}/blob/main/${file}`} rel="noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></svg>
+            <span>Source</span>
+          </a>
+        </div>
+      </aside>
+
+      <main id="lesson" class="lesson-main">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/journey/">{area}</a>
+          {module && <><span aria-hidden="true">›</span><a href={module.url}>{module.title}</a></>}
+          {lesson && <><span aria-hidden="true">›</span><span aria-current="page">{lesson.number === 0 ? "Before you start" : `Lesson ${lesson.number} of ${lesson.total}`}</span></>}
+        </nav>
+        <slot />
+        <Notes client:visible url={Astro.url.pathname.endsWith("/") ? Astro.url.pathname : `${Astro.url.pathname}/`} />
+        {(previous || next) && (
+          <nav class="pager" aria-label="Previous and next">
+            {previous ? <a class="pager-btn" href={previous.url}><span aria-hidden="true">←</span><span><small>Previous</small>{previous.title}</span></a> : <span></span>}
+            {next ? <a class="pager-btn next" href={next.url}><span><small>{nextIsLesson ? "Next lesson" : "Next"}</small>{next.title}</span><span aria-hidden="true">→</span></a> : <span></span>}
+          </nav>
+        )}
+      </main>
+      {Astro.slots.has("rail") && <div class="lesson-rail"><slot name="rail" /></div>}
+    </div>
+
+    <script>
+      import "../app/boot.ts";
+      import "../app/overlay.ts";
+      import "../app/prose.ts";
+      import { recordVisit, setPreferences } from "../lib/learner.ts";
+
+      const root = document.documentElement;
+      document.getElementById("theme")?.addEventListener("click", () => {
+        const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        setPreferences({ theme: dark ? "light" : "dark" });
+      });
+
+      // Where the learner is, for "Continue learning" on the dashboard.
+      recordVisit(location.pathname, document.body.dataset.visit ?? document.title);
+
+      // On narrow screens the contents start closed.
+      const contents = document.querySelector<HTMLDetailsElement>(".contents");
+      if (contents && matchMedia("(max-width: 900px)").matches) contents.open = false;
+      contents?.addEventListener("click", (event) => {
+        if ((event.target as HTMLElement).closest("a") && matchMedia("(max-width: 900px)").matches) contents.open = false;
+      });
+
+      // Highlight the section being read.
+      const links = new Map([...document.querySelectorAll<HTMLAnchorElement>("[data-spy]")].map((a) => [a.dataset.spy!, a]));
+      const visible = new Set<string>();
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) (entry.isIntersecting ? visible.add(entry.target.id) : visible.delete(entry.target.id));
+        let current: string | undefined;
+        for (const id of links.keys()) {
+          const heading = document.getElementById(id);
+          if (heading && !heading.closest("[hidden]") && heading.getBoundingClientRect().top < innerHeight * 0.35) current = id;
+        }
+        for (const [id, a] of links) a.toggleAttribute("aria-current", id === current);
+      }, { rootMargin: "0px 0px -60% 0px" });
+      for (const id of links.keys()) {
+        const heading = document.getElementById(id);
+        if (heading) observer.observe(heading);
+      }
+
+    </script>
+  </body>
+</html>

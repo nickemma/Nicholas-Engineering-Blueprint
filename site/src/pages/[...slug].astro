@@ -1,114 +1,197 @@
 ---
-import Base from "../layouts/Base.astro";
-import { allPages, lessonsOf, pagesUnder, tabsOf, trailOf, type Page } from "../lib/content.ts";
-import { REPO } from "../lib/links.ts";
+// Every page that isn't a lesson: module pages (the "Distributed Systems"
+// course page in the UI Mockup), exercises, self-checks, gates, guides, DSA,
+// system design, maths and the roadmap. The text is the .md file's, unchanged;
+// this page adds the shell, the module header, tabs, contents and the
+// learner's controls (bookmark, mark as complete).
+import AppShell from "../layouts/AppShell.astro";
+import Icon from "../components/Icon.astro";
+import Notes from "../app/Notes.tsx";
+import Sim from "../components/Sim.astro";
+import GateEvidence from "../app/GateEvidence.tsx";
+import { allPages, lessonsOf, moduleOf, pagesUnder, tabsOf, trailOf, type Page } from "../lib/content.ts";
+import { AREAS, catalog } from "../lib/catalog.ts";
+import { runsOnTags } from "../lib/hardware.ts";
+import { AREA_ICONS } from "../lib/icons.ts";
+import { REPO, urlOf } from "../lib/links.ts";
+import { gateCheckFor } from "../lib/gates.ts";
 
 export function getStaticPaths() {
-  return [...allPages().values()].map((page) => ({
+  // Lessons have their own page and layout: [...lesson].astro.
+  return [...allPages().values()].filter((page) => !page.isLesson).map((page) => ({
     params: { slug: page.url.slice(1, -1) },
     props: { url: page.url },
   }));
 }
 
-const page = allPages().get(Astro.props.url) as Page;
+const pages = allPages();
+const c = catalog();
+const page = pages.get(Astro.props.url) as Page;
 const tabs = tabsOf(page.file);
 const trail = trailOf(page);
 const previous = page.siblings[page.index - 1] ?? trail.previous;
 const next = page.siblings[page.index + 1] ?? trail.next;
-const children = page.file.endsWith("README.md") && !page.file.startsWith("lessons/") ? pagesUnder(page.url) : [];
-const firstLesson = tabs.some((tab) => tab.label === "Syllabus" && tab.url === page.url)
-  ? lessonsOf(page.url)[0]
-  : undefined;
+const children = page.file.endsWith("README.md") ? pagesUnder(page.url) : [];
+const moduleDir = moduleOf(page.file);
+const moduleId = moduleDir?.replace(/\/$/, "") ?? page.file.replace(/\/README\.md$/, "");
+const module = c.modules[moduleId];
+const isModulePage = Boolean(module && module.url === page.url && module.lessons.length > 0);
+// Pages the learner can mark complete: module steps (exercises, self-checks,
+// single-page guides) and any other standalone guide, such as a worked design.
+const isStep =
+  Object.values(c.modules).some((m) => m.steps.includes(page.url) && !(m.url === page.url && m.lessons.length > 0)) ||
+  (page.index === 0 && page.file !== "JOURNEY.md" && !page.file.endsWith("README.md"));
+const gateCheck = gateCheckFor(page.file);
+
+// Breadcrumb: the library, then every folder above this page that has a page.
+const crumbs: { label: string; url?: string }[] = page.file === "JOURNEY.md"
+  ? [{ label: "My learning path", url: "/path/" }]
+  : [{ label: "Course library", url: "/library/" }];
+const parts = page.file.split("/");
+for (let i = 1; i < parts.length; i++) {
+  const above = pages.get(urlOf(`${parts.slice(0, i).join("/")}/README.md`));
+  if (above && above.url !== page.url) crumbs.push({ label: above.title, url: above.url });
+}
+if (page.index > 0) crumbs.push({ label: page.docTitle, url: page.siblings[0].url });
+crumbs.push({ label: page.title });
+
 const title = page.index > 0 ? `${page.title}: ${page.docTitle}` : page.title;
+const firstLesson = isModulePage ? lessonsOf(page.url)[0] : undefined;
+const areaLabel = module ? AREAS.find((a) => a.id === module.area)?.label : undefined;
+const weeks = module?.weeks ? (module.weeks === "<1" ? "Under a week" : `${module.weeks} weeks`) : undefined;
+const showToc = !isModulePage && page.headings.length > 2;
 ---
-<Base title={title}>
-  <div class:list={["doc", { guide: page.siblings.length > 0 }]}>
-    {page.siblings.length > 0 && (
-      <aside class="side" aria-label="Sections of this guide">
-        <details open>
-          <summary>{page.siblings.length} sections</summary>
+<AppShell title={title} heading={page.title} crumbs={crumbs.slice(0, -1)} wide>
+  {isModulePage && module && (
+    <section class="module-head" data-steps={JSON.stringify(module.steps)}>
+      <span class="module-icon"><Icon name={AREA_ICONS[module.area]} size={34} /></span>
+      <div class="module-intro">
+        <p class="eyebrow">{module.stage}{module.number ? ` · Module ${module.number}` : ""}</p>
+        <p class="module-build"><strong>You build:</strong> {module.build}</p>
+        <ul class="module-facts">
+          {areaLabel && <li class="tag"><Icon name="layers" size={14} />{areaLabel}</li>}
+          <li class="tag"><Icon name="book" size={14} />{module.lessons.length} lessons</li>
+          {module.labs.length > 0 && <li class="tag"><Icon name="flask" size={14} />{module.labs.length} hands-on lab{module.labs.length === 1 ? "" : "s"}</li>}
+          {weeks && <li class="tag"><Icon name="clock" size={14} />{weeks}</li>}
+          {module.gateUrl && <li class="tag"><Icon name="shield" size={14} />Gate</li>}
+          {runsOnTags(module.runsOn).map((tag) => <li class="tag" title={tag.title}><Icon name={tag.icon} size={14} />{tag.text}</li>)}
+        </ul>
+        <span class="meter module-meter"><span class="bar"><i data-bar></i></span><b data-percent>0%</b><span class="muted small"><span data-count>0 of {module.steps.length}</span> steps</span></span>
+      </div>
+      <div class="module-cta">
+        {firstLesson && <a class="btn primary" href={firstLesson.url} data-continue={JSON.stringify(module.steps)}><Icon name="play" size={16} /><span>Start course</span></a>}
+        <button type="button" class="btn" data-bookmark={page.title}><Icon name="bookmark" size={16} /><span>Save for later</span></button>
+      </div>
+    </section>
+  )}
+
+  {tabs.length > 0 && (
+    <nav class="page-tabs" aria-label="This module">
+      {tabs.map((tab) => (
+        <a href={tab.url} aria-current={page.url.startsWith(tab.url) && (tab.label !== "Syllabus" || page.url === tab.url) ? "page" : undefined}>{tab.label === "Syllabus" ? "Overview" : tab.label}</a>
+      ))}
+    </nav>
+  )}
+
+  <div class:list={["doc-grid", { "has-aside": isModulePage || showToc || page.siblings.length > 0 }]}>
+    <article class="doc-main">
+      {page.index > 0 && <p class="eyebrow"><a href={page.siblings[0].url}>{page.docTitle}</a></p>}
+      <div class="prose">
+        {page.parts
+          ? page.parts.map((part) => ("html" in part ? <Fragment set:html={part.html} /> : <Sim sim={part.sim} props={part.props} />))
+          : <Fragment set:html={page.html} />}
+        {children.length > 0 && !page.html.includes("<table") && !isModulePage && (
+          <ul class="children">
+            {children.map((child) => <li><a href={child.url}>{child.title}</a></li>)}
+          </ul>
+        )}
+      </div>
+
+      {gateCheck && <GateEvidence client:visible url={page.url} title={page.title} check={gateCheck} />}
+
+      {!isModulePage && <Notes client:visible url={page.url} />}
+
+      {(isStep || !isModulePage) && (
+        <div class="doc-actions">
+          {isStep && !gateCheck && <button type="button" class="btn" data-complete={page.title}><Icon name="circle-check" size={16} /><span>Mark as complete</span></button>}
+          {!isModulePage && <button type="button" class="btn" data-bookmark={page.title}><Icon name="bookmark" size={16} /><span>Save for later</span></button>}
+          <a class="btn ghost" href={`${REPO}/blob/main/${page.file}`} rel="noreferrer"><Icon name="external" size={16} />Source on GitHub</a>
+        </div>
+      )}
+
+      {(previous || next) && (
+        <nav class="pager" aria-label="Previous and next page">
+          {previous ? <a class="pager-btn" href={previous.url}><span aria-hidden="true">←</span><span><small>Previous</small>{previous.title}</span></a> : <span></span>}
+          {next ? <a class="pager-btn next" href={next.url}><span><small>Next</small>{next.title}</span><span aria-hidden="true">→</span></a> : <span></span>}
+        </nav>
+      )}
+    </article>
+
+    {isModulePage && module && (
+      <aside class="doc-aside">
+        <section class="card flat">
+          <div class="card-head"><h2>Lessons</h2></div>
+          <ol class="lesson-list">
+            {module.lessons.map((lesson) => (
+              <li data-steps={JSON.stringify([lesson.url])}>
+                <a href={lesson.url}>
+                  <span class="dot-status small-dot"><Icon name="check" size={11} /></span>
+                  <span>{lesson.title}</span>
+                  {lesson.time && <span class="muted small">{lesson.time}</span>}
+                </a>
+              </li>
+            ))}
+            {[["Exercises", module.exercises], ["Self-check", module.selfCheck], ["Gate", module.gateUrl]].filter(([, url]) => url).map(([label, url]) => (
+              <li data-steps={JSON.stringify([url])}>
+                <a href={url}>
+                  <span class="dot-status small-dot"><Icon name="check" size={11} /></span>
+                  <span>{label}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+        {module.labs.length > 0 && (
+          <section class="card flat">
+            <div class="card-head"><h2>Hands-on labs</h2></div>
+            <ul class="rows">
+              {module.labs.map((lab) => (
+                <li><a class="row" href={lab.url}><span class="row-icon"><Icon name="flask" size={16} /></span><span class="row-body"><strong>{lab.title}</strong></span><Icon name="chevron-right" size={16} /></a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </aside>
+    )}
+
+    {!isModulePage && page.siblings.length > 0 && (
+      <aside class="doc-aside">
+        <nav class="card flat toc" aria-label="Sections of this guide">
+          <p class="toc-title">{page.siblings.length} sections</p>
           <ol>
             {page.siblings.map((sibling) => (
               <li><a href={sibling.url} aria-current={sibling.url === page.url ? "page" : undefined}>{sibling.title}</a></li>
             ))}
           </ol>
-        </details>
+        </nav>
       </aside>
     )}
-    <article class="prose">
-      {tabs.length > 0 && (
-        <nav class="tabs" aria-label="This lesson">
-          {tabs.map((tab) => (
-            <a href={tab.url} aria-current={page.url.startsWith(tab.url) && (tab.label !== "Syllabus" || page.url === tab.url) ? "page" : undefined}>{tab.label}</a>
-          ))}
+
+    {showToc && page.siblings.length === 0 && (
+      <aside class="doc-aside">
+        <nav class="card flat toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <ul>
+            {page.headings.map((heading) => (
+              <li class={`depth-${heading.depth}`}><a href={`#${heading.id}`}>{heading.text}</a></li>
+            ))}
+          </ul>
         </nav>
-      )}
-      {page.index > 0 && <p class="eyebrow"><a href={page.siblings[0].url}>{page.docTitle}</a></p>}
-      {trail.lesson && <p class="eyebrow">Lesson {trail.lesson.number} of {trail.lesson.total}</p>}
-      <h1>{page.title}</h1>
-      {firstLesson && <p><a class="button quiet" href={firstLesson.url}>Start the lessons</a></p>}
-      <Fragment set:html={page.html} />
-      {children.length > 0 && !page.html.includes("<table") && (
-        <ul class="children">
-          {children.map((child) => <li><a href={child.url}>{child.title}</a></li>)}
-        </ul>
-      )}
-      {(previous || next) && (
-        <nav class="pager" aria-label="Previous and next page">
-          {previous ? <a href={previous.url}><small>Previous</small>{previous.title}</a> : <span></span>}
-          {next ? <a class="next" href={next.url}><small>Next</small>{next.title}</a> : <span></span>}
-        </nav>
-      )}
-      <p class="source"><a href={`${REPO}/blob/main/${page.file}`} rel="noreferrer">View this page's source on GitHub</a></p>
-    </article>
-    {page.headings.length > 2 && (
-      <aside class="toc" aria-label="On this page">
-        <p>On this page</p>
-        <ul>
-          {page.headings.map((heading) => (
-            <li class={`depth-${heading.depth}`}><a href={`#${heading.id}`}>{heading.text}</a></li>
-          ))}
-        </ul>
       </aside>
     )}
   </div>
 
   <script>
-    // Copy buttons, and diagrams on the pages that have them.
-    for (const pre of document.querySelectorAll<HTMLElement>(".prose pre")) {
-      const code = pre.querySelector("code");
-      if (!code || code.classList.contains("language-mermaid")) continue;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "copy";
-      button.textContent = "Copy";
-      button.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(code.textContent ?? "");
-        button.textContent = "Copied";
-        setTimeout(() => (button.textContent = "Copy"), 1500);
-      });
-      pre.append(button);
-    }
-
-    const diagrams = document.querySelectorAll<HTMLElement>("code.language-mermaid");
-    if (diagrams.length > 0) {
-      const { default: mermaid } = await import("mermaid");
-      const root = document.documentElement;
-      const dark = root.dataset.theme
-        ? root.dataset.theme === "dark"
-        : matchMedia("(prefers-color-scheme: dark)").matches;
-      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
-      for (const [i, code] of diagrams.entries()) {
-        const holder = document.createElement("div");
-        holder.className = "diagram";
-        try {
-          const { svg } = await mermaid.render(`diagram-${i}`, code.textContent ?? "");
-          holder.innerHTML = svg;
-          code.parentElement?.replaceWith(holder);
-        } catch {
-          // The diagram's source stays on the page.
-        }
-      }
-    }
+    import "../app/prose.ts";
   </script>
-</Base>
+</AppShell>

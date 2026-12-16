@@ -1,0 +1,148 @@
+---
+// "My learning path" (UI Mockup, second row): the stages from JOURNEY.md, each
+// opening to its modules, with the milestones where you can start applying.
+// Static HTML; src/app/overlay.ts adds the learner's progress.
+import AppShell from "../layouts/AppShell.astro";
+import Icon from "../components/Icon.astro";
+import { catalog, type CatalogModule } from "../lib/catalog.ts";
+import { AREA_ICONS } from "../lib/icons.ts";
+
+const c = catalog();
+const steps = (ids: string[]) => JSON.stringify(ids.flatMap((id) => c.modules[id].steps));
+const anchor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const weeks = (m: CatalogModule) => (m.weeks ? (m.weeks === "<1" ? "Under a week" : `${m.weeks} week${m.weeks === "1" ? "" : "s"}`) : undefined);
+
+const route = [
+  ...c.stages.filter((s) => ["Foundations", "The core", "Shared units"].includes(s.name)),
+];
+const trackStages = c.stages.filter((s) => c.tracks.some((t) => t.title === s.name));
+const milestonesAfter = (id: string) => c.milestones.filter((m) => m.modules.at(-1) === id);
+const alongside = [
+  { name: "Algorithms and data structures", url: "/dsa/", icon: AREA_ICONS.dsa, ids: c.practice.dsa, when: "From Foundations 03, three sessions a week" },
+  { name: "System design", url: "/system-design/", icon: AREA_ICONS["system-design"], ids: c.practice.design, when: "From Core 03, one session a week" },
+  { name: "Maths", url: "/math/", icon: AREA_ICONS.math, ids: c.practice.math, when: "One guide at a time, when its module needs it" },
+  { name: "Production ownership", url: "/ownership/", icon: AREA_ICONS.ownership, ids: c.practice.ownership, when: "One tabletop after the Core 08 game day" },
+];
+---
+<AppShell title="My learning path" subtitle="A structured journey from the foundations to a specialization, taken from the roadmap." wide>
+  <div class="path-head">
+    <p class="muted">A module is done when its gate passes, one exercise is finished, and you can explain it with the self-check. You don't have to finish everything before you apply.</p>
+    <a class="btn small" href="/journey/"><Icon name="map" size={16} />Read the full roadmap</a>
+  </div>
+
+  <ol class="stages">
+    {route.map((stage, i) => (
+      <li id={anchor(stage.name)} data-steps={steps(stage.modules)}>
+        <details class="stage" open={i < 2}>
+          <summary>
+            <span class="dot-status"><Icon name="check" size={14} /></span>
+            <span class="stage-name">
+              <strong>Stage {i + 1}: {stage.name === "The core" ? "Switchyard core" : stage.name}</strong>
+              <span>{stage.blurb}</span>
+            </span>
+            <span class="meter stage-meter"><span class="bar"><i data-bar></i></span><b data-percent>0%</b></span>
+            <Icon name="chevron-down" class="chev" />
+          </summary>
+          <ol class="rows stage-modules">
+            {stage.name === "Foundations" && (
+              <li class="stage-note"><Icon name="rocket" size={16} />Already code? <a href="/1-foundations/test-out/">Take the test-out</a> and start at the core.</li>
+            )}
+            {stage.modules.map((id) => {
+              const m = c.modules[id];
+              return (
+                <>
+                  <li>
+                    <a class="row module-row" href={m.url} data-steps={JSON.stringify(m.steps)}>
+                      <span class="dot-status"><Icon name="check" size={14} /></span>
+                      {m.number && <span class="row-num">{m.number}</span>}
+                      <span class="row-body">
+                        <strong>{m.name}</strong>
+                        <span>{m.build}</span>
+                      </span>
+                      <span class="row-meta">
+                        {weeks(m) && <span><Icon name="clock" size={14} />{weeks(m)}</span>}
+                        <span class="badge status" data-status-label>Not started</span>
+                      </span>
+                    </a>
+                  </li>
+                  {milestonesAfter(id).map((ms) => (
+                    <li class="milestone" data-steps={steps(ms.modules)}>
+                      <Icon name="flag" size={18} />
+                      <span><strong>Milestone · about week {ms.week}:</strong> you can apply for {ms.roles.charAt(0).toLowerCase() + ms.roles.slice(1)}.</span>
+                      <span class="badge status" data-status-label="Reached">Not started</span>
+                    </li>
+                  ))}
+                </>
+              );
+            })}
+            {stage.name === "The core" && c.deepDives[0] && (
+              <li class="stage-note"><Icon name="wrench" size={16} />Optional deep dive after Core 05: <a href={c.modules[c.deepDives[0]].url}>{c.modules[c.deepDives[0]].name}</a></li>
+            )}
+          </ol>
+        </details>
+      </li>
+    ))}
+
+    <li id="tracks" data-steps={steps(trackStages.flatMap((s) => s.modules))}>
+      <details class="stage" open>
+        <summary>
+          <span class="dot-status"><Icon name="check" size={14} /></span>
+          <span class="stage-name">
+            <strong>Stage {route.length + 1}: Your track</strong>
+            <span>Pick one. Each pulls the shared units it needs and ends with a capstone you lead with in applications.</span>
+          </span>
+          <Icon name="chevron-down" class="chev" />
+        </summary>
+        <div class="grid three track-grid">
+          {c.tracks.map((track) => {
+            const capstone = c.capstones.find((cap) => cap.track === track.title);
+            return (
+              <section class="track-card" id={track.id} data-steps={steps([...track.needs, ...track.modules])}>
+                <header>
+                  <span class="tile-icon"><Icon name={AREA_ICONS[track.id]} /></span>
+                  <div>
+                    <h3><a href={track.url}>{track.title}</a></h3>
+                    <p class="muted small">{track.weeks}</p>
+                  </div>
+                </header>
+                <span class="meter"><span class="bar"><i data-bar></i></span><b data-percent>0%</b></span>
+                <p class="small"><strong>Needs:</strong> {track.needs.map((id, i) => <>{i > 0 && ", "}<a href={c.modules[id].url}>{c.modules[id].name}</a></>)}</p>
+                <ol class="track-modules">
+                  {track.modules.map((id) => {
+                    const m = c.modules[id];
+                    return (
+                      <li data-steps={JSON.stringify(m.steps)}>
+                        <span class="dot-status small-dot"><Icon name="check" size={11} /></span>
+                        <a href={m.url}>{m.title}</a>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {capstone && <p class="small muted">Capstone: <a href={capstone.url}>{capstone.title}</a>. Benchmarked for: {capstone.benchmarked}.</p>}
+              </section>
+            );
+          })}
+        </div>
+      </details>
+    </li>
+  </ol>
+
+  <section class="section" aria-labelledby="alongside">
+    <div class="section-head">
+      <div>
+        <h2 id="alongside">Alongside the route</h2>
+        <p>Practice that runs next to the modules and reuses what they build.</p>
+      </div>
+    </div>
+    <div class="grid four">
+      {alongside.map((item) => (
+        <a class="tile" href={item.url} data-steps={steps(item.ids)}>
+          <span class="tile-icon"><Icon name={item.icon} /></span>
+          <h3>{item.name}</h3>
+          <p>{item.when}.</p>
+          <span class="meter"><span class="bar"><i data-bar></i></span><b data-percent>0%</b></span>
+        </a>
+      ))}
+    </div>
+  </section>
+</AppShell>

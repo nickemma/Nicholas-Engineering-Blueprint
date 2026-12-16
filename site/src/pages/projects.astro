@@ -1,0 +1,174 @@
+---
+// "Projects" (Switchyard Projects Dashboard -3 and -4): Switchyard as the
+// featured project, its stages (the core modules and what each adds, from
+// JOURNEY.md), the architecture, and the track capstones.
+import AppShell from "../layouts/AppShell.astro";
+import Icon from "../components/Icon.astro";
+import ArchitectureDiagram, { type DiagramModule } from "../app/ArchitectureDiagram.tsx";
+import { catalog } from "../lib/catalog.ts";
+import { AREA_ICONS } from "../lib/icons.ts";
+import { SUPPORT_URL } from "../lib/site.ts";
+
+const c = catalog();
+const core = c.switchyard.map((s) => c.modules[s.module]);
+const coreSteps = core.flatMap((m) => m.steps);
+const foundations = c.stages.find((s) => s.name === "Foundations")?.modules ?? [];
+const coreWeeks = core.reduce((sum, m) => sum + (Number(m.weeks) || 0), 0);
+const diagramModules: Record<string, DiagramModule> = Object.fromEntries(
+  c.switchyard.map((s) => [s.number, { url: c.modules[s.module].url, title: c.modules[s.module].title, steps: c.modules[s.module].steps }]),
+);
+const trackOf = (title: string) => c.tracks.find((t) => t.title === title);
+---
+<AppShell title="Projects" subtitle="Build real-world systems, apply what you learn, and grow your engineering depth." wide>
+  <div class="split">
+    <div class="stack">
+      <section class="hero-card project-hero" aria-labelledby="switchyard">
+        <span class="tag featured"><Icon name="star" size={14} />Featured project</span>
+        <h2 id="switchyard">Switchyard</h2>
+        <p class="project-lede">A Go control plane running a Rust data plane. It starts as one Go service answering one request, and each core module adds what a real platform needs next.</p>
+        <ul class="hero-tags">
+          <li class="tag"><Icon name="workflow" size={14} />Control plane in Go</li>
+          <li class="tag"><Icon name="cpu" size={14} />Data plane in Rust</li>
+          <li class="tag"><Icon name="network" size={14} />Raft</li>
+          <li class="tag"><Icon name="terminal" size={14} />Runs on Linux</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="btn primary" href={core[0].url} data-continue={JSON.stringify(coreSteps)}><Icon name="play" size={16} /><span>Start project</span></a>
+          <a class="btn" href="/journey/#switchyard-the-core-system"><Icon name="book" size={16} />Project guide</a>
+        </div>
+        <svg class="hero-art project-art" width="230" height="170" viewBox="0 0 230 170" aria-hidden="true">
+          <defs><linearGradient id="cube" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8b7dff" /><stop offset="1" stop-color="#4f46e5" /></linearGradient></defs>
+          {[0, 1, 2].map((i) => (
+            <g transform={`translate(70 ${20 + i * 34})`}>
+              <path d="M45 0 90 20 45 40 0 20Z" fill="#a99dff" opacity="0.9" />
+              <path d="M0 20 45 40v22L0 42Z" fill="url(#cube)" />
+              <path d="M90 20 45 40v22l45-20Z" fill="#3b31b8" />
+            </g>
+          ))}
+          <path d="M20 150h60M150 150h60M115 140v-20" stroke="#8b7dff" stroke-width="2" stroke-dasharray="4 5" />
+          <circle cx="20" cy="150" r="5" fill="#8b7dff" /><circle cx="210" cy="150" r="5" fill="#8b7dff" />
+        </svg>
+      </section>
+
+      <nav class="page-tabs" aria-label="On this page">
+        <a href="#overview" aria-current="true"><Icon name="home" size={16} />Overview</a>
+        <a href="#stages"><Icon name="layers" size={16} />Stages</a>
+        <a href="#architecture"><Icon name="network" size={16} />Architecture</a>
+        <a href="#capstones"><Icon name="flag" size={16} />Capstones</a>
+      </nav>
+
+      <section class="card" id="overview" aria-labelledby="about">
+        <div class="card-head"><h2 id="about">About Switchyard</h2></div>
+        <p class="muted">Real infrastructure splits into two halves:</p>
+        <ul class="ticks">
+          <li><Icon name="circle-check" size={18} /><span>The <strong>control plane</strong> decides what should happen: it holds the desired state, agrees on it across machines, and keeps reconciling the world towards it. It's written in Go.</span></li>
+          <li><Icon name="circle-check" size={18} /><span>The <strong>data plane</strong> does the work on the hot path: it reads frames off the wire, moves bytes, and writes them durably. It's written in Rust.</span></li>
+          <li><Icon name="circle-check" size={18} /><span>You build every box yourself, and you can explain why each one exists.</span></li>
+        </ul>
+      </section>
+
+      <section id="stages" aria-labelledby="stages-h" data-steps={JSON.stringify(coreSteps)}>
+        <div class="section-head">
+          <div>
+            <h2 id="stages-h">Project stages</h2>
+            <p>One stage per core module: what Switchyard gains, and why.</p>
+          </div>
+          <span class="meter stages-meter"><span class="bar"><i data-bar></i></span><b data-percent>0%</b></span>
+        </div>
+        <ol class="rows">
+          {c.switchyard.map((s) => {
+            const m = c.modules[s.module];
+            return (
+              <li>
+                <a class="row stage-row" href={m.url} data-steps={JSON.stringify(m.steps)}>
+                  <span class="dot-status"><Icon name="check" size={14} /></span>
+                  <span class="row-num">{s.number}</span>
+                  <span class="row-body">
+                    <strong set:html={s.gains} />
+                    <span>{m.name} · because {s.because.charAt(0).toLowerCase() + s.because.slice(1)}</span>
+                  </span>
+                  <span class="badge status" data-status-label>Not started</span>
+                  <Icon name="chevron-right" size={18} />
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <section class="card" id="architecture" aria-labelledby="arch-h">
+        <div class="card-head">
+          <div>
+            <h2 id="arch-h">System architecture</h2>
+            <p>Clients talk to the Go control plane; it drives the Rust data plane over a framed wire.</p>
+          </div>
+        </div>
+        <ArchitectureDiagram client:visible modules={diagramModules} />
+      </section>
+
+      <section id="capstones" aria-labelledby="cap-h">
+        <div class="section-head">
+          <div>
+            <h2 id="cap-h">Specialization projects</h2>
+            <p>Each track ends with the system it ships, built on Switchyard's core and published with reproducible benchmarks.</p>
+          </div>
+        </div>
+        <div class="grid three">
+          {c.capstones.map((cap) => {
+            const track = trackOf(cap.track);
+            const module = Object.values(c.modules).find((m) => m.url === cap.url);
+            return (
+              <a class="tile" href={cap.url} data-steps={JSON.stringify(module?.steps ?? [])}>
+                <span class="tile-icon"><Icon name={track ? AREA_ICONS[track.id] : "box"} /></span>
+                <span class="tile-arrow"><Icon name="arrow-right" size={16} /></span>
+                <h3>{cap.title}</h3>
+                <p>Benchmarked for: {cap.benchmarked}.</p>
+                <span class="tile-foot"><span class="badge">{cap.track}</span><span class="badge status" data-status-label>Not started</span></span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card" data-steps={JSON.stringify(coreSteps)} aria-labelledby="pp">
+        <div class="card-head"><h2 id="pp">Project progress</h2><b class="big-num" data-percent>0%</b></div>
+        <span class="bar"><i data-bar></i></span>
+        <ul class="facts">
+          <li><Icon name="circle-check" size={18} /><span><span data-count>0 of {coreSteps.length}</span> steps done</span></li>
+          <li><Icon name="layers" size={18} /><span>{core.length} stages, one per core module</span></li>
+          <li><Icon name="clock" size={18} /><span>About {coreWeeks} weeks at 12–15 hours a week</span></li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="pre">
+        <div class="card-head"><h2 id="pre">Prerequisites</h2></div>
+        <ul class="facts">
+          {foundations.map((id) => (
+            <li data-steps={JSON.stringify(c.modules[id].steps)}>
+              <span class="dot-status small-dot"><Icon name="check" size={11} /></span>
+              <a href={c.modules[id].url}>{c.modules[id].name}</a>
+            </li>
+          ))}
+        </ul>
+        <p class="card-foot small">Already code? <a href="/1-foundations/test-out/">Take the test-out</a> instead.</p>
+      </section>
+
+      <section class="card" aria-labelledby="links">
+        <div class="card-head"><h2 id="links">Project links</h2></div>
+        <ul class="facts">
+          <li><Icon name="map" size={18} /><a href="/journey/#switchyard-the-core-system">The Switchyard section of the roadmap</a></li>
+          <li><Icon name="wrench" size={18} /><a href="/setup/">Set up your machine</a></li>
+          <li><Icon name="shield" size={18} /><a href="/journey/#engineering-rules-the-code-follows">Engineering rules the code follows</a></li>
+        </ul>
+      </section>
+
+      <section class="card support-card" aria-labelledby="sup">
+        <div class="card-head"><h2 id="sup" class="with-icon"><Icon name="heart" />Support the project</h2></div>
+        <p class="small">All learning content is free. If it helps you learn and build, you can support its continued development.</p>
+        <a class="link" href={SUPPORT_URL || "/support/"}>Support the project <Icon name="arrow-right" size={16} /></a>
+      </section>
+    </aside>
+  </div>
+</AppShell>

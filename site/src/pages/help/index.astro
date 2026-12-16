@@ -1,0 +1,85 @@
+---
+// "Help & support" from the sidebar (every app mockup). Community is GitHub
+// Discussions at launch; how the site tracks progress follows one
+// rule: lessons are self-reported, gates need evidence.
+import AppShell from "../../layouts/AppShell.astro";
+import Icon from "../../components/Icon.astro";
+import { DISCUSSIONS_URL, ISSUES_URL, REPO } from "../../lib/site.ts";
+---
+<AppShell title="Help & support" subtitle="How the site works, where to ask, and how to set up your machine." wide>
+  <div class="split">
+    <div class="stack">
+      <section class="card" aria-labelledby="how-h">
+        <div class="card-head"><div><h2 id="how-h">How learning works here</h2><p>The site teaches, shows and tracks. Your own computer does the engineering.</p></div></div>
+        <ol class="help-steps">
+          <li>
+            <span class="tile-icon"><Icon name="book" /></span>
+            <div><h3>Read and build each lesson</h3><p>Every lesson follows the same outline: the problem, the mental model, the pattern, then build it step by step on your machine. The checklist beside the lesson tracks the steps you've done. Ticking it is your call: the site can't see your terminal.</p></div>
+          </li>
+          <li>
+            <span class="tile-icon"><Icon name="flask" /></span>
+            <div><h3>Experiment in the labs</h3><p>Simulations run in the browser, inside the lessons and on the <a href="/labs/">Practice &amp; labs</a> page. Change parameters, break the system and watch what happens.</p></div>
+          </li>
+          <li>
+            <span class="tile-icon"><Icon name="shield" /></span>
+            <div><h3>Prove it with the gate</h3><p>Each module ends with an automated gate you run against your own code. Paste its output on the gate page and the site checks the exit code. A gate only counts as passed with that evidence.</p></div>
+          </li>
+          <li>
+            <span class="tile-icon"><Icon name="target" /></span>
+            <div><h3>Finish the module</h3><p>A module is done when the gate passes on your rebuilt code, one exercise meets its checks, and you can answer the self-check. <a href="/journey/#3-how-to-study">How to study</a> has the details.</p></div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="card" aria-labelledby="faq-h">
+        <div class="card-head"><div><h2 id="faq-h">Common questions</h2></div></div>
+        <div class="faq">
+          <details>
+            <summary>Do I need an account?</summary>
+            <p>No. Everything works without one, and your progress, bookmarks and notes stay in this browser. An account keeps them on every device you sign in on.</p>
+          </details>
+          <details>
+            <summary>Where is my progress stored?</summary>
+            <p>In your browser first. If you sign in, it's also saved to your account, where only you can read it. You can export it or delete it from <a href="/settings/">Settings</a>.</p>
+          </details>
+          <details>
+            <summary>Why can't I run Go or Rust in the browser?</summary>
+            <p>Because using the real tools is part of what you learn: the terminal, the compiler, Docker and the debugger. Each lesson gives the commands to run and the output you should see.</p>
+          </details>
+          <details>
+            <summary>A step needs Kubernetes, sudo, a cloud account or a GPU. What do I do?</summary>
+            <p>Those steps are marked <strong>Run locally</strong>, with the exact commands and what you should see. Where a step needs a GPU, it runs on a rented one or comes with its expected output.</p>
+          </details>
+          <details>
+            <summary>Is there a solution folder?</summary>
+            <p>No. The code lives in the lessons, next to its explanation, and each step has staged hints. Exercises have a clear picture of the finished result and no solution.</p>
+          </details>
+          <details>
+            <summary>I already code. Do I start at Foundations?</summary>
+            <p>Take the <a href="/1-foundations/test-out/">test-out</a>. If you pass, start at the core. The onboarding on the <a href="/welcome/">welcome page</a> sets your path to match.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="card" aria-labelledby="ask-h">
+        <div class="card-head"><div><h2 id="ask-h">Ask the community</h2><p>Questions, ideas and study groups.</p></div></div>
+        <ul class="link-list">
+          <li><a href={DISCUSSIONS_URL} rel="noreferrer"><Icon name="messages" />GitHub Discussions<Icon name="external" size={14} /></a></li>
+          <li><a href={ISSUES_URL} rel="noreferrer"><Icon name="alert" />Report a mistake<Icon name="external" size={14} /></a></li>
+          <li><a href={REPO} rel="noreferrer"><Icon name="code" />Source on GitHub<Icon name="external" size={14} /></a></li>
+        </ul>
+      </section>
+      <section class="card" aria-labelledby="more-h">
+        <div class="card-head"><div><h2 id="more-h">Get set up</h2></div></div>
+        <ul class="link-list">
+          <li><a href="/setup/"><Icon name="wrench" />What to install, and when</a></li>
+          <li><a href="/journey/"><Icon name="map" />The full roadmap</a></li>
+          <li><a href="/settings/"><Icon name="accessibility" />Accessibility settings</a></li>
+          <li><a href="/support/"><Icon name="heart" />Support the project</a></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</AppShell>
