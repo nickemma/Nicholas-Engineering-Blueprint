@@ -1,25 +1,23 @@
 ---
-import RaftLab from "../../islands/RaftLab.tsx";
-import Base from "../../layouts/Base.astro";
+// The Raft lab: the same simulation that sits inline in Core 07's
+// leader-election lesson, here with five nodes to start.
+import RaftCluster from "../../islands/RaftCluster.tsx";
+import Lab from "../../layouts/Lab.astro";
 ---
-<Base title="Electing a leader" description="An interactive Raft leader election: crash nodes, split the network, and watch the cluster recover.">
-  <section class="band first wide">
-    <p class="eyebrow"><a href="/labs/">Labs</a></p>
-    <h1>Electing a leader</h1>
-    <p class="lede">Five machines have to agree on who's in charge, with no clock they can trust and no way to tell a dead machine from a slow one. Select a node to crash it, and select it again to bring it back.</p>
-    <RaftLab client:only="react" />
-    <h2>Things to try</h2>
-    <ul>
-      <li><strong>Crash the leader.</strong> Followers stop hearing heartbeats, the first timer to run out starts an election in a new term, and a majority picks a new leader.</li>
-      <li><strong>Crash three nodes.</strong> Two can't make a majority of five, so terms climb and nobody wins. The cluster chooses to stop rather than risk two leaders.</li>
-      <li><strong>Split the network while A or B leads.</strong> The old leader carries on, unaware, but C, D and E elect a new one in a higher term. Heal it and the old leader steps down as soon as it sees that term.</li>
-      <li><strong>Try identical timeouts.</strong> Every node stands at the same moment and votes for itself, so nobody ever wins. Random timeouts are what break the tie. A real network adds some jitter of its own, so this is the extreme case.</li>
-    </ul>
-    <h2>Go deeper</h2>
-    <ul>
-      <li><a href="/2-core/07-distributed-systems-fundamentals/">Phase 4</a>: build Raft yourself, with simulation tests and a TLA+ model.</li>
-      <li><a href="/math/02-proofs-invariants/">Proofs and invariants</a>: why one vote per term gives one leader per term.</li>
-    </ul>
-    <p class="note">This lab shows elections only. It has no log, so a voter doesn't compare logs as real Raft does, and it runs in slow motion. The same rules are tested over hundreds of random crashes and splits, and never produce two leaders in a term.</p>
-  </section>
-</Base>
+<Lab title="Electing a leader" area="Distributed systems" lede="Machines have to agree on who's in charge, with no clock they can trust and no way to tell a dead machine from a slow one. Fail the leader, send writes, cut the network, and watch the cluster recover.">
+  <div class="sim-slot"><RaftCluster client:visible nodes="5" /></div>
+  <h2>Things to try</h2>
+  <ul>
+    <li><strong>Fail the leader.</strong> Followers stop hearing heartbeats, the first timer to run out starts an election in a new term, and a majority picks a new leader. Nobody presses a button to elect it.</li>
+    <li><strong>Send a write, then fail the leader.</strong> A write counts as committed once a majority has it, and the new leader still has every committed write.</li>
+    <li><strong>Select nodes to crash them until there's no majority.</strong> Two of five can't make a majority, so terms climb, nobody wins, and writes don't commit. The cluster chooses to stop rather than risk two leaders.</li>
+    <li><strong>Cut off the leader</strong> (under More experiments). The old leader carries on, unaware, but can't commit; the others elect a new one in a higher term. Heal it and the old leader steps down and drops what it never committed.</li>
+    <li><strong>Try the same timeouts.</strong> Every node stands at the same moment and votes for itself, so nobody wins. Random timeouts are what break the tie.</li>
+  </ul>
+  <h2>Go deeper</h2>
+  <ul>
+    <li><a href="/2-core/07-distributed-systems-fundamentals/">Core 07, Distributed-systems fundamentals</a>: build Raft yourself, with simulation tests.</li>
+    <li><a href="/math/02-proofs-invariants/">Proofs and invariants</a>: why one vote per term gives one leader per term.</li>
+  </ul>
+  <p class="note">An educational simulation, not a complete Raft: no snapshots or membership changes, and it runs in slow motion. Its rules are tested over hundreds of random crashes and splits, and never produce two leaders in a term or two different committed values.</p>
+</Lab>

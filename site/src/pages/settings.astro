@@ -1,0 +1,7 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+import Settings from "../app/Settings.tsx";
+---
+<AppShell title="Settings" subtitle="Manage your account, preferences and learning experience." wide>
+  <Settings client:load />
+</AppShell>

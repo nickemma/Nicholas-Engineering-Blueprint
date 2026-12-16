@@ -1,12 +1,8 @@
 ---
 import QueueLab from "../../islands/QueueLab.tsx";
-import Base from "../../layouts/Base.astro";
+import Lab from "../../layouts/Lab.astro";
 ---
-<Base title="Why queues fall off a cliff" description="An interactive M/G/1 queue: watch the wait explode near full load.">
-  <section class="band first narrow">
-    <p class="eyebrow"><a href="/labs/">Labs</a></p>
-    <h1>Why queues fall off a cliff</h1>
-    <p class="lede">A server that's 70% busy feels fine. At 95% it can feel broken, even though it's only about a third busier. Drag the load and see why.</p>
+<Lab title="Why queues fall off a cliff" area="Performance" lede="A server that's 70% busy feels fine. At 95% it can feel broken, even though it's only about a third busier. Drag the load and see why.">
     <QueueLab client:load />
     <h2>What you're seeing</h2>
     <p>Jobs arrive at random, and one server handles them in turn. When arrivals bunch up, a queue forms, and a busy server has little spare time to drain it. The wait is proportional to <code>ρ / (1 − ρ)</code>, where ρ is how busy the server is, so it grows slowly and then, close to 100%, very fast.</p>
@@ -18,5 +14,4 @@ import Base from "../../layouts/Base.astro";
       <li><a href="/2-core/02-python-runtime-and-honest-measurement/">The Python Bridge</a>: build a load generator that measures it honestly.</li>
     </ul>
     <p class="note">This is a simulation with one server and Poisson arrivals, measured over tens of thousands of jobs. Real systems add their own overheads, so use it for the shape of the curve, not as a forecast.</p>
-  </section>
-</Base>
+</Lab>

@@ -1,0 +1,7 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+import Progress from "../app/Progress.tsx";
+---
+<AppShell title="My progress" subtitle="Track your learning, your milestones and what you've saved." wide>
+  <Progress client:load />
+</AppShell>

@@ -1,0 +1,142 @@
+---
+// The app shell from the mockups (Learning Dashboard, Switchyard, Assessment,
+// Progress & Settings): sidebar on the left, a top bar with the page title,
+// search and the account, then the page. On phones the sidebar becomes a
+// drawer and a tab bar sits at the bottom (Infographic-1, "Mobile").
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "../styles/app.css";
+import "../styles/shell.css";
+import Head from "../components/Head.astro";
+import Icon from "../components/Icon.astro";
+import { AccountMenu, SearchBox, SideProgress } from "../app/shell.tsx";
+import type { IconName } from "../lib/icons.ts";
+import { SITE_NAME, SITE_TAGLINE } from "../lib/site.ts";
+
+interface Props {
+  title: string; // the <title>
+  heading?: string; // the big heading in the top bar; defaults to title
+  subtitle?: string;
+  description?: string;
+  crumbs?: { label: string; url?: string }[];
+  wide?: boolean; // full width (dashboards) instead of a reading column
+}
+const { title, heading = title, subtitle, description, crumbs = [], wide = false } = Astro.props;
+const path = Astro.url.pathname;
+
+const nav: { label: string; url: string; icon: IconName; match?: RegExp }[] = [
+  { label: "Dashboard", url: "/dashboard/", icon: "home" },
+  { label: "My learning path", url: "/path/", icon: "layers", match: /^\/(path|journey)\// },
+  { label: "Course library", url: "/library/", icon: "book", match: /^\/(library|1-foundations|2-core|3-tracks|dsa|system-design|math|ownership)\// },
+  { label: "Practice & labs", url: "/labs/", icon: "code", match: /^\/(labs|practice)\// },
+  { label: "Projects", url: "/projects/", icon: "box" },
+  { label: "Interview prep", url: "/interview/", icon: "briefcase" },
+  { label: "My progress", url: "/progress/", icon: "chart" },
+];
+const lower: typeof nav = [
+  { label: "Settings", url: "/settings/", icon: "settings" },
+  { label: "Help & support", url: "/help/", icon: "help", match: /^\/(help|setup|support)\// },
+];
+const current = (item: (typeof nav)[number]) => (item.match ? item.match.test(path) : path.startsWith(item.url));
+const tabs: { label: string; url: string; icon: IconName }[] = [
+  { label: "Home", url: "/dashboard/", icon: "home" },
+  { label: "Learn", url: "/path/", icon: "layers" },
+  { label: "Labs", url: "/labs/", icon: "flask" },
+  { label: "Projects", url: "/projects/", icon: "box" },
+  { label: "Progress", url: "/progress/", icon: "chart" },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={title} description={description} />
+  </head>
+  <body class="ui app">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="app-shell">
+      <aside class="app-side" id="app-side" aria-label="Main">
+        <a class="brand big" href="/">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>
+          <span><b>{SITE_NAME}</b><small>{SITE_TAGLINE}</small></span>
+        </a>
+        <nav class="side-nav">
+          <ul>
+            {nav.map((item) => (
+              <li><a href={item.url} aria-current={current(item) ? "page" : undefined}><Icon name={item.icon} />{item.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <div class="side-bottom">
+          <SideProgress client:idle />
+          <ul class="side-nav">
+            {lower.map((item) => (
+              <li><a href={item.url} aria-current={current(item) ? "page" : undefined}><Icon name={item.icon} />{item.label}</a></li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+      <div class="app-scrim" data-close-side hidden></div>
+
+      <div class="app-main">
+        <header class="app-top">
+          <button type="button" class="icon-btn menu-btn" aria-controls="app-side" aria-expanded="false" data-open-side>
+            <Icon name="menu" /><span class="sr-only">Open the menu</span>
+          </button>
+          <div class="app-title">
+            {crumbs.length > 0 && (
+              <nav class="crumbs" aria-label="Breadcrumb">
+                {crumbs.map((crumb, i) => (
+                  <>
+                    {i > 0 && <span aria-hidden="true">›</span>}
+                    {crumb.url ? <a href={crumb.url}>{crumb.label}</a> : <span aria-current="page">{crumb.label}</span>}
+                  </>
+                ))}
+              </nav>
+            )}
+            <h1>{heading}</h1>
+            {Astro.slots.has("subtitle") ? <slot name="subtitle" /> : subtitle && <p set:html={subtitle} />}
+          </div>
+          <div class="app-tools">
+            <SearchBox client:idle />
+            <AccountMenu client:load />
+          </div>
+        </header>
+        <main id="main" class:list={["app-page", { wide }]}>
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <nav class="tabbar" aria-label="Sections">
+      {tabs.map((tab) => (
+        <a href={tab.url} aria-current={path.startsWith(tab.url) ? "page" : undefined}><Icon name={tab.icon} size={22} /><span>{tab.label}</span></a>
+      ))}
+    </nav>
+
+    <script>
+      import "../app/boot.ts";
+      import "../app/overlay.ts";
+
+      // The sidebar as a drawer on small screens.
+      const side = document.getElementById("app-side")!;
+      const scrim = document.querySelector<HTMLElement>("[data-close-side]")!;
+      const opener = document.querySelector<HTMLButtonElement>("[data-open-side]")!;
+      const setOpen = (open: boolean) => {
+        side.classList.toggle("open", open);
+        scrim.hidden = !open;
+        opener.setAttribute("aria-expanded", String(open));
+        if (open) side.querySelector<HTMLElement>("a")?.focus();
+      };
+      opener.addEventListener("click", () => setOpen(true));
+      scrim.addEventListener("click", () => setOpen(false));
+      addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && side.classList.contains("open")) {
+          setOpen(false);
+          opener.focus();
+        }
+      });
+    </script>
+  </body>
+</html>

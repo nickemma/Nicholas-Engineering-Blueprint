@@ -1,0 +1,40 @@
+---
+// "What to install, and when", from JOURNEY.md's table, with each row linked
+// to the module that first needs it. Each lesson has the exact commands.
+import AppShell from "../../layouts/AppShell.astro";
+import Icon from "../../components/Icon.astro";
+import { catalog } from "../../lib/catalog.ts";
+
+const c = catalog();
+const foundations = c.stages.find((s) => s.name === "Foundations")?.modules ?? [];
+const plain = (html: string) => html.replace(/<[^>]+>/g, "").trim();
+const moduleFor = (before: string) => {
+  const name = plain(before);
+  const core = name.match(/^Core (\d{2})$/);
+  if (core) return c.route.find((id) => id.startsWith(`2-core/${core[1]}-`));
+  const found = name.match(/^Foundations (\d{2})$/);
+  if (found) return foundations.find((id) => id.split("/").pop()!.startsWith(`${found[1]}-`));
+  return Object.values(c.modules).find((m) => m.name === name || m.title === name)?.id;
+};
+const trackUrl = (before: string) => c.tracks.find((t) => t.title === plain(before))?.url;
+const rows = c.install.map((row) => {
+  const id = moduleFor(row.before);
+  return { ...row, url: id ? c.modules[id].url : trackUrl(row.before), module: id ? c.modules[id].title : undefined };
+});
+---
+<AppShell title="Setup guide" heading="What to install, and when" subtitle="Install each tool when you first need it, not all at once." crumbs={[{ label: "Help & support", url: "/help/" }]}>
+  <section class="card">
+    <p class="muted setup-note"><Icon name="info" size={16} /><span>Each module's lessons give the exact install command and a check that it worked, at the point the tool is first needed. This is the outline, from <a href="/journey/#what-to-install-and-when">the roadmap</a>.</span></p>
+    <ol class="setup-list">
+      {rows.map((row) => (
+        <li>
+          <div class="setup-when">
+            <span class="badge">Before</span>
+            {row.url ? <a href={row.url} set:html={row.before} /> : <strong set:html={row.before} />}
+          </div>
+          <p set:html={row.install} />
+        </li>
+      ))}
+    </ol>
+  </section>
+</AppShell>

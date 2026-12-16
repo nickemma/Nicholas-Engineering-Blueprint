@@ -1,0 +1,1 @@
+-- No seed data: every row belongs to a learner who signs up.

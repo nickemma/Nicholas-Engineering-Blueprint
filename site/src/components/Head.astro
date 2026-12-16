@@ -1,0 +1,32 @@
+---
+// The <head> every new layout shares. The inline script applies the learner's
+// appearance and accessibility settings before the first paint, so a dark-mode
+// learner never sees a white flash.
+import { SITE_NAME } from "../lib/site.ts";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = "Learn to build real systems: Go control planes, Rust data planes, Linux, distributed systems and AI infrastructure, from the foundations up." } = Astro.props;
+const full = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{full}</title>
+<meta name="description" content={description} />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var prefs = {};
+    try { prefs = JSON.parse(localStorage.getItem("blueprint.preferences.v1") || "{}") || {}; } catch (e) {}
+    var theme = prefs.theme && prefs.theme !== "system" ? prefs.theme : localStorage.getItem("blueprint.theme");
+    if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+    root.dataset.textSize = prefs.textSize || "medium";
+    if (prefs.highContrast) root.setAttribute("data-high-contrast", "");
+    if (prefs.reducedMotion) root.setAttribute("data-reduced-motion", "");
+    if (prefs.dyslexiaFont) root.setAttribute("data-dyslexia-font", "");
+  })();
+</script>

@@ -1,0 +1,8 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+import Dashboard, { Greeting } from "../app/Dashboard.tsx";
+---
+<AppShell title="Dashboard" heading="Your learning dashboard" wide>
+  <Greeting client:load slot="subtitle" />
+  <Dashboard client:load />
+</AppShell>

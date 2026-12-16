@@ -1,0 +1,68 @@
+---
+// Every lesson page. The lesson's text comes from its .md file unchanged; this
+// page only styles it: every section in the lesson's own order and open, any
+// simulation the site places (src/lib/sims.ts), "Build it" steps as cards, and
+// a completion checklist beside it.
+import Icon from "../components/Icon.astro";
+import ProgressRail from "../components/ProgressRail.astro";
+import Sim from "../components/Sim.astro";
+import Lesson from "../layouts/Lesson.astro";
+import { allPages, moduleOf, tabsOf, trailOf, type Page } from "../lib/content.ts";
+import { urlOf } from "../lib/links.ts";
+
+export function getStaticPaths() {
+  return [...allPages().values()]
+    .filter((page) => page.isLesson)
+    .map((page) => ({ params: { lesson: page.url.slice(1, -1) }, props: { url: page.url } }));
+}
+
+const pages = allPages();
+const page = pages.get(Astro.props.url) as Page;
+const view = page.view!;
+const tabs = tabsOf(page.file);
+const trail = trailOf(page);
+const moduleDir = moduleOf(page.file);
+const modulePage = moduleDir ? pages.get(urlOf(`${moduleDir}README.md`)) : undefined;
+const module = modulePage && { url: modulePage.url, title: modulePage.title };
+const area = page.file.startsWith("1-foundations/")
+  ? "Foundations"
+  : page.file.startsWith("2-core/")
+    ? "Core"
+    : page.file.startsWith("3-tracks/")
+      ? "Tracks"
+      : "Guides";
+const [, number, rest] = page.title.match(/^(\d{2})\s+(.*)$/) ?? [, "", page.title];
+---
+<Lesson
+  title={page.title}
+  file={page.file}
+  headings={page.headings}
+  area={area}
+  module={module}
+  lesson={trail.lesson}
+  previous={trail.previous}
+  next={trail.next}
+>
+  {tabs.length > 0 && (
+    <nav class="tabs" aria-label="This module">
+      {tabs.map((tab) => <a href={tab.url}>{tab.label}</a>)}
+    </nav>
+  )}
+  <h1 class="lesson-title">{number && <span class="lesson-num">{number}</span>} {rest}</h1>
+  {page.meta && <p class="lesson-meta" set:html={page.meta} />}
+  <div class="prose">
+    {view.reading.map((part) =>
+      "html" in part ? (
+        <Fragment set:html={part.html} />
+      ) : (
+        <Sim sim={part.sim} props={part.props} />
+      ),
+    )}
+  </div>
+  {view.checklist.length === 0 && (
+    <div class="doc-actions">
+      <button type="button" class="btn" data-complete={page.title}><Icon name="circle-check" size={16} /><span>Mark as complete</span></button>
+    </div>
+  )}
+  {view.checklist.length > 0 && <ProgressRail slot="rail" url={page.url} title={page.title} items={view.checklist} />}
+</Lesson>

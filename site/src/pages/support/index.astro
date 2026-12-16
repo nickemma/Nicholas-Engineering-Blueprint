@@ -1,0 +1,37 @@
+---
+// Voluntary support (no pricing, content always free). Until a
+// sponsor page exists (SUPPORT_URL), the ways to help are the free ones.
+import AppShell from "../../layouts/AppShell.astro";
+import Icon from "../../components/Icon.astro";
+import { DISCUSSIONS_URL, ISSUES_URL, REPO, SUPPORT_URL } from "../../lib/site.ts";
+---
+<AppShell title="Support the project" subtitle="Every lesson is free, and always will be. Support is optional." crumbs={[{ label: "Help & support", url: "/help/" }]}>
+  <section class="hero-card" aria-labelledby="support-h">
+    <p class="eyebrow">No pressure</p>
+    <h2 id="support-h">Help keep it free</h2>
+    <p class="project-lede">Nothing here is locked, and nothing ever will be. If the lessons helped you, these are the ways to give something back.</p>
+    <div class="hero-actions">
+      {SUPPORT_URL
+        ? <a class="btn primary" href={SUPPORT_URL} rel="noreferrer"><Icon name="heart" size={16} />Sponsor the project</a>
+        : <span class="badge">Sponsorship is coming soon</span>}
+      <a class="btn" href={REPO} rel="noreferrer"><Icon name="star" size={16} />Star it on GitHub</a>
+    </div>
+  </section>
+  <div class="grid three support-ways">
+    <a class="tile" href={ISSUES_URL} rel="noreferrer">
+      <span class="tile-icon"><Icon name="alert" /></span>
+      <h3>Report a mistake</h3>
+      <p>A wrong output, a broken step or an unclear paragraph. Every fix helps the next learner.</p>
+    </a>
+    <a class="tile" href={DISCUSSIONS_URL} rel="noreferrer">
+      <span class="tile-icon"><Icon name="messages" /></span>
+      <h3>Answer a question</h3>
+      <p>Help someone who's stuck where you were stuck last week.</p>
+    </a>
+    <a class="tile" href={REPO} rel="noreferrer">
+      <span class="tile-icon"><Icon name="send" /></span>
+      <h3>Share it</h3>
+      <p>Tell a friend who's learning systems, or post what you built.</p>
+    </a>
+  </div>
+</AppShell>

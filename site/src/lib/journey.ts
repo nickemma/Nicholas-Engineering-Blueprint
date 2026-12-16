@@ -59,3 +59,34 @@ export function totalWeeks(stops: Stop[]): number {
     0,
   );
 }
+
+// Any other JOURNEY.md table, by its exact header line: rows of raw cells.
+export function tableAfter(markdown: string, header: string): string[][] {
+  const lines = markdown.split("\n");
+  const at = lines.findIndex((line) => line.trim() === header);
+  if (at < 0) throw new Error(`JOURNEY.md: the table "${header}" is missing`);
+  const rows: string[][] = [];
+  for (const row of lines.slice(at + 2)) {
+    if (!row.startsWith("|")) break;
+    rows.push(row.split("|").slice(1, -1).map((cell) => cell.trim()));
+  }
+  return rows;
+}
+
+// A track's line above its table: "**[AI infrastructure](…)** (~36 weeks with
+// units). Needs: Kubernetes and delivery; Tenancy and abuse control."
+export interface TrackLine {
+  title: string;
+  file: string;
+  weeks: string;
+  needs: string[];
+}
+
+export function parseTrackLines(markdown: string): TrackLine[] {
+  const out: TrackLine[] = [];
+  for (const line of markdown.split("\n")) {
+    const match = line.match(/^\*\*\[(.+?)\]\((.+?)\)\*\* \((.+?)\)\. Needs: (.+)\.$/);
+    if (match) out.push({ title: match[1], file: match[2], weeks: match[3], needs: match[4].split(";").map((s) => s.trim()) });
+  }
+  return out;
+}
