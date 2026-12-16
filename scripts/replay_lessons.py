@@ -89,6 +89,7 @@ SINGLE_FILES = (
     "dsa/*/README.md",
     "math/*/README.md",
     "3-tracks/*/deep-dives/*.md",
+    "3-tracks/*/deep-dives/*/exercises.md",
     "3-tracks/shared-units/*/deep-dives/*.md",
     "2-core/*/deep-dives/*.md",
     "2-core/deep-dives/*/deep-dives/*.md",

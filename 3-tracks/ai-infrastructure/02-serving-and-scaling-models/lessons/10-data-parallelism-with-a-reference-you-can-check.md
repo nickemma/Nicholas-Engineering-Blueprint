@@ -189,13 +189,18 @@ def main() -> None:
                 if rank == 0:
                     print(json.dumps({"stopped_after": step + 1}), flush=True)
                 return
-        # The network alone: all-reduce a buffer the size of the gradients.
+        # The network alone: all-reduce a buffer the size of the gradients, on a
+        # group of its own. Destroying it stops its threads now, while Python is
+        # still running; see the note after this file.
+        timing = dist.new_group(backend="gloo")
         grads = torch.zeros(params)
         reduce_times = []
         for _ in range(5):
             began = time.perf_counter()
-            dist.all_reduce(grads)
+            dist.all_reduce(grads, group=timing)
             reduce_times.append(time.perf_counter() - began)
+        dist.destroy_process_group(timing)
+        del timing  # the last reference: the group's threads stop here
         if rank == 0:
             serial = make_model(a.hidden)
             serial_opt = optimiser(serial)
@@ -228,6 +233,7 @@ How it fits together:
 - After every step, a `barrier` makes sure both ranks finished, then rank 0 saves. Only one rank writes, so there's one checkpoint, not two that might disagree. Both ranks read it when they start again.
 - `--stop-at` exits after a step, as a clean stand-in for a crash. Real crashes come later.
 - The all-reduce timing sends a buffer exactly the size of the gradients, five times, and keeps the median. That isolates the network from the computation.
+- The timing runs on a process group of its own, `timing`, destroyed as soon as it's done. Without that, about one run in a hundred aborted on the way out, after printing a correct result, with `terminate called without an active exception`. `destroy_process_group()` doesn't stop the default group's threads while DDP still holds the group, and one of them could still be freeing `grads` as Python shut down. The C++ and CUDA deep dive's [lesson 07](../../deep-dives/cpp-and-cuda/lessons/07-the-distributed-teardown-abort.md) forces that abort in gdb and walks through it. If a job of yours fails only at exit, look for threads still running when Python shuts down.
 - At the end, rank 0 trains a serial copy from the same starting weights for the same steps, and `assert_close` fails the run if the two models differ.
 - The learning rate shrinks as the hidden layer gets wider. I found out why the hard way: with 32,768 hidden units and a learning rate of 0.01, the loss went from 7 to about 8 × 10¹⁴ in six steps, and the parity check failed by 0.9. Training that diverges magnifies tiny rounding differences until two correct implementations disagree. The check caught a real problem, just not the one it was written for.
 

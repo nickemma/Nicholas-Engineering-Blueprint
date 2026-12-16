@@ -27,7 +27,7 @@ Skip any you've already done on another track.
 | [04 Securing the AI layer](04-securing-the-ai-layer/README.md) | The agent, prompt injection, tool authorization, tenant leaks, cost attacks, AI supply chain |
 | [05 Capstone: an inference gateway](05-capstone-inference-gateway/README.md) | An OpenAI-compatible gateway, benchmarked for TTFT, TPOT and throughput |
 
-**Optional deep dives:** MapReduce/Spark and COST, backprop by hand, gradient-boosted trees, AIOps, Megatron-style parallelism, the red-team exercise.
+**Optional deep dives:** C++ and CUDA for reading AI infrastructure, MapReduce/Spark and COST, backprop by hand, gradient-boosted trees, AIOps, Megatron-style parallelism, the red-team exercise.
 
 ## Optional study
 

@@ -48,6 +48,8 @@ compute-sanitizer ./gpu/add
 
 **Break it:** remove `if(i<n)` and run compute-sanitizer. Restore the guard. A successful launch is not a successful kernel: check launch errors and synchronise before reading results.
 
+This kernel is as far as this lesson goes into CUDA. The optional [C++ and CUDA deep dive](../../deep-dives/cpp-and-cuda/README.md) starts from it: shared memory, coalescing and a block reduction in an RMSNorm kernel, streams and late errors, `racecheck`, Nsight Systems and Nsight Compute, and the same kernel in Triton.
+
 Now measure transfer **completion**, not the time to enqueue a copy. Allocate before timing, warm up, use repeated samples and check answers. PyTorch invokes CUDA here; this complements the kernel exercise above.
 
 
