@@ -1,7 +1,7 @@
 // Sign in, create account, password recovery and the redirect page
 // (Showcase-2: "Authentication", "Create Account", "Password Recovery").
 // Everything goes to Supabase Auth from the browser (src/lib/account.ts).
-import { useEffect, useState, type SubmitEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type SubmitEvent, type ReactNode } from "react";
 import {
   finishRedirect,
   rememberSession,
@@ -207,23 +207,50 @@ export function SignUp() {
 }
 
 type EmailCodeKind = "signup" | "reset";
+const EMAIL_CODE_LENGTH = 6;
 
 function EmailCodeForm({ email: knownEmail, kind }: { email?: string; kind: EmailCodeKind }) {
   const blocked = useBlocked();
+  const emailInput = useRef<HTMLInputElement>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
+  const verifying = useRef(false);
   const [email, setEmail] = useState(knownEmail ?? "");
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [verification, setVerification] = useState<"idle" | "checking" | "accepted" | "rejected">("idle");
   const [resending, setResending] = useState(false);
   const [resendRequested, setResendRequested] = useState(false);
   const [error, setError] = useState<string>();
+  const busy = verification === "checking" || verification === "accepted";
+
+  const verify = async (value: string) => {
+    if (value.length !== EMAIL_CODE_LENGTH || verifying.current || resending || blocked) return;
+    if (emailInput.current && !emailInput.current.reportValidity()) return;
+    verifying.current = true;
+    setVerification("checking");
+    setResendRequested(false);
+    setError(undefined);
+    try {
+      const destination = await verifyEmailCode(email.trim(), value, kind);
+      setVerification("accepted");
+      window.setTimeout(() => location.replace(destination), 650);
+    } catch (err) {
+      verifying.current = false;
+      setVerification("rejected");
+      setError((err as Error).message);
+      codeInput.current?.select();
+    }
+  };
 
   const resend = async () => {
+    if (emailInput.current && !emailInput.current.reportValidity()) return;
     setResending(true);
+    setVerification("idle");
     setResendRequested(false);
     setError(undefined);
     try {
       if (kind === "signup") await resendConfirmation(email.trim());
       else await sendPasswordReset(email.trim());
+      setCode("");
       setResendRequested(true);
     } catch (err) {
       setError((err as Error).message);
@@ -233,27 +260,45 @@ function EmailCodeForm({ email: knownEmail, kind }: { email?: string; kind: Emai
   };
 
   return (
-    <form className="auth-form" onSubmit={async (e) => {
+    <form className="auth-form" onSubmit={(e) => {
       e.preventDefault();
-      setBusy(true);
-      setError(undefined);
-      try {
-        location.replace(await verifyEmailCode(email.trim(), code, kind));
-      } catch (err) {
-        setError((err as Error).message);
-        setBusy(false);
-      }
+      void verify(code);
     }}>
       {blocked}
       {knownEmail === undefined && (
-        <div className="field"><label htmlFor="verify-email">Email</label><input id="verify-email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div className="field"><label htmlFor="verify-email">Email</label><input ref={emailInput} id="verify-email" className="input" type="email" autoComplete="email" required value={email} disabled={busy || resending} onChange={(e) => {
+          setEmail(e.target.value);
+          setCode("");
+          setVerification("idle");
+          setError(undefined);
+        }} /></div>
       )}
       <div className="field">
-        <label htmlFor="email-code">Verification code</label>
-        <input id="email-code" className="input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]+" required value={code} onChange={(e) => setCode(e.target.value.trim())} />
+        <label htmlFor="email-code">6-digit verification code</label>
+        <div className="email-code" data-verification={verification}>
+          <input ref={codeInput} id="email-code" inputMode="numeric" autoComplete="one-time-code" value={code}
+            disabled={Boolean(blocked) || !email.trim()} readOnly={busy || resending}
+            aria-invalid={verification === "rejected"} aria-describedby={error ? "email-code-error" : undefined}
+            onChange={(e) => {
+              const value = e.target.value.replace(/\D/g, "").slice(0, EMAIL_CODE_LENGTH);
+              setCode(value);
+              setVerification("idle");
+              setError(undefined);
+              void verify(value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              void verify(code);
+            }} />
+          {Array.from({ length: EMAIL_CODE_LENGTH }, (_, i) => (
+            <span aria-hidden="true" data-current={i === Math.min(code.length, EMAIL_CODE_LENGTH - 1)} key={i}>{code[i] ?? ""}</span>
+          ))}
+        </div>
       </div>
-      {error && <p className="field-error" role="alert">{error}</p>}
-      <button className="btn primary block" type="submit" disabled={busy || resending || Boolean(blocked)}>{busy ? "Verifying…" : "Verify code"}</button>
+      {verification === "checking" && <p className="field-hint" role="status">Checking your code…</p>}
+      {verification === "accepted" && <p className="email-code-success" role="status">Code verified. Continuing…</p>}
+      {error && <p id="email-code-error" className="field-error" role="alert">{error}</p>}
       <button className="btn" type="button" disabled={busy || resending || Boolean(blocked) || !email.trim()} onClick={resend}>{resending ? "Requesting…" : "Resend email"}</button>
       {resendRequested && <p className="field-hint" role="status">Request received. Check your inbox and spam folder.</p>}
     </form>

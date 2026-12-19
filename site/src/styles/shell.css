@@ -651,6 +651,40 @@ a.row-body { color: var(--text); text-decoration: none; }
 .auth-done { background: var(--ok-soft); color: var(--ok); }
 .auth-done.bad { background: var(--bad-soft); color: var(--bad); }
 .auth-form { display: grid; gap: 14px; }
+.email-code {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 2vw, 9px);
+  position: relative;
+}
+.email-code span {
+  display: grid;
+  min-height: 48px;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.email-code input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+.email-code[data-verification="idle"]:focus-within span[data-current="true"] { outline: 2px solid var(--primary); outline-offset: 2px; }
+.email-code[data-verification="accepted"] span { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.email-code[data-verification="rejected"] span { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+.auth-card p.email-code-success { color: var(--ok); font-size: 14px; }
 .oauth { display: grid; gap: 10px; }
 .oauth .btn { gap: 10px; }
 .center { text-align: center; }
