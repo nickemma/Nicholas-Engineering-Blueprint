@@ -263,7 +263,7 @@
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
-      // "require_current_password": true,
+      "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "60s",
       // Number of characters used in the email OTP.
@@ -293,14 +293,13 @@
         }
       },
 
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Your Systems Blueprint password changed",
+          "content_path": "./supabase/templates/password_changed_notification.html"
+        }
+      },
     },
 
     "sms": {
@@ -486,6 +485,10 @@
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
     // },
+  },
+
+  "functions": {
+    "send-welcome": { "verify_jwt": false }
   },
 
   "analytics": {

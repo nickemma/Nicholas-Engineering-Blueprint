@@ -53,6 +53,7 @@ function Account() {
   const status = useAccount();
   const [name, setName] = useState<string>();
   const [message, setMessage] = useState<string>();
+  const hasPassword = status.kind === "signed-in" && status.user.identities?.some((identity) => identity.provider === "email");
   return (
     <section className="card" id="account" aria-labelledby="acc-h">
       <div className="card-head"><div><h2 id="acc-h" className="with-icon"><Icon name="user" />Account</h2><p>An account keeps your progress, bookmarks and notes on every device. Everything works without one.</p></div></div>
@@ -79,7 +80,7 @@ function Account() {
           <div className="setting">
             <Icon name="key" />
             <div><strong>Sign-in methods</strong><span>{(status.user.identities ?? []).map((i) => (i.provider === "email" ? "Email and password" : i.provider === "github" ? "GitHub" : i.provider === "google" ? "Google" : i.provider)).join(", ") || "Email and password"}</span></div>
-            <a className="btn small" href="/reset-password/new/">Change password</a>
+            {hasPassword ? <a className="btn small" href="/settings/password/">Change password</a> : <a className="btn small" href="/reset-password/">Set a password</a>}
           </div>
           <form className="setting" onSubmit={async (e) => {
             e.preventDefault();

@@ -52,11 +52,11 @@ function useBlocked(): ReactNode | undefined {
   return undefined;
 }
 
-function Password({ id, value, onChange, autoComplete, invalid }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; invalid?: boolean }) {
+function Password({ id, value, onChange, autoComplete, invalid, minLength = 8 }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; invalid?: boolean; minLength?: number }) {
   const [shown, setShown] = useState(false);
   return (
     <div className="input-wrap">
-      <input id={id} className="input" type={shown ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} required minLength={8} aria-invalid={invalid || undefined} />
+      <input id={id} className="input" type={shown ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} required minLength={minLength} aria-invalid={invalid || undefined} />
       <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? "Hide password" : "Show password"} aria-pressed={shown}>
         <Icon name={shown ? "eye-off" : "eye"} size={18} />
       </button>
@@ -357,9 +357,12 @@ export function ResetRequest() {
   );
 }
 
-export function NewPassword() {
+export function NewPassword({ mode = "reset" }: { mode?: "reset" | "change" }) {
   const status = useAccount();
+  const changing = mode === "change";
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -369,27 +372,37 @@ export function NewPassword() {
         <span className="auth-done"><Icon name="circle-check" size={40} /></span>
         <h1>Password changed</h1>
         <p>Use your new password next time you sign in.</p>
-        <a className="btn primary" href="/dashboard/">Go to your dashboard</a>
+        {changing ? <a className="btn primary" href="/settings/">Back to settings</a> : <a className="btn primary" href="/dashboard/">Go to your dashboard</a>}
       </div>
     );
   }
   return (
     <div className="auth-card">
-      <Brand title="Choose a new password" />
+      <Brand title={changing ? "Change your password" : "Choose a new password"} />
       {status.kind === "signed-out" && (
-        <div className="notice warn"><Icon name="alert" /><p>This page needs the link from your reset email, or a signed-in account. <a href="/reset-password/">Ask for a new link</a></p></div>
+        <div className="notice warn"><Icon name="alert" />{changing ? <p><a href="/sign-in/?next=/settings/password/">Sign in</a> to change your password.</p> : <p>Verify the code from your reset email first. <a href="/reset-password/">Request a new code</a></p>}</div>
       )}
       <form className="auth-form" onSubmit={async (e) => {
         e.preventDefault();
         if (!/[a-z]/i.test(password) || !/\d/.test(password) || password.length < 8) { setError("Use at least 8 characters, with letters and numbers."); return; }
+        if (password !== confirmation) { setError("The new passwords don't match."); return; }
         setBusy(true);
         setError(undefined);
-        try { await updatePassword(password); setDone(true); } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+        try {
+          await updatePassword(password, changing ? current : undefined);
+          setCurrent("");
+          setPassword("");
+          setConfirmation("");
+          setDone(true);
+        } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
       }}>
+        {changing && <div className="field"><label htmlFor="current-password">Current password</label><Password id="current-password" value={current} onChange={setCurrent} autoComplete="current-password" minLength={1} /></div>}
         <div className="field"><label htmlFor="password">New password</label><Password id="password" value={password} onChange={setPassword} autoComplete="new-password" invalid={Boolean(error)} /><span className="field-hint">At least 8 characters, with letters and numbers.</span></div>
+        <div className="field"><label htmlFor="confirm-password">Confirm new password</label><Password id="confirm-password" value={confirmation} onChange={setConfirmation} autoComplete="new-password" invalid={Boolean(error) && password !== confirmation} /></div>
         {error && <p className="field-error" role="alert">{error}</p>}
         <button className="btn primary block" type="submit" disabled={busy || status.kind !== "signed-in"}>{busy ? "Saving…" : "Save password"}</button>
       </form>
+      {changing && <p className="auth-foot"><a href="/reset-password/">Forgot your current password?</a></p>}
     </div>
   );
 }

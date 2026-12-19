@@ -185,9 +185,11 @@ export async function verifyEmailCode(email: string, token: string, kind: "signu
   return kind === "reset" ? "/reset-password/new/" : "/welcome/";
 }
 
-export async function updatePassword(password: string) {
+export async function updatePassword(password: string, currentPassword?: string) {
   const sb = await supabase();
-  const { error } = await sb.auth.updateUser({ password });
+  const { error } = await sb.auth.updateUser({ password, current_password: currentPassword });
+  if (error?.code === "current_password_mismatch") throw new Error("Your current password is incorrect.");
+  if (error?.code === "current_password_required") throw new Error("Enter your current password in Settings or request a new password reset code.");
   if (error) throw new Error(friendly(error.message));
 }
 
