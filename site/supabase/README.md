@@ -6,9 +6,9 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 ## Account emails
 
-In the hosted project, open **Authentication → Emails**. Paste `templates/recovery.html` into **Reset password**. Paste `templates/password_changed_notification.html` into **Password changed** under **Security**, then enable that notification. Under **Authentication → Sign In / Providers → Email**, enable **Require current password**. Supabase skips that check during password recovery.
+In the hosted project, open **Authentication → Emails**. Paste `templates/recovery.html` into **Reset password**, which is the email requested by **Forgot password?**. Paste `templates/password_changed_notification.html` into **Password changed** under **Security**, then enable that notification. Under **Authentication → Sign In / Providers → Email**, enable **Require current password**. Supabase skips that check during password recovery.
 
-Under **Security**, use `templates/phone_changed_notification.html` for **Phone number changed** and `templates/identity_linked_notification.html` for **Sign-in method linked**. Enable each notification after updating its template.
+Under **Security**, use `templates/identity_linked_notification.html` for **Sign-in method linked** and `templates/identity_unlinked_notification.html` for **Sign-in method removed**. Enable each notification after updating its template.
 
 ### Welcome email
 
