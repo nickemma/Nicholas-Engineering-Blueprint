@@ -298,6 +298,16 @@
           "enabled": true,
           "subject": "Your Systems Blueprint password changed",
           "content_path": "./supabase/templates/password_changed_notification.html"
+        },
+        "phone_changed": {
+          "enabled": true,
+          "subject": "Your Systems Blueprint phone number changed",
+          "content_path": "./supabase/templates/phone_changed_notification.html"
+        },
+        "identity_linked": {
+          "enabled": true,
+          "subject": "A sign-in method was linked to your Systems Blueprint account",
+          "content_path": "./supabase/templates/identity_linked_notification.html"
         }
       },
     },
