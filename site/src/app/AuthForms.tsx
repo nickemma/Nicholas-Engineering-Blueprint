@@ -11,6 +11,7 @@ import {
   signInWithProvider,
   signUp,
   updatePassword,
+  verifyEmailCode,
 } from "../lib/account.ts";
 import { SITE_NAME } from "../lib/brand.ts";
 import { useAccount } from "./hooks.ts";
@@ -167,6 +168,7 @@ export function SignUp() {
     setError(undefined);
     try {
       const { needsConfirmation } = await signUp(name.trim(), email, password);
+      setPassword("");
       if (needsConfirmation) setSent(true);
       else location.href = "/welcome/";
     } catch (err) {
@@ -204,29 +206,77 @@ export function SignUp() {
   );
 }
 
-function CheckEmail({ email, kind }: { email: string; kind: "signup" | "reset" }) {
-  const [state, setState] = useState<"idle" | "sending" | "sent" | string>("idle");
+type EmailCodeKind = "signup" | "reset";
+
+function EmailCodeForm({ email: knownEmail, kind }: { email?: string; kind: EmailCodeKind }) {
+  const blocked = useBlocked();
+  const [email, setEmail] = useState(knownEmail ?? "");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendRequested, setResendRequested] = useState(false);
+  const [error, setError] = useState<string>();
+
   const resend = async () => {
-    setState("sending");
+    setResending(true);
+    setResendRequested(false);
+    setError(undefined);
     try {
-      if (kind === "signup") await resendConfirmation(email);
-      else await sendPasswordReset(email);
-      setState("sent");
+      if (kind === "signup") await resendConfirmation(email.trim());
+      else await sendPasswordReset(email.trim());
+      setResendRequested(true);
     } catch (err) {
-      setState((err as Error).message);
+      setError((err as Error).message);
+    } finally {
+      setResending(false);
     }
   };
+
   return (
-    <div className="auth-card center">
-      <span className="auth-done"><Icon name="circle-check" size={40} /></span>
-      <h1>Check your email</h1>
-      <p>
-        We've sent {kind === "signup" ? "a confirmation link" : "a password reset link"} to <strong>{email}</strong>.
-        {kind === "reset" ? " The link expires in 1 hour." : " Open it to finish creating your account."}
-      </p>
-      <button type="button" className="btn" onClick={resend} disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Resend link"}</button>
-      {state === "sent" && <p className="field-hint" role="status">Sent again. Check your spam folder too.</p>}
-      {!["idle", "sending", "sent"].includes(state) && <p className="field-error" role="alert">{state}</p>}
+    <form className="auth-form" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true);
+      setError(undefined);
+      try {
+        location.replace(await verifyEmailCode(email.trim(), code, kind));
+      } catch (err) {
+        setError((err as Error).message);
+        setBusy(false);
+      }
+    }}>
+      {blocked}
+      {knownEmail === undefined && (
+        <div className="field"><label htmlFor="verify-email">Email</label><input id="verify-email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+      )}
+      <div className="field">
+        <label htmlFor="email-code">Verification code</label>
+        <input id="email-code" className="input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]+" required value={code} onChange={(e) => setCode(e.target.value.trim())} />
+      </div>
+      {error && <p className="field-error" role="alert">{error}</p>}
+      <button className="btn primary block" type="submit" disabled={busy || resending || Boolean(blocked)}>{busy ? "Verifying…" : "Verify code"}</button>
+      <button className="btn" type="button" disabled={busy || resending || Boolean(blocked) || !email.trim()} onClick={resend}>{resending ? "Requesting…" : "Resend email"}</button>
+      {resendRequested && <p className="field-hint" role="status">Request received. Check your inbox and spam folder.</p>}
+    </form>
+  );
+}
+
+export function VerifyEmail() {
+  const kind = new URLSearchParams(location.search).get("type") === "reset" ? "reset" : "signup";
+  return (
+    <div className="auth-card">
+      <Brand title={kind === "reset" ? "Verify your password reset" : "Verify your email"} sub="Enter the email address and code from your message." />
+      <EmailCodeForm kind={kind} />
+      <p className="auth-foot"><a href="/sign-in/">Back to sign in</a></p>
+    </div>
+  );
+}
+
+function CheckEmail({ email, kind }: { email: string; kind: EmailCodeKind }) {
+  return (
+    <div className="auth-card">
+      <Brand title="Check your email" />
+      <p>Check <strong>{email}</strong> for the {kind === "signup" ? "signup confirmation" : "password reset"}. Enter the code below or follow the instructions in the email.</p>
+      <EmailCodeForm email={email} kind={kind} />
       <p className="auth-foot"><a href="/sign-in/">Back to sign in</a></p>
     </div>
   );
@@ -244,7 +294,7 @@ export function ResetRequest() {
       <header className="auth-head">
         <span className="auth-icon"><Icon name="layers" size={34} /></span>
         <h1>Reset your password</h1>
-        <p>Enter your email and we'll send you a link to reset your password.</p>
+        <p>Enter your email to request password reset instructions.</p>
       </header>
       {blocked}
       <form className="auth-form" onSubmit={async (e) => {
@@ -255,7 +305,7 @@ export function ResetRequest() {
       }}>
         <div className="field"><label htmlFor="email">Email</label><input id="email" className="input" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={Boolean(blocked)} /></div>
         {error && <p className="field-error" role="alert">{error}</p>}
-        <button className="btn primary block" type="submit" disabled={busy || Boolean(blocked)}><Icon name="send" size={16} />{busy ? "Sending…" : "Send reset link"}</button>
+        <button className="btn primary block" type="submit" disabled={busy || Boolean(blocked)}><Icon name="send" size={16} />{busy ? "Sending…" : "Send reset email"}</button>
       </form>
       <p className="auth-foot">Remembered your password? <a href="/sign-in/">Sign in</a></p>
     </div>

@@ -176,6 +176,15 @@ export async function sendPasswordReset(email: string) {
   if (error) throw new Error(friendly(error.message));
 }
 
+export async function verifyEmailCode(email: string, token: string, kind: "signup" | "reset") {
+  const sb = await supabase();
+  const { data, error } = await sb.auth.verifyOtp({ email, token, type: kind === "reset" ? "recovery" : "email" });
+  if (error?.code === "otp_expired") throw new Error("That code is invalid or has expired. Use the latest email or request a new code.");
+  if (error) throw new Error(friendly(error.message));
+  if (!data.session) throw new Error("The code could not sign you in. Request a new code and try again.");
+  return kind === "reset" ? "/reset-password/new/" : "/welcome/";
+}
+
 export async function updatePassword(password: string) {
   const sb = await supabase();
   const { error } = await sb.auth.updateUser({ password });

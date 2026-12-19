@@ -1,0 +1,5 @@
+---
+import Auth from "../../layouts/Auth.astro";
+import { VerifyEmail } from "../../app/AuthForms.tsx";
+---
+<Auth title="Verify your email"><VerifyEmail client:only="react" /></Auth>
