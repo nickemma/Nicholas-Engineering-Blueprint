@@ -1,4 +1,4 @@
-# The Blueprint's site
+# Systems Blueprint site
 
 The website for the Blueprint, built with Astro, with React islands for the interactive parts. It holds no lesson content of its own: at build time it reads the Markdown in this repository, so the guides stay the single source.
 

@@ -1,4 +1,3 @@
-// The product name is a placeholder until the name is chosen.
-// Change it here and nowhere else. Browser-safe: no imports.
-export const SITE_NAME = "The Blueprint";
+// Shared by browser components and the Astro site.
+export const SITE_NAME = "Systems Blueprint";
 export const SITE_TAGLINE = "Systems · Distributed · AI infra";

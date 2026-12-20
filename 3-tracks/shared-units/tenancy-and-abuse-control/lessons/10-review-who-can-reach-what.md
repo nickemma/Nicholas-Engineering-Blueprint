@@ -141,7 +141,7 @@ def secrets(namespace, pods):
             refs += [e["valueFrom"]["secretKeyRef"]["name"] for e in c.get("env", [])
                      if "secretKeyRef" in e.get("valueFrom", {})]
             refs += [e["secretRef"]["name"] for e in c.get("envFrom", []) if "secretRef" in e]
-        for r in refs:
+        for r in set(refs):
             users.setdefault(r, []).append(p)
     names = run("kubectl", "-n", namespace, "get", "secrets", "--no-headers",
                 "-o", "custom-columns=NAME:.metadata.name,TYPE:.type").split("\n")
@@ -193,12 +193,14 @@ Four sections, each a pair of "allowed" and "used":
 
 - **Identities.** Every SPIRE entry, as JSON from the server, except the node alias, which names the agents rather than a workload. `FETCHED` counts the agent's `Fetched X.509 SVID` log lines for that ID: how often a workload really asked for it since the agent started. `PODS NOW` matches each entry's selectors against the running Pods.
 - **Service accounts.** `kubectl auth can-i --list` with `--as` asks the API server what an account may do. Subtracting what a made-up account gets leaves only what was **granted** to this one. `CREATE PODS` asks the question lesson 09 ended on: an identity is only as safe as the right to create a Pod that claims it.
-- **Secrets.** Names and types only, never contents. A Secret is "used" if some Pod mounts it or reads it into an environment variable. Finished Pods count too: the migration Job read the database password once.
+- **Secrets.** Names and types only, never contents. A Secret is "used" if some Pod mounts it or reads it into an environment variable. Count each Pod once per Secret, even if several environment variables come from that Secret. Finished Pods count too: the migration Job read the database password once.
 - **PostgreSQL.** Logins with their two most dangerous attributes, who's connected now (`pg_stat_activity`), and every table grant next to that table's lifetime counts of inserted, updated and deleted rows (`pg_stat_user_tables`).
 
 It changes nothing. The only thing it runs inside a container is `psql` with `SELECT` queries.
 
 ### Step 2: Run it
+
+The capture below predates the recovery lab. After Kubernetes and delivery lesson 11, expect `backup-store` in the report as well. PostgreSQL uses it to archive WAL, the metadata voters' `log-copy` sidecars use it to upload their logs, and any retained `dump` Job Pods also reference it.
 
 ~~~text
 $ python3 ops/access-review.py delivery-steps
@@ -244,6 +246,8 @@ Read it section by section.
 **Service accounts.** Only `worker-scaler` has anything beyond the default, the one permission the Kubernetes unit's lesson 09 gave it: `get` and `update` on the `scale` of the Deployment named `worker`, and nothing else. It's running, and that unit's gate proved it uses it. No account may create Pods. So the only people who can become `client/writer` are those whose own credentials can create Pods here: you, as cluster admin. Nothing to remove.
 
 **Secrets.** `switchyard-gateway` and `switchyard-peers` are used by **nothing**. Lesson 09 moved the metadata Pods to SVIDs, but these Secrets still hold the old private keys, all three voters' in one place, and the CA keys that signed them are in your `.lab` directory. The certificates have expired, so today they authenticate nothing. But the quickest "fix" for lesson 09's outage would have been to re-sign fresh certificates from those same CA keys, and then every problem lesson 09 removed would be back. A credential nothing needs can only carry risk.
+
+Keep `backup-store` when the recovery workloads appear beside it. They still need it to write backups after the old certificate Secrets are removed.
 
 **PostgreSQL.** This is the serious one. There is one login, `switchyard`, and it is a **superuser** that **bypasses row-level security**. It's the database's owner, the migration Job uses it, and so does the running API (the two connections). The API can drop tables, read any file the server process can, create roles, and delete or truncate every table. Look at the evidence beside it: in the lab's whole life, not one row has been deleted from any table.
 
@@ -386,7 +390,7 @@ submission_keys    switchyard      DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNC
 submission_keys    switchyard_app  DELETE,INSERT,SELECT                                     0         0        0
 ~~~
 
-- The unused Secrets are gone.
+- The two unused certificate Secrets are gone. In the recovery lab, `backup-store` still appears with the workloads that use it.
 - `switchyard` still exists, as the owner, with no connections. `switchyard_app` has the API's connection and none of the dangerous attributes.
 - Each of the app's grants is one that step 3 found in the code.
 
