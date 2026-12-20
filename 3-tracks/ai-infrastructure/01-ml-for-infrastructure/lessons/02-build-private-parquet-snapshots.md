@@ -130,7 +130,9 @@ def load_split(directory: Path) -> Split:
         contents = (directory / name).read_bytes()
         if digest(contents) != checksum:
             raise ValueError("Parquet shard digest mismatch")
-        table = pq.read_table(pa.BufferReader(contents))
+        # Read the verified, in-memory shard without Arrow's background I/O
+        # or decode threads, which can hang at shutdown in short-lived checks.
+        table = pq.ParquetFile(pa.BufferReader(contents), pre_buffer=False).read(use_threads=False)
         if table.schema != SCHEMA:
             raise ValueError("Parquet schema mismatch")
         for row in table.to_pylist():
