@@ -45,6 +45,10 @@ How Go runs your code (the scheduler, goroutine stacks, escape analysis, the gar
 
 The [gate's page](gate/README.md) shows a pass and each kind of fail.
 
+## Review lab (required)
+
+A teammate's pull request adds job-completion notifications to your Switchyard. Its tests pass, and so does the module's gate. Review it before you change anything: read the diff, run it against a receiver that misbehaves, and write `REVIEW.md` with a reproduction for each finding. Then run the lab's gate, fix the code until it passes, and compare your review with a worked one. The module is done when both gates pass. [Review lab](review-lab.md) · [How to review a change](../../review-labs/README.md)
+
 ## What good looks like
 
 What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.

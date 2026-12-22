@@ -1,0 +1,6 @@
+$ w=$W/klog/target/debug/metad-wal; d=$W/drive.py; cd /tmp/snap && rm -f peer.klog* && cp saved/* . && python3 $d $w peer.klog snapshot save 151 155 && cp saved/peer.klog.snap . && python3 $d $w peer.klog
+replayed 31 records: term 150, vote 1, 150 entries, digest e867968a1a47
+snapshot acknowledged: term 150, vote 1, 150 entries, digest e867968a1a47
+save 151 to 155 acknowledged: term 155, vote 1, 155 entries, digest a66daf4bd63d
+record 2 of the replay doesn't fit the ones before it: a suffix from index 151 on a log of 120 entries
+[exit 1]

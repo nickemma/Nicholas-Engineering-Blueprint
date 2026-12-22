@@ -1,0 +1,4 @@
+$ go vet ./... && go test -race -count=1 ./internal/notify ./cmd/switchyard
+ok  	switchyard/internal/notify	1.380s
+ok  	switchyard/cmd/switchyard	1.161s
+[exit 0]

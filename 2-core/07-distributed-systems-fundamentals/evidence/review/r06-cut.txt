@@ -1,0 +1,6 @@
+$ w=$W/klog/target/debug/metad-wal; d=$W/drive.py; cd /tmp/snap && rm -f peer.klog* && cp saved/* . && python3 $d $w peer.klog snapshot elect 151 155 && cp saved/peer.klog.snap . && python3 $d $w peer.klog
+replayed 31 records: term 150, vote 1, 150 entries, digest e867968a1a47
+snapshot acknowledged: term 150, vote 1, 150 entries, digest e867968a1a47
+elect 151 to 155 acknowledged: term 155, vote 2, 150 entries, digest 3f0bd0801362
+replayed 6 records: term 155, vote 2, 120 entries, digest 07d9f8d7d5f1
+[exit 0]

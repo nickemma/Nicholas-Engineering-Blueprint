@@ -1,0 +1,8 @@
+$ rm -rf /tmp/edge-review; mkdir -m 700 /tmp/edge-review; python3 tenants.py origins 127.0.0.1:7101 127.0.0.1:7102 > /dev/null & o=$!; target/debug/switchyard-edge managed 127.0.0.1:7100 127.0.0.1:7101 127.0.0.1:7102 /tmp/edge-review/admin.sock > /dev/null 2> /tmp/edge-review/proxy.err & proxy=$!; trap "kill $o $proxy; wait" EXIT; S=/tmp/edge-review/tenants.sock; P=127.0.0.1:7100; sleep 1; python3 tenants.py send $S 1:even && sleep 1 && python3 tenants.py routes $P && python3 tenants.py send $S '2:odd!25000' && sleep 1 && python3 tenants.py routes $P && cat /tmp/edge-review/proxy.err
+sent 1 table of 1.5 MiB in 0.0 s
+1000 sampled tenants: 1000 as even
+sent 1 table of 1.5 MiB in 0.0 s
+1000 sampled tenants: 500 with no route, 500 as odd
+tenants: generation 1 applied, 50000 routes
+tenants: rejected: generation 2: invalid route for tenant "t-25000"
+[exit 0]

@@ -1,0 +1,12 @@
+$ cargo fmt --check && cargo clippy --quiet --locked --target-dir target --all-targets -- -D warnings && cargo test --quiet --locked --target-dir target tenants && cargo build --quiet --locked --target-dir target
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[exit 0]

@@ -21,3 +21,7 @@ Use Linux with Go, Rust, Python 3.11+, and permission to bind and connect to Uni
 Success exits 0. The last two lines are the expected failed assertion in the altered binary and confirmation that the test caught it. Regular builds omit the Rust fault-injection feature. The run exercises process crashes while the host and its filesystem stay up.
 
 For an ordinary failover without the write barrier, append `smoke` to the command. From [lesson 09](../lessons/09-fence-a-worker-that-outlives-its-lease.md) onward, append `leases` to check the live lease API. [Captured gate output](../evidence/lessons/08-gate.txt)
+
+## The review lab's gate
+
+The [review lab](../review-lab.md) has its own gate, `gate/review-lab.sh`. Its checks are on [a separate page](review-lab.md), because each one is named after the problem it looks for: read it after you've written your review.

@@ -141,7 +141,7 @@ const showToc = !isModulePage && page.headings.length > 2;
                 </a>
               </li>
             ))}
-            {[["Exercises", module.exercises], ["Self-check", module.selfCheck], ["Gate", module.gateUrl]].filter(([, url]) => url).map(([label, url]) => (
+            {[["Review lab", module.reviewLab], ["Exercises", module.exercises], ["Self-check", module.selfCheck], ["Gate", module.gateUrl]].filter(([, url]) => url).map(([label, url]) => (
               <li data-steps={JSON.stringify([url])}>
                 <a href={url}>
                   <span class="dot-status small-dot"><Icon name="check" size={11} /></span>

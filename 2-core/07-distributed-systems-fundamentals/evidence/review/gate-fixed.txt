@@ -1,0 +1,25 @@
+$ bash "$blueprint/2-core/07-distributed-systems-fundamentals/gate/review-lab.sh" "$PWD"   # fixed
+PASS  REVIEW.md: 3 findings (3 blocking, 0 nit), each with a location and a reproduction
+PASS  cargo fmt and cargo clippy are clean
+PASS  cargo test
+PASS  gofmt -l . lists nothing
+PASS  go vet and go test -race, with the Rust writer
+PASS  120 saves, a snapshot and 30 more saves replay as term 150, vote 1, 150 entries
+PASS  killed before each of the snapshot's 16 file system calls, the writer restarted with the full state every time
+PASS  the new snapshot is synced before it's renamed into place, and the directory after, before the log is emptied
+PASS  a snapshot with one flipped bit was refused, at each of 6 places from its header to its last byte
+PASS  the previous snapshot with a log emptied after the next one is refused (refused to start: Error: Io(Custom { kind: InvalidData, error: "log is from epoch 2, but the snapshot is from epoch 1" }))
+
+== the module's gate, on the same code
+isolation: local append completed, but the client timed out without success
+SIGKILL: interrupted append left a 12-byte header and no client success
+partition: the connected pair elected a higher-term leader and committed a write
+heal: trimmed the torn header, preserved the prefix, and agreed on elections and applied entries
+client reads: both acknowledged writes survived and the interrupted key is absent
+disk: all three peer logs passed the Rust integrity check
+corruption: startup refused a complete damaged frame and preserved its bytes
+FAIL isolated leader acknowledged after local append
+negative control: caught acknowledgment before quorum commit
+
+review lab passed
+[exit 0]

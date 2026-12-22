@@ -105,6 +105,7 @@ From the first module to the capstone:
   README.md       the module page: what you'll learn and build, time, the gate, and what junior / intermediate / senior looks like
   lessons/        one file per lesson, in order
   gate/           the automated pass/fail check, run against your own code
+  review-lab.md   in some modules: a pull request to review, then fix; required, with its own gate
   exercises.md    separate projects you build alone, each with a clear picture of the finished result
   self-check.md   explain-it questions for each lesson, then a test from memory
   evidence/       the raw runs behind the lessons' outputs and the gate (you don't need to read it)
@@ -138,6 +139,7 @@ You follow each module in a scratch folder. At the end, **close the lessons and 
 1. **The gate passes** against your own rebuilt code. Every core module and track part ends with one: an automated check that injects a failure and tests what must still hold.
 2. **One exercise is finished** and meets its acceptance checks.
 3. **You can explain it.** Answer `self-check.md` with evidence from your own runs, then take its test from memory.
+4. **The review lab passes**, in modules that have one ([review labs](review-labs/README.md)). You review a pull request whose tests pass, write the review first, then fix the code until the lab's gate measures it as safe.
 
 ### A week, roughly
 
@@ -214,13 +216,13 @@ For everyone. Each module builds on the one before it.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
-| [01 Go runtime and reliable services](2-core/01-go-runtime-and-reliable-services/README.md) | Switchyard's Go service: a jobs API with tests at three levels, deadlines, graceful shutdown, worker pools, idempotency, gRPC and a reconciliation loop | 10,000 state changes while workers are killed: state converges, the race detector is clean, no goroutines leak | 7 | Ready |
+| [01 Go runtime and reliable services](2-core/01-go-runtime-and-reliable-services/README.md) | Switchyard's Go service: a jobs API with tests at three levels, deadlines, graceful shutdown, worker pools, idempotency, gRPC and a reconciliation loop | 10,000 state changes while workers are killed: state converges, the race detector is clean, no goroutines leak. Plus a required [review lab](2-core/01-go-runtime-and-reliable-services/review-lab.md): review a pull request whose tests pass, then fix it to a measured bar | 7 | Ready |
 | [02 Python runtime and honest measurement](2-core/02-python-runtime-and-honest-measurement/README.md) | `kload`, an open-loop load generator, and the analysis behind it | Against a server that knows the truth: accurate on schedule, a freeze seen open and hidden closed, exit 3 when it falls behind, and repeat runs compared with an interval | 2 | Ready |
 | [03 Docker and Postgres](2-core/03-docker-and-postgres/README.md) | A Postgres repository, bounded connection pooling, durable submissions, and worker recovery in Compose | Both repositories pass the contract; a killed control plane recovers the job and rejects the stale lease; replacing PostgreSQL preserves the data | 3 | Ready |
 | [04 Rust foundations](2-core/04-rust-foundations/README.md) | Nine lessons, from Rust drills to `klog`, a checksummed append-only log | Preserve the verified prefix across every incomplete cut and a killed writer, and refuse complete corruption without rewriting bytes | 4 | Ready |
 | [05 Rust for systems](2-core/05-rust-for-systems/README.md) | A zero-copy frame cursor, an SPSC ring, C and Python interop, and a hand-written executor | Check the ring with Loom, Miri, and TSan, fuzz the frame cursor, and run the C slice checks under ASan | 5 | Ready |
 | [06 Linux, networking and profiling](2-core/06-linux-networking-and-profiling/README.md) | The Go ↔ Rust wire over TCP and Unix sockets, profiled and traced | Under injected loss and CPU contention: find the CPU bottleneck in a flame graph, fix it, and show the p99 gain | 6 | Ready |
-| [07 Distributed-systems fundamentals](2-core/07-distributed-systems-fundamentals/README.md) | A Go Raft core on a simulated network and three Unix-socket peers backed by Rust `klog`; leases, fencing, and consistent hashing | Kill a writer mid-append during a partition. The majority commits, and the restarted peer repairs its log and catches up. | 6 | Ready |
+| [07 Distributed-systems fundamentals](2-core/07-distributed-systems-fundamentals/README.md) | A Go Raft core on a simulated network and three Unix-socket peers backed by Rust `klog`; leases, fencing, and consistent hashing | Kill a writer mid-append during a partition. The majority commits, and the restarted peer repairs its log and catches up. Plus a required [review lab](2-core/07-distributed-systems-fundamentals/review-lab.md): review a snapshot pull request whose tests pass, then fix it until no crash or power cut loses a save | 6 | Ready |
 | [08 Shipping safely](2-core/08-shipping-safely/README.md) | An mTLS gateway for Switchyard’s local Raft service, an external probe and alert, a recovery runbook, and an ADR | Break the upstream path, observe the alert, restore the saved configuration, and verify the original value | 3 | Ready |
 
 **Optional deep dive, after core 05:** [C for Rust programmers](2-core/deep-dives/c-for-rust-programmers/README.md) (~2 weeks, Ready).

@@ -1,0 +1,4 @@
+$ go build -o bin/switchyard ./cmd/switchyard && go build -o bin/worker ./cmd/worker && ls bin
+switchyard
+worker
+[exit 0]

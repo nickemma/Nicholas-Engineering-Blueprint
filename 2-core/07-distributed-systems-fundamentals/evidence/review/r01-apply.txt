@@ -1,0 +1,10 @@
+$ git switch -c pr-17 && git apply --check pr-17.patch && git apply pr-17.patch && rm pr-17.patch && git status --short
+Switched to a new branch 'pr-17'
+ M cmd/metad/main.go
+ M internal/wal/wal.go
+ M internal/wal/wal_test.go
+ M klog/src/bin/metad-wal.rs
+ M klog/src/lib.rs
+ M klog/src/log.rs
+?? klog/src/snapshot.rs
+[exit 0]

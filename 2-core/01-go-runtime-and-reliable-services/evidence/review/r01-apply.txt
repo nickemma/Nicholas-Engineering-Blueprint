@@ -1,0 +1,6 @@
+$ git switch -c pr-42 && git apply --check pr-42.patch && git apply pr-42.patch && git status --short
+Switched to a new branch 'pr-42'
+ M cmd/switchyard/main.go
+ M cmd/switchyard/main_test.go
+?? internal/notify/
+[exit 0]

@@ -1,0 +1,67 @@
+$ bash "$BLUEPRINT_ROOT/3-tracks/cloud-and-network/03-proxy-control-plane/gate/review-lab.sh" "$PWD"   # fixed
+PASS  REVIEW.md: 6 findings (5 blocking, 1 nit), each with a location and a reproduction
+PASS  cargo fmt and cargo clippy are clean
+PASS  cargo test
+PASS  a table of 50000 tenants is applied, and the proxy routes each sampled tenant as it says
+PASS  a table with one bad route is rejected (rejected: generation 2: invalid route for tenant "t-25000"), and the last good table keeps serving
+PASS  a table older than the one serving is refused (rejected: generation 2: stale, generation 3 is serving)
+PASS  requests don't wait while a table is applied: p99 2.1 ms with no reloads, 2.0 ms with a 50000-tenant table every 100 ms
+PASS  memory stays bounded while the control plane flaps: 8 connections sent 12 tables of about 1.5 MiB each in 8.4 s; resident memory 39 MiB at most, 19 MiB before
+PASS  after the control plane settles, its last table is the one serving
+
+== the module's gate, on the same code
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/debug/build/switchyard-edge/3baa9b224dd2e1a2/out/switchyard_edge-3baa9b224dd2e1a2)
+
+running 12 tests
+test breaker::tests::a_healthy_response_resets_the_failure_count ... ok
+test admin::tests::generations_and_digest ... ok
+test breaker::tests::admits_one_probe_reopens_and_recovers ... ok
+test breaker::tests::cancelled_probe_releases_recovery_after_cooldown ... ok
+test tenants::tests::a_bad_route_changes_nothing ... ok
+test tenants::tests::applies_a_table ... ok
+test tenants::tests::refuses_a_stale_table ... ok
+test tenants::tests::replaces_the_whole_table ... ok
+test tenants::tests::rejects_an_invalid_route ... ok
+test tcp::tests::relays_bytes_after_client_half_close ... ok
+test admin::tests::stale_socket_replaced_live_socket_kept ... ok
+test tenants::tests::applies_updates_from_the_stream_in_order ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/main.rs (target/debug/build/switchyard-edge/c7329c427bca78c5/out/switchyard_edge-c7329c427bca78c5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests switchyard_edge
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+=== RUN   TestOpenBao
+    bao_test.go:21: run the isolated OpenBao profile
+--- SKIP: TestOpenBao (0.00s)
+=== RUN   TestRoutes
+    cluster_test.go:189: unhealthy candidate rejected, old request drained, new route served, retry acknowledged, rollback applied
+--- PASS: TestRoutes (0.03s)
+=== RUN   TestManagement
+2026/12/21 16:00:13 http: TLS handshake error from 127.0.0.1:55920: unexpected peer identity
+    management_test.go:125: unhealthy candidate rejected, old request drained, new route served, retry acknowledged, rollback applied
+    management_test.go:126: wrong-role peer left generation unchanged
+    management_test.go:168: fresh TLS handshakes observed serial pairs 3/2, 3/5, 6/5; generation 3 read back
+--- PASS: TestManagement (0.18s)
+=== RUN   TestEvents
+    webhook_test.go:61: signed event stored once; invalid, expired, conflicting, unregistered, and redirected delivery refused
+--- PASS: TestEvents (0.01s)
+PASS
+ok  	switchyard/edge/control	1.238s
+    cluster_test.go:189: expected unchanged generation 1, got {Result:duplicate Snapshot:{Generation:1 Order:[1 0] Digest:b0e4f9bb7b55e4b181760ae93c958c14b451a7556206dfa952d81f0f2165a9da}}, <nil>
+proxy control plane gate passed
+
+review lab passed
+[exit 0]
