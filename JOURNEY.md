@@ -280,10 +280,10 @@ Pick one. Each lists the shared units it needs.
 |---|---|---|---|---|
 | [01 Networking in depth](3-tracks/cloud-and-network/01-networking-in-depth/README.md) | A calibrated link lab, matched HTTP/2 and HTTP/3 workloads, and an anycast route simulator | Check negotiated protocols and edge cache hits, observe route and partial-partition recovery, and measure loss and loaded RTT | 4 | Ready |
 | [02 A Rust edge proxy](3-tracks/cloud-and-network/02-rust-edge-proxy/README.md) | An L4/L7 proxy with pooling and circuit breaking, benchmarked against Envoy | Verify TCP half-close, HTTP routing and connection reuse, and fault isolation and breaker recovery with loopback origins | 4 | Ready |
-| [03 The proxy's control plane](3-tracks/cloud-and-network/03-proxy-control-plane/README.md) | Config push, health checks, mTLS rotation, a sidecar, signed webhooks, eBPF/XDP | Verify request continuity across route updates, reject a peer with the wrong identity, and check webhook and key rotation | 3 | Ready |
+| [03 The proxy's control plane](3-tracks/cloud-and-network/03-proxy-control-plane/README.md) | Config push, health checks, mTLS rotation, a sidecar, signed webhooks, eBPF/XDP | Verify request continuity across route updates, reject a peer with the wrong identity, and check webhook and key rotation. Plus a required [review lab](3-tracks/cloud-and-network/03-proxy-control-plane/review-lab.md): review a tenant-routing pull request whose tests pass, then fix it until bad, old and frequent tables leave requests and memory unharmed | 3 | Ready |
 | [04 Capstone: a programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | A standalone programmable edge proxy with performance evidence and a design record | Verify in-flight requests survive reload and rollback, account for every load-test request, and rebuild from the export | 2 | Ready |
 
-Track parts' weeks are estimates until each part is outlined. **Coming later:** kernel, embedded and robotics tracks ([coming-soon.md](3-tracks/coming-soon.md)).
+Track parts' weeks are estimates until each part is outlined. **Coming later:** security engineering, ML systems and GPU performance, kernel and OS, and embedded tracks ([coming-soon.md](3-tracks/coming-soon.md)).
 
 ---
 
