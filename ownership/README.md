@@ -29,3 +29,7 @@ Finish with five artifacts: a one-paragraph incident update, an evidence-linked 
 **Follow-up.** The gateway owner adds an authenticated read check before activation and verifies that an unavailable upstream leaves the old configuration serving. The telemetry owner reruns the failed-attempt control and proves that an incomplete denominator makes the alert test fail. Each action closes when the corresponding gate result is attached to the review.
 
 </details>
+
+## Then triage a live system
+
+The tabletop works from a recording. The [triage lab](triage-lab.md) is optional and hands you a running one instead: your own Core 08 Switchyard, after four changes your team shipped while you were away. Several things are wrong at once, and the handoff note mixes real problems with noise. You decide what to fix first, what to leave alone on purpose, and why. Then you fix it, and a [gate](gate/triage-lab.md) triggers each problem to check that it's gone. There's an optional timed mode: 30 minutes from start to a written root cause.

@@ -95,6 +95,7 @@ SINGLE_FILES = (
     "2-core/*/deep-dives/*.md",
     "2-core/*/review-lab.md",
     "3-tracks/*/*/review-lab.md",
+    "ownership/triage-lab.md",
     "2-core/deep-dives/*/deep-dives/*.md",
     "system-design/classic/*-lab.md",
     "2-core/02-python-runtime-and-honest-measurement/go-benchmark-comparison.md",

@@ -1,0 +1,11 @@
+$ test -z "$(gofmt -l .)" && go vet ./... && go test -race -count=1 ./... 2>&1 | grep -v "no test files"
+ok  	switchyard/metad/cmd/ship-probe	1.037s
+ok  	switchyard/metad/internal/cluster	2.208s
+ok  	switchyard/metad/internal/edge	1.046s
+ok  	switchyard/metad/internal/metad	1.050s
+ok  	switchyard/metad/internal/raft	1.045s
+ok  	switchyard/metad/internal/ring	1.204s
+ok  	switchyard/metad/internal/simnet	1.044s
+ok  	switchyard/metad/internal/sli	1.056s
+ok  	switchyard/metad/internal/wal	1.048s
+[exit 0]

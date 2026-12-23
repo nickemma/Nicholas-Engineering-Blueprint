@@ -1,0 +1,15 @@
+$ imp=$(awk '$1=="importer"{print $2}' run/pids)
+measure() { bin/ship-load -url https://127.0.0.1:9443/command -ca run/pki/ca.crt -cert run/pki/writer.crt -key run/pki/writer.key -op put -key-prefix check -concurrency 2 -duration 5s | sed -n 2,4p; }
+echo "importer running:"; measure
+kill -STOP $imp; sleep 2
+echo "importer paused:"; measure
+kill -CONT $imp
+importer running:
+{"at":"22:19:21","sent":7,"statuses":{"200":7},"p50_ms":316.909,"p99_ms":340.109}
+{"at":"22:19:22","sent":6,"statuses":{"200":6},"p50_ms":275.169,"p99_ms":320.859}
+{"at":"22:19:23","sent":7,"statuses":{"200":7},"p50_ms":288.738,"p99_ms":299.378}
+importer paused:
+{"at":"22:19:29","sent":133,"statuses":{"200":133},"p50_ms":14.225,"p99_ms":20.374}
+{"at":"22:19:30","sent":137,"statuses":{"200":137},"p50_ms":13.755,"p99_ms":23.624}
+{"at":"22:19:31","sent":142,"statuses":{"200":142},"p50_ms":13.621,"p99_ms":21.945}
+[exit 0]

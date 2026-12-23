@@ -1,0 +1,9 @@
+$ bash ops/triage/down.sh
+stopped peer-1 (612026)
+stopped peer-2 (612027)
+stopped peer-3 (612028)
+stopped gateway (612060)
+stopped probe (612074)
+stopped importer (612076)
+stopped healthcheck (612078)
+[exit 0]

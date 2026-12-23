@@ -1,0 +1,8 @@
+$ gw=$(awk '$1=="gateway"{print $2}' run/pids); for i in $(seq 24); do n=$(ls /proc/$gw/fd | wc -l); t=$(curl -s -m 1 --unix-socket run/peer-1.sock http://metad/status | grep -o "\"Term\":[0-9]*"); echo "$(date -u +%T) open_files=$n $t elected_lines=$(cat run/peer-*.log | grep -c elected)"; [ "$n" -ge 4090 ] && break; sleep 30; done
+22:19:32 open_files=119 "Term":29 elected_lines=28
+22:20:02 open_files=116 "Term":29 elected_lines=28
+22:20:32 open_files=116 "Term":29 elected_lines=28
+22:21:02 open_files=1811 "Term":60 elected_lines=39
+22:21:32 open_files=3693 "Term":87 elected_lines=50
+22:22:02 open_files=4096 "Term":314 elected_lines=263
+[exit 0]

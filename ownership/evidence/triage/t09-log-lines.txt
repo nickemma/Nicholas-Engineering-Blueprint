@@ -1,0 +1,6 @@
+$ grep -m 3 "command status" run/gateway.log; grep -c "command status" run/gateway.log
+2026/12/22 22:18:59 command status=200
+2026/12/22 22:18:59 command status=200
+2026/12/22 22:18:59 command status=200
+4933
+[exit 0]
