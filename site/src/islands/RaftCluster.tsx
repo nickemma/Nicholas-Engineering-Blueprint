@@ -173,6 +173,13 @@ function ArrowView({ id, source, sourceX, sourceY, targetX, targetY, data, marke
 
 const nodeTypes = { raft: RaftNodeView };
 const edgeTypes = { arrow: ArrowView };
+// React Flow's own screen-reader text describes moving and deleting nodes,
+// which this drawing doesn't allow. Each node is a button; say that instead.
+const ARIA = {
+  "node.a11yDescription.default": "Each node is a button: select it to crash the node, or to restart it.",
+  "node.a11yDescription.keyboardDisabled": "Each node is a button: select it to crash the node, or to restart it.",
+  "edge.a11yDescription.default": "Messages from the leader or a candidate to another node.",
+};
 
 export interface RaftClusterProps {
   nodes?: number | string;
@@ -307,6 +314,9 @@ export default function RaftCluster(props: RaftClusterProps) {
               zoomOnPinch={false}
               zoomOnDoubleClick={false}
               preventScrolling={false}
+              nodesFocusable={false}
+              edgesFocusable={false}
+              ariaLabelConfig={ARIA}
               proOptions={{ hideAttribution: true }}
             />
           </ReactFlowProvider>
@@ -342,6 +352,15 @@ export default function RaftCluster(props: RaftClusterProps) {
         </div>
 
         <p className="rc-note">Educational demonstration, not a complete implementation of Raft.</p>
+
+        <details className="rc-keys">
+          <summary><span aria-hidden="true">?</span> Keyboard shortcuts</summary>
+          <ul>
+            <li><kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd> move between the nodes and the buttons.</li>
+            <li><kbd>Enter</kbd> or <kbd>Space</kbd> on a node crashes it, or restarts it if it has crashed.</li>
+            <li><kbd>Enter</kbd> or <kbd>Space</kbd> on a button presses it.</li>
+          </ul>
+        </details>
 
         <details className="rc-more">
           <summary>More experiments</summary>
