@@ -1,0 +1,3 @@
+ 10000 holds:     648.0 ms    32.40 µs per command
+ 20000 holds:    2644.7 ms    66.12 µs per command
+ 40000 holds:   10523.4 ms   131.54 µs per command
