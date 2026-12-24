@@ -76,6 +76,8 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "3-tracks/storage-engines/03-rust-storage-engine": laptop,
   "3-tracks/storage-engines/04-integrity-and-encryption": laptop,
   "3-tracks/storage-engines/05-capstone-distributed-kv-store": laptop,
+  "3-tracks/storage-engines/06-reservations-and-inventory": laptop,
+  "3-tracks/storage-engines/07-capstone-reservation-engine": docker, // Kafka
 
   "3-tracks/cloud-and-network/01-networking-in-depth": root, // network namespaces, tc
   "3-tracks/cloud-and-network/02-rust-edge-proxy": docker, // the Envoy comparison

@@ -1,0 +1,11 @@
+negative control: wall clock in apply -> two replicas applied the same log and disagree
+negative control: restore without verify -> a corrupted checkpoint was restored
+negative control: client settles its own payment -> accepted true, want false
+negative control: ops without the token -> want 403
+negative control: rebook without a seat check -> want a refusal for C
+negative control: one change per save -> invalid persisted suffix
+negative control: restore forgets the expiry index -> seed 1
+negative control: leader alone is a majority -> the cut-off peer acknowledged a write
+negative control: side effect in apply -> charged by peers
+negative control: no group commit -> 32 clients shared too few saves
+negative control: offset committed before handling -> stranded orders have a flight with room

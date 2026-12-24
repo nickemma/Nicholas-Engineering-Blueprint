@@ -95,7 +95,7 @@ const alongside = [
         </summary>
         <div class="grid three track-grid">
           {c.tracks.map((track) => {
-            const capstone = c.capstones.find((cap) => cap.track === track.title);
+            const capstones = c.capstones.filter((cap) => cap.track === track.title);
             return (
               <section class="track-card" id={track.id} data-steps={steps([...track.needs, ...track.modules])}>
                 <header>
@@ -118,7 +118,8 @@ const alongside = [
                     );
                   })}
                 </ol>
-                {capstone && <p class="small muted">Capstone: <a href={capstone.url}>{capstone.title}</a>. Benchmarked for: {capstone.benchmarked}.</p>}
+                {capstones.length === 1 && <p class="small muted">Capstone: <a href={capstones[0].url}>{capstones[0].title}</a>. Benchmarked for: {capstones[0].benchmarked}.</p>}
+                {capstones.length > 1 && <p class="small muted">Capstone, pick one: {capstones.map((cap, i) => <>{i > 0 && " or "}<a href={cap.url}>{cap.title}</a></>)}.</p>}
               </section>
             );
           })}

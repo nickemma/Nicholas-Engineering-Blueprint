@@ -1,0 +1,7 @@
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 4beaa8629c234589-86cd06512eadc6d3
+peer 2: applied 279, digest 4beaa8629c234589-86cd06512eadc6d3
+peer 3: applied 279, digest 4beaa8629c234589-86cd06512eadc6d3
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140372189}}
+group commit: 600 offer+hold+cancel cycles, 32 clients: 220/s, p50 122.98ms, p99 229.46ms, max 237ms; 7.1 entries per save

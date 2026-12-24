@@ -86,6 +86,8 @@ jobs:
     env:
       # The Storage 04 gate streams audit events through this broker.
       INTEGRITY_KAFKA_BROKERS: localhost:9092
+      # The reservation engine capstone's disruption labs use it too.
+      DISRUPT_BROKERS: localhost:9092
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v7

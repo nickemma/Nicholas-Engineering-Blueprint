@@ -75,12 +75,13 @@ You build every box yourself, and you can explain why each one exists.
 
 ### The capstones: one per track
 
-Each track ends with the system the track ships. It's built on Switchyard's core, and it's published with reproducible benchmarks, before-and-after flame graphs, and a design doc:
+Each track ends with the system the track ships. It's built on Switchyard's core, and it's published with reproducible benchmarks, before-and-after flame graphs, and a design doc. Where a track offers more than one, you pick one:
 
 | Track | Capstone | Benchmarked for |
 |---|---|---|
 | AI infrastructure | [An OpenAI-compatible inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | Time to first token, time per output token, throughput |
 | Storage engines | [A distributed key-value store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | YCSB workloads, with crash-recovery proofs |
+| Storage engines | [A reservation engine](3-tracks/storage-engines/07-capstone-reservation-engine/README.md) | Hold throughput and entries per save, follower search, time to rebook a closed hub, with invariants checked through chaos |
 | Cloud and network | [A programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | Requests per second, memory, zero-downtime reloads |
 
 ### Engineering rules the code follows
@@ -182,7 +183,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
      ┌──────────┼──────────────┐
      ▼          ▼              ▼
  AI INFRA    STORAGE       CLOUD & NETWORK
- (~36 wk)    (~29 wk)      (~27 wk)
+ (~36 wk)    (~29–33 wk)   (~27 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
 
@@ -266,7 +267,7 @@ Pick one. Each lists the shared units it needs.
 | [04 Securing the AI layer](3-tracks/ai-infrastructure/04-securing-the-ai-layer/README.md) | A tool-using agent, attacked with real prompt injection, then defended outside the model | Pass the adversarial suite against a scripted model; remove each of six defences, from approval to the tool server's tenant check, and see each caught | 9 | Ready |
 | [05 Capstone: an inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | A packaged streaming chat gateway with a CPU model benchmark and before-and-after profiles | Match the stream contract in both decoder builds, exclude incomplete streams from goodput, and separate parser speed from client latency | 2 | Ready |
 
-**[Storage engines](3-tracks/storage-engines/README.md)** (~29 weeks with units). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
+**[Storage engines](3-tracks/storage-engines/README.md)** (~29–33 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -275,6 +276,8 @@ Pick one. Each lists the shared units it needs.
 | [03 A Rust storage engine](3-tracks/storage-engines/03-rust-storage-engine/README.md) | A Rust LSM engine with a WAL, indexed SSTables, Bloom filters, and MVCC reads | Recover acknowledged writes across interrupted publication, preserve pinned reads through compaction, and measure block probes | 4 | Ready |
 | [04 Integrity and encryption](3-tracks/storage-engines/04-integrity-and-encryption/README.md) | Tenant-scoped storage, encrypted values, and a witnessed job-event log | Verify tenant boundaries, reject invalid ciphertext, and check audit replay and checkpoint continuity | 2 | Ready |
 | [05 Capstone: a distributed KV store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | A three-peer Go/Rust key-value service with a reproducible YCSB benchmark | Recover a committed write after leader loss, rebuild a lagging Rust projection, and compare read paths with matched workloads and profiles | 2 | Ready |
+| [06 Reservations and inventory](3-tracks/storage-engines/06-reservations-and-inventory/README.md) | A Rust seat inventory with nested booking limits and expiring holds, multi-leg search over a schedule graph, and rebooking with min-cost flow. Only if you pick the reservation engine | Match brute force on limits, search and rebooking, agree across a stalled replica, and catch seven deliberate bugs, from own-nest availability to Dijkstra without potentials | 3 | Ready |
+| [07 Capstone: a reservation engine](3-tracks/storage-engines/07-capstone-reservation-engine/README.md) | A three-peer Raft booking system with checkpoint files, a payment saga, and a Kafka-fed rebooking service. Instead of 05 | Keep every leg at its booking limit through leader kills, a partition and faulty payments, finish a rebooking whose service died halfway, meet targets set from measurements, and catch eleven deliberate bugs | 2.5 | Ready |
 
 **[Cloud and network](3-tracks/cloud-and-network/README.md)** (~27 weeks with units). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
 
