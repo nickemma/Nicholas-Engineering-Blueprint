@@ -1,0 +1,24 @@
+== without prefetching
+  80     0.9889      1269      341      722          283
+           9913.11 msec task-clock                       #    0.741 CPUs utilized
+       35560328742      cycles:u
+       13989383421      instructions:u                   #    0.39  insn per cycle
+         905696775      cache-misses:u
+      13.372319949 seconds time elapsed
+== with prefetching
+  80     0.9889      1269      275      621          230
+           8318.16 msec task-clock                       #    0.721 CPUs utilized
+       29664339803      cycles:u
+       14668712899      instructions:u                   #    0.49  insn per cycle
+         696116698      cache-misses:u
+      11.529807136 seconds time elapsed
+    67.61%  [.] _RNvNtCsa23RAGsFrh1_7vsearch8distance8dot_avx2
+    15.82%  [.] _RNvMs_NtCsa23RAGsFrh1_7vsearch4hnswNtB4_4Hnsw12search_layer
+     4.29%  [.] _RNvMs_NtCsa23RAGsFrh1_7vsearch4hnswNtB4_4Hnsw4load
+     4.09%  [.] _RNvMNtCsa23RAGsFrh1_7vsearch7vectorsNtB2_7Vectors4read
+     1.67%  [.] _RNvMs9_NtNtCs5SeityxpVkl_5alloc11collections11binary_heapINtB5_10BinaryHeapNtNtCsa23RAGsFrh1_7vsearch4flat3HitE15sift_down_rangeB1f_.llvm.8388708413588925002
+== flat
+     best: p50 12.88 ms, 14.3 GB/s
+       47980476727      cycles:u
+       58069507397      instructions:u                   #    1.21  insn per cycle
+          47836070      cache-misses:u

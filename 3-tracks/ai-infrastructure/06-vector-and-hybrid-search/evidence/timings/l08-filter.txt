@@ -1,0 +1,36 @@
+                            results  recall@10  compared   p50 us   max us
+unix, its own questions: 47382 posts
+  filter after                 10.0     0.9836      1318      376      692
+  filtered walk                10.0     0.9903      1564      408     1523
+  exact                        10.0     1.0000     47382     4295     5536
+  walk or exact                10.0     0.9903      1564      411     1501
+unix, others' questions: 47382 posts
+  filter after                  2.6     0.2586      1211      369      542
+  filtered walk                10.0     0.9914     12738     3544    10927
+  exact                        10.0     1.0000     47382     4300     4814
+  walk or exact                10.0     0.9986     26504     3657    10955
+webmasters, its own questions: 17405 posts
+  filter after                 10.0     0.9969      1180      290      538
+  filtered walk                10.0     0.9984      1501      300     3533
+  exact                        10.0     1.0000     17405     1350     1658
+  walk or exact                10.0     0.9984      1684      316     3094
+webmasters, others' questions: 17405 posts
+  filter after                  1.5     0.1449      1283      397      606
+  filtered walk                10.0     0.9888     22347     6043    18453
+  exact                        10.0     1.0000     17405     1303     2188
+  walk or exact                10.0     1.0000     21720     3210     3935
+10% at random: 12061 posts
+  filter after                  7.8     0.7646      1247      356      499
+  filtered walk                10.0     0.9962      8279     2326     3429
+  exact                        10.0     1.0000     12061     2275     2857
+  walk or exact                10.0     1.0000     16087     3411     3993
+1% at random: 1205 posts
+  filter after                  0.5     0.0519      1247      341      474
+  filtered walk                10.0     1.0000     43104    13198    16784
+  exact                        10.0     1.0000      1205       87      330
+  walk or exact                10.0     1.0000      1614      208      418
+0.05% at random: 54 posts
+  filter after                  0.0     0.0025      1247      322      570
+  filtered walk                10.0     1.0000    120035    85272    90043
+  exact                        10.0     1.0000        54        3        4
+  walk or exact                10.0     1.0000        54        3       34

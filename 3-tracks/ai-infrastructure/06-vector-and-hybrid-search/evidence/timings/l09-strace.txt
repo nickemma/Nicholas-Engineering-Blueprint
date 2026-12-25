@@ -1,0 +1,14 @@
+write(4<…/000001.log>, …)                          = 2484
+fdatasync(4<…/000001.log>)                         = 0
+write(5<…/000001.tmp>, "SWG1…", …)                 = 228
+fsync(5<…/000001.tmp>)                             = 0
+rename("…/000001.tmp", "…/000001.graph")           = 0
+fsync(6<data/traced>)                              = 0
+write(5<…/000002.log>, "SWL1", 4)                  = 4
+fsync(5<…/000002.log>)                             = 0
+fsync(6<data/traced>)                              = 0
+write(6<…/MANIFEST.tmp>, "a558ad42 {…", …)         = 53
+fsync(6<…/MANIFEST.tmp>)                           = 0
+rename("…/MANIFEST.tmp", "…/MANIFEST")             = 0
+fsync(7<data/traced>)                              = 0
+write(1</dev/null>, "10\n", 3)                     = 3

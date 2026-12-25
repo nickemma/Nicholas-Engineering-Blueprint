@@ -1,0 +1,9 @@
+119961 vectors x 384 = 184 MB
+    plain: p50 33.89 ms, 5.4 GB/s
+ portable: p50 13.62 ms, 13.5 GB/s
+     best: p50 12.70 ms, 14.5 GB/s
+ 1 threads: 78 queries/s, 14.3 GB/s
+ 2 threads: 93 queries/s, 17.1 GB/s
+ 4 threads: 143 queries/s, 26.4 GB/s
+ 8 threads: 256 queries/s, 47.1 GB/s
+16 threads: 133 queries/s, 24.5 GB/s
