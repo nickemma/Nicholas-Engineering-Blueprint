@@ -1,6 +1,6 @@
 # Track: AI infrastructure
 
-> About 36 weeks: 26 of its own, plus 10 in shared units · Builds on: the end of the core · Status: ready
+> About 36–41 weeks: 26–31 of its own, depending on the capstone you pick, plus 10 in shared units · Builds on: the end of the core · Status: ready
 
 ## Who it's for
 
@@ -26,6 +26,10 @@ Skip any you've already done on another track.
 | [03 A Rust inference gateway](03-rust-inference-gateway/README.md) | Bounded SSE framing, weighted token buckets, and HTTP cancellation |
 | [04 Securing the AI layer](04-securing-the-ai-layer/README.md) | The agent, prompt injection, tool authorization, tenant leaks, cost attacks, AI supply chain |
 | [05 Capstone: an inference gateway](05-capstone-inference-gateway/README.md) | An OpenAI-compatible gateway, benchmarked for TTFT, TPOT and throughput |
+| [06 Vector and hybrid search](06-vector-and-hybrid-search/README.md) | Nearest-neighbour graphs, quantization, BM25, fusion judged on real questions, tenant filters, crash-safe live writes. Only if you pick the hybrid search engine |
+| [07 Capstone: a hybrid search engine](07-capstone-hybrid-search-engine/README.md) | Four shards with copies behind a coordinator, second requests on a budget, answers that say what's missing, checked through chaos |
+
+**Pick one capstone:** the inference gateway (05), or the hybrid search engine (06, then 07). Both come after parts 01–04.
 
 **Optional deep dives:** C++ and CUDA for reading AI infrastructure, MapReduce/Spark and COST, backprop by hand, gradient-boosted trees, AIOps, Megatron-style parallelism, the red-team exercise.
 

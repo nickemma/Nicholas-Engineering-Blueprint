@@ -1,0 +1,29 @@
+  rate     sent   p50 ms   p99 ms   p99.9 ms   max ms   failed   missing
+== at most 16 at once at the model
+   150      750     42.6     84.1      100.3    100.3        0   map[]
+   200     1000     98.7    156.3      186.0    186.0        0   map[meaning:211]
+   300     1500     32.4    169.5      189.9    190.5        0   map[meaning:780]
+{"asked":13400,"denied":3876,"extra":1295,"refused":0}
+vsd MB each 122.594
+searchd MB 23.5547
+== at most 12 at once
+   150      750     49.7    110.3      121.3    121.3        0   map[meaning:3]
+   200     1000     81.0    153.6      177.0    177.0        0   map[meaning:255]
+   300     1500     22.7    136.2      173.0    179.6        0   map[meaning:781]
+{"asked":13400,"denied":3495,"extra":1274,"refused":0}
+vsd MB each 122.446
+searchd MB 21.5
+== no limit
+   150      750     64.8    151.9      172.6    172.6        0   map[meaning:1]
+   200     1000      9.3    213.2      253.4    253.4        0   map[meaning:775]
+   300     1500      4.7    184.5      206.9    218.1        0   map[meaning:1375]
+{"asked":13400,"denied":2575,"extra":734}
+vsd MB each 122.513
+searchd MB 20.5234
+== at most 16 at once at the model
+   150      750    115.1    182.8      196.7    196.7        0   map[meaning:98]
+   200     1000    122.2    183.1      189.6    189.6        0   map[meaning:416]
+   300     1500     14.4    195.0      209.2    210.7        0   map[meaning:918]
+{"asked":13400,"denied":4024,"extra":1265,"refused":0}
+vsd MB each 122.47
+searchd MB 21.75

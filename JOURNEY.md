@@ -32,9 +32,9 @@ It is **not** a technology checklist. Every tool appears because the system need
 
 | Who | Path | Weeks |
 |---|---|---|
-| Beginner, one track | Foundations + core + track | about 69–78 |
-| Experienced developer, one track | Test-out + core + track | about 61–70 |
-| Each extra track | Its own parts, plus any shared units not yet done | +13–26 |
+| Beginner, one track | Foundations + core + track | about 69–83 |
+| Experienced developer, one track | Test-out + core + track | about 61–75 |
+| Each extra track | Its own parts, plus any shared units not yet done | +13–31 |
 
 ---
 
@@ -80,6 +80,7 @@ Each track ends with the system the track ships. It's built on Switchyard's core
 | Track | Capstone | Benchmarked for |
 |---|---|---|
 | AI infrastructure | [An OpenAI-compatible inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | Time to first token, time per output token, throughput |
+| AI infrastructure | [A hybrid search engine](3-tracks/ai-infrastructure/07-capstone-hybrid-search-engine/README.md) | Answer quality on judged questions, p99 with a replica frozen, complete answers per second past capacity, with promises checked through chaos |
 | Storage engines | [A distributed key-value store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | YCSB workloads, with crash-recovery proofs |
 | Storage engines | [A reservation engine](3-tracks/storage-engines/07-capstone-reservation-engine/README.md) | Hold throughput and entries per save, follower search, time to rebook a closed hub, with invariants checked through chaos |
 | Cloud and network | [A programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | Requests per second, memory, zero-downtime reloads |
@@ -183,7 +184,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
      ┌──────────┼──────────────┐
      ▼          ▼              ▼
  AI INFRA    STORAGE       CLOUD & NETWORK
- (~36 wk)    (~29–33 wk)   (~27 wk)
+ (~36–41 wk) (~29–33 wk)   (~27 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
 
@@ -196,7 +197,7 @@ You don't have to finish everything before you apply. These are the points where
 | Core 03 | 20 | Junior backend roles | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
 | Core 07 | 41 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
 | Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
-| Your track | 69–78 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
+| Your track | 69–83 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
 
 **Status** says how far each module is written: **Ready** (lessons, exercises and self-check written and checked), **In progress** (some lessons are in place), or **Planned** (includes outlines awaiting review). A gate marked "set at outline" is defined when that module is outlined.
 
@@ -257,7 +258,7 @@ Written once, and pulled by the tracks that need them. If you take a second trac
 
 Pick one. Each lists the shared units it needs.
 
-**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~36 weeks with units). Needs: Kubernetes and delivery; Tenancy and abuse control.
+**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~36–41 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -266,6 +267,8 @@ Pick one. Each lists the shared units it needs.
 | [03 A Rust inference gateway](3-tracks/ai-infrastructure/03-rust-inference-gateway/README.md) | A bounded Rust chat proxy with SSE framing and weighted tenant token buckets | Drop a client, observe the upstream body close, and verify the slot returns while the reservation stays charged | 3 | Ready |
 | [04 Securing the AI layer](3-tracks/ai-infrastructure/04-securing-the-ai-layer/README.md) | A tool-using agent, attacked with real prompt injection, then defended outside the model | Pass the adversarial suite against a scripted model; remove each of six defences, from approval to the tool server's tenant check, and see each caught | 9 | Ready |
 | [05 Capstone: an inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | A packaged streaming chat gateway with a CPU model benchmark and before-and-after profiles | Match the stream contract in both decoder builds, exclude incomplete streams from goodput, and separate parser speed from client latency | 2 | Ready |
+| [06 Vector and hybrid search](3-tracks/ai-infrastructure/06-vector-and-hybrid-search/README.md) | A Rust search library: an HNSW graph index over compressed vectors, BM25, fusion, tenant filters, and live writes with a log and segments. Only if you pick the hybrid search engine | Reach 95% recall with the graph, find together what neither search finds alone, answer for the smallest tenant, lose no confirmed post in 100 kills, and catch ten deliberate bugs, from cut bytes to a merge that forgets a change | 4 | Ready |
+| [07 Capstone: a hybrid search engine](3-tracks/ai-infrastructure/07-capstone-hybrid-search-engine/README.md) | Four Rust shards with copies behind a Go coordinator that merges, asks twice when a replica is slow, and marks what's missing. Instead of 05 | Search like one index, keep every confirmed post through kills and random faults, never hide a gap, stay quick with a replica frozen, and catch twelve deliberate bugs, from fusing on each shard to a false "saved" | 2.5 | Ready |
 
 **[Storage engines](3-tracks/storage-engines/README.md)** (~29–33 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
 

@@ -1,0 +1,13 @@
+  sent   p50 ms   p99 ms   p99.9 ms   max ms   failed   missing
+== 400/s budget
+  3200      6.0     15.0       21.3     25.3        0   map[]
+{"asked":25412,"denied":5,"extra":89}
+== 400/s no budget
+  3200    476.4   1005.4     1233.6   1309.5       16   map[shard 0:165 shard 1:180 shard 2:204 shard 3:164]
+{"asked":25363,"denied":0,"extra":11727}
+== 400/s budget
+  3200      6.2     32.7       50.2     56.4        0   map[]
+{"asked":38212,"denied":137,"extra":192}
+== 400/s no budget
+  3200      8.1    182.1      250.7    280.2        0   map[]
+{"asked":38163,"denied":0,"extra":15118}

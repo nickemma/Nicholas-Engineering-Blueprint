@@ -66,6 +66,8 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "3-tracks/ai-infrastructure/03-rust-inference-gateway": laptop,
   "3-tracks/ai-infrastructure/04-securing-the-ai-layer": docker,
   "3-tracks/ai-infrastructure/05-capstone-inference-gateway": docker, // llama.cpp on CPU in Docker
+  "3-tracks/ai-infrastructure/06-vector-and-hybrid-search": docker, // llama.cpp on CPU in Docker
+  "3-tracks/ai-infrastructure/07-capstone-hybrid-search-engine": docker, // the same server
   "3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda": {
     needs: "8 GB RAM + Docker", // every tool runs in one Docker image
     optional: { needs: "NVIDIA GPU (rented)", for: "lesson 13" },
