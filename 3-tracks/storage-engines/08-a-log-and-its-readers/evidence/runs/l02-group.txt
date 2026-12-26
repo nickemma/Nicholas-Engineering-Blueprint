@@ -1,0 +1,7 @@
+producers  records/batch  sync       records/s   wait p50   wait p99
+        1              1  own              260    3.7ms      7.1ms
+        1            100  own            24333    4.1ms      7.7ms
+        1           5000  own           570000    9.0ms     13.1ms
+       64              1  own              305    3.7ms       1.7s
+       64              1  shared         10375    6.0ms      9.4ms
+       64            100  shared        535267   11.6ms     19.7ms

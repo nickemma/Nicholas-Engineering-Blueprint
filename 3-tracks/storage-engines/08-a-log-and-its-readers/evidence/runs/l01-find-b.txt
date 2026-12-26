@@ -1,0 +1,4 @@
+segments of    index every    files   open    find one record
+no limit       none           1       130.9ms 68.9ms
+8 MB           none           7       13.2ms  9.8ms
+8 MB           4 KB           7       14.7ms  12.2µs
