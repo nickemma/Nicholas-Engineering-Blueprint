@@ -103,8 +103,7 @@ class Chaos:
     def check_room(self) -> None:
         """Counts the containers that there really are, whatever anybody says about them."""
         for node in self.lab.nodes:
-            events = (self.lab.groups / node).glob("box-*/cgroup.events")
-            boxes = sum(_read(file).startswith("populated 1") for file in events)
+            boxes = running(self.lab.groups / node)
             if boxes * SIZE > MEMORY * 7 // 8:
                 raise SystemExit(f"FAILED: node {node} has {boxes} containers of {SIZE} MB")
 
@@ -113,6 +112,12 @@ class Chaos:
         return len(replicas) == REPLICAS and all(
             r["new"] and r["report"]["state"] == "ready" for r in replicas
         )
+
+
+def running(node: Path) -> int:
+    """The groups with something in them. One that rb left when it was killed is empty."""
+    events = node.glob("box-*/cgroup.events")
+    return sum(_read(file).startswith("populated 1") for file in events)
 
 
 def _read(file: Path) -> str:
@@ -124,7 +129,7 @@ def _read(file: Path) -> str:
 
 def end(lab: Cluster) -> None:
     lab.ctl("delete", "web")
-    wait("the end of all containers", lambda: not list(lab.groups.glob("*/box-*")))
+    wait("the end of all containers", lambda: not any(running(lab.groups / n) for n in lab.nodes))
     wait("no replicas", lambda: not lab.replicas())
 
 
@@ -169,6 +174,7 @@ def main() -> None:
             if files != 1:
                 raise SystemExit(f"FAILED: node {node} runs one container, and has files of {files}")
         end(lab)
+        wait("the end of all groups", lambda: not list(lab.groups.glob("*/box-*")))
         print("ok: nothing is left")
     finally:
         lab.stop()
@@ -495,6 +501,8 @@ These requests were in progress on a replica at the very moment when it crashed,
 Break the check instead of the system. In `check_room`, count all the groups and not only the ones with something in them: `boxes = len(list((self.lab.groups / node).glob("box-*")))`. The first version of this script did that.
 
 If you run it a few times, it may report too many containers, although everything is fine. When `rb` is killed, its empty group stays until the next `rb` on that node clears it away. That's how it's meant to be.
+
+The end of the script made the same mistake for longer. It waited for every group to go, and that failed only if you deleted the app while a killed replica was waiting for its next start: once in many runs. Now `end` counts what's running, and only after a new container on each node must no group be left.
 
 A check that cries wolf is worse than none. After the third false alarm, you'd no longer look at the fourth, and that one could be step 3's.
 
