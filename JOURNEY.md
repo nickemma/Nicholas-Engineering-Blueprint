@@ -140,7 +140,7 @@ You follow each module in a scratch folder. At the end, **close the lessons and 
 
 ### What "done" means for a module
 
-1. **The gate passes** against your own rebuilt code. Every core module and track part ends with one: an automated check that injects a failure and tests what must still hold.
+1. **The gate passes** against your own rebuilt code. Every core module and track part ends with one: an automated check that injects a failure and tests what must still hold. If you'd like to show that to somebody else, [let CI rerun your gate](ownership/rerun-your-gate.md).
 2. **One exercise is finished** and meets its acceptance checks.
 3. **You can explain it.** Answer `self-check.md` with evidence from your own runs, then take its test from memory.
 4. **The review lab passes**, in modules that have one ([review labs](review-labs/README.md)). You review a pull request whose tests pass, write the review first, then fix the code until the lab's gate measures it as safe.
@@ -347,7 +347,7 @@ These run alongside the modules. The modules don't teach them, but they reuse wh
 | Algorithms and data structures | Foundations 03 | 3 sessions a week, pattern by pattern, in Go and Python | [dsa/](dsa/README.md) |
 | System design | Core 03 | 1 session a week, scored against a rubric | [system-design/](system-design/README.md) |
 | Maths | Queueing with core 02; probability and statistics after core 02; proofs with core 07; linear algebra before the AI track; capacity planning from Core 08 | One guide at a time, when its module needs it | [math/](math/README.md) |
-| Production ownership | Core 08 | One tabletop after the game day, then an optional [triage lab](ownership/triage-lab.md) on a live system | [Production ownership](ownership/README.md) |
+| Production ownership | Core 08 | One tabletop after the game day, then an optional [triage lab](ownership/triage-lab.md) on a live system. From Core 01 on, [let CI rerun your gate](ownership/rerun-your-gate.md) | [Production ownership](ownership/README.md) |
 | Writing | Core 01 | One essay per module, drawn from your failures and decisions | Your own blog |
 | Paper reading | Core 06; weekly from core 07 | Three-pass method; one-page notes | Your own repository |
 | Job applications | During your track (earlier for backend roles) | Tailored, with links to your evidence | [career.md](career.md) |

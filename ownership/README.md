@@ -33,3 +33,7 @@ Finish with five artifacts: a one-paragraph incident update, an evidence-linked 
 ## Then triage a live system
 
 The tabletop works from a recording. The [triage lab](triage-lab.md) is optional and hands you a running one instead: your own Core 08 Switchyard, after four changes your team shipped while you were away. Several things are wrong at once, and the handoff note mixes real problems with noise. You decide what to fix first, what to leave alone on purpose, and why. Then you fix it, and a [gate](gate/triage-lab.md) triggers each problem to check that it's gone. There's an optional timed mode: 30 minutes from start to a written root cause.
+
+## Show that your gate passes
+
+[Let CI rerun your gate](rerun-your-gate.md) is optional, and you can do it from Core 01 on. GitHub runs a module's gate against your repository on a clean machine, so anyone can open the run. The page also says what such a run doesn't prove, such as your speed numbers.

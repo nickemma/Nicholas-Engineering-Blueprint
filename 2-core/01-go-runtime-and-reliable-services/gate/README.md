@@ -124,6 +124,10 @@ What the other checks usually mean when they fail:
 - **A completed job has 2 effects**: the effect is recorded when the worker finishes rather than when the control plane accepts the report, so a worker whose lease was lost still records it (lesson 16, step 4).
 - **SIGTERM took longer than 7 seconds**: a worker that doesn't stop leasing on SIGTERM, or a control plane whose long-poll `Lease` calls don't end when it shuts down.
 
+## Show it to somebody else
+
+[Let CI rerun your gate](../../../ownership/rerun-your-gate.md) runs this gate on GitHub's machine, against your repository, so you can link to a passing run. It's optional.
+
 ## The review lab's gate
 
 The [review lab](../review-lab.md) has its own gate, `gate/review-lab.sh`. Its checks are on [a separate page](review-lab.md), because each one is named after the problem it looks for: read it after you've written your review.
