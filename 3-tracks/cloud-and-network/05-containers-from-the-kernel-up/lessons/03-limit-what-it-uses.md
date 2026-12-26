@@ -837,12 +837,16 @@ fn too_much_memory_ends_all_of_it_and_says_so() {
     // To leave out the last 90 MB, the second `head` has to remember 90 MB. Only that one is
     // too big, but the shell has to go with it.
     let greedy = "head -c 100M /dev/zero | head -c -90M > /dev/null; echo still here";
-    let out = limited(&["--memory", "32M"], greedy);
-    assert_eq!((out.status.code(), text(&out.stdout)), (Some(137), ""));
-    assert_eq!(
-        text(&out.stderr),
-        "rb: killed: it needed more than its 32 MB of memory\n"
-    );
+    // Even without our rule, the kernel sometimes ends the shell too. Three times in a row is no
+    // accident.
+    for _ in 0..3 {
+        let out = limited(&["--memory", "32M"], greedy);
+        assert_eq!((out.status.code(), text(&out.stdout)), (Some(137), ""));
+        assert_eq!(
+            text(&out.stderr),
+            "rb: killed: it needed more than its 32 MB of memory\n"
+        );
+    }
 }
 
 #[test]
