@@ -1,0 +1,3 @@
+io_uring_enter(4, 3, 1, IORING_ENTER_GETEVENTS, NULL, 128) = 3
+io_uring_enter(4, 3, 1, IORING_ENTER_GETEVENTS, NULL, 128) = 3
+io_uring_enter(4, 3, 1, IORING_ENTER_GETEVENTS, NULL, 128) = 3
