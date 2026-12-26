@@ -1,0 +1,10 @@
+kill broker 1, which leads partition 0, after 57 records
+kill broker 3, which leads the positions, after 116 records
+partition 0: leader 2, epoch 2, in sync [1, 2, 3]
+partition 1: leader 2, epoch 1, in sync [1, 2, 3]
+partition 2: leader 1, epoch 2, in sync [1, 2, 3]
+400 records sent, 400 different offsets, longest pause 1.6 s
+partition  epoch  position    end  behind
+        0      1       200    200       0
+        1      2       200    200       0
+400 records done, 1 of them twice, 1 commits too late

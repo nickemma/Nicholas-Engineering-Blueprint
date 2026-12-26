@@ -1,6 +1,6 @@
 # 08 A log and its readers
 
-> Storage engines track · Time 4 weeks at 12–15 hours a week · Builds on [Storage 03](../03-rust-storage-engine/README.md), [Core 04](../../../2-core/04-rust-foundations/README.md) and [Event streams](../../shared-units/event-streams/README.md) · Status ready
+> Storage engines track · Time 4 weeks at 12–15 hours a week · Builds on [Storage 03](../03-rust-storage-engine/README.md), [Core 04](../../../2-core/04-rust-foundations/README.md) and [Event streams](../../shared-units/event-streams/README.md) · Status ready · Needed only if you pick the [stream processor capstone](../09-capstone-stream-processor/README.md)
 
 ## What you'll build
 
@@ -8,7 +8,7 @@ Build the inside of Kafka: a log server in Rust that many programs write to and 
 
 In [Event streams](../../shared-units/event-streams/README.md) you used offsets, partitions, groups and commits. Here you find out what each of them has to promise, and what breaks when it doesn't. Nearly every lesson ends with a bug that all your tests miss at first, and with a way to see it anyway.
 
-Everything runs on one machine. Copies on several brokers, and who leads them, are the subject of the capstone that this module prepares for.
+Everything runs on one machine. Copies on several brokers, and who leads them, are the subject of the [stream processor capstone](../09-capstone-stream-processor/README.md), which this module prepares for. If you pick another capstone, you can skip it.
 
 Start with [Before you start](lessons/00-before-you-start.md).
 
@@ -59,3 +59,5 @@ What this module's skills look like at three levels of experience. The gate chec
 
 - Send several batches without waiting, merge small segments, and find a place by time. [Exercises](exercises.md)
 - Answer the questions from memory before you look. [Self-check](self-check.md)
+
+Continue to [Capstone: a stream processor](../09-capstone-stream-processor/README.md).

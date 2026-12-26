@@ -1,6 +1,6 @@
 # 07 Capstone: a reservation engine
 
-> Storage engines track · Time 2.5 weeks at 12–15 hours a week · Builds on Storage 02 and Storage 06 · Status ready · One of the track's capstones: pick this or the [distributed KV store](../05-capstone-distributed-kv-store/README.md)
+> Storage engines track · Time 2.5 weeks at 12–15 hours a week · Builds on Storage 02 and Storage 06 · Status ready · One of the track's capstones: pick this, the [distributed KV store](../05-capstone-distributed-kv-store/README.md) or the [stream processor](../09-capstone-stream-processor/README.md)
 
 ## What you'll build
 

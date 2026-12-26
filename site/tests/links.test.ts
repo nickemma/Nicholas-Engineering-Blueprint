@@ -73,16 +73,16 @@ test("images load from the repository", () => {
 
 test("the real route parses", () => {
   const stops = parseJourney(fs.readFileSync("../JOURNEY.md", "utf8"));
-  assert.equal(stops.length, 38);
+  assert.equal(stops.length, 40);
   assert.equal(stops[0].url, "/1-foundations/01-set-up-your-machine/");
   assert.equal(stops.filter((stop) => stop.stage === "Foundations").length, 4);
   assert.equal(stops.filter((stop) => stop.stage === "The core").length, 8);
   assert.equal(stops.filter((stop) => stop.bridge).length, 6);
   assert.equal(stops.filter((stop) => stop.stage === "AI infrastructure").length, 7);
-  assert.equal(stops.filter((stop) => stop.stage === "Storage engines").length, 7);
+  assert.equal(stops.filter((stop) => stop.stage === "Storage engines").length, 9);
   assert.equal(stops.filter((stop) => stop.stage === "Cloud and network").length, 6);
   assert.equal(stops.at(-1)!.url, "/3-tracks/cloud-and-network/06-capstone-container-orchestrator/");
   const early = stops.filter((stop) => stop.stage === "Foundations" || stop.stage === "The core");
   assert.equal(totalWeeks(early), 44);
-  assert.equal(new Set(stops.map((stop) => stop.id)).size, 38);
+  assert.equal(new Set(stops.map((stop) => stop.id)).size, 40);
 });

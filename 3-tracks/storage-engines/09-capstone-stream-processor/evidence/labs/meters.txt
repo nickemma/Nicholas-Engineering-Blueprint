@@ -1,0 +1,16 @@
+one meter is frozen
+broker 1 dies, which leads the meters' state
+the frozen one wakes up, and the other one is killed
+[3620348] takes partition 0 in epoch 1
+[3620348] takes partition 1 in epoch 1
+[3620348] partition 1: producer 2 belongs to owner 2097153 now, not 1048578
+[3620348] takes partition 1 in epoch 3
+[3620348] takes partition 0 in epoch 3
+[3620348] partition 1: producer 2 belongs to owner 4194305 now, not 3145731
+[3620370] takes partition 1 in epoch 2
+[3620370] takes partition 0 in epoch 2
+[3620370] partition 0: unexpected end of file
+[3620370] takes partition 0 in epoch 2
+[3622838] takes partition 1 in epoch 4
+partition 1: read up to 200407, 0 reports too late (0), 0 strange
+140 totals told, 140 expected, 0 wrong

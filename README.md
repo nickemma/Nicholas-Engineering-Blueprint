@@ -9,7 +9,7 @@ Everyone builds the same core: **Switchyard**, a Go control plane running a Rust
 | Track | You ship |
 |---|---|
 | **AI infrastructure** | An OpenAI-compatible inference gateway, benchmarked for time to first token and throughput, or a hybrid search engine that keeps answering while its machines fail |
-| **Storage engines** | A distributed key-value store on your own LSM-tree engine, with crash-recovery proofs, or a reservation engine that sells seats through Raft |
+| **Storage engines** | A distributed key-value store on your own LSM-tree engine, with crash-recovery proofs, a reservation engine that sells seats through Raft, or a stream processor on three brokers of your own, measured against Kafka |
 | **Cloud and network** | A programmable edge proxy with its own control plane, benchmarked against Envoy, or a container orchestrator on a runtime you wrote yourself, from system calls to rollouts |
 
 Every lesson is a type-along build: the code is inline and explained, every output shown was captured from a real run, and CI rebuilds the code from the lessons themselves. Every module ends with a **gate**, an automated check that breaks something and tests what must still hold. There are no solution folders: each module's exercises are separate projects you build alone, with a clear spec.

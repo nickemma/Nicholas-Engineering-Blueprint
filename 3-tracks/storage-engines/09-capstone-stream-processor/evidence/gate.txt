@@ -1,0 +1,44 @@
+== build
+== tests
+ok  	switchyard/metad/internal/cluster	2.415s
+ok  	switchyard/metad/internal/metad	1.031s
+ok  	switchyard/metad/internal/raft	1.028s
+ok  	switchyard/metad/internal/ring	1.103s
+ok  	switchyard/metad/internal/sim	2.637s
+ok  	switchyard/metad/internal/simnet	1.026s
+ok  	switchyard/metad/internal/streams	1.183s
+ok  	switchyard/metad/internal/wal	1.161s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.36s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.14s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.50s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+== labs: three metadata peers and three brokers each
+  leaders: broker 1: partition 0: takes back 2 to 2
+  clients: 400 records sent, 400 different offsets, longest pause 1.6 s
+  clients: 400 records done, 1 of them twice, 1 commits too late
+  swap: partition 0: leader 3, epoch 2, in sync [1, 2, 3]
+  meters: 140 totals told, 140 expected, 0 wrong
+  chaos: 20 changes of leaders, 2 meters hired, all copies equal
+  chaos: 140 totals told, 140 expected, 0 wrong
+  syncs: in 15 of 15 batches, a copy began before the leader was done
+== negative controls
+negative control: on the list too early -> copy 2 doesn't have 5 to 9
+negative control: cut but not forgotten -> a_cut_log_is_as_if_the_rest_had_never_been_there --- FAILED
+negative control: sent counts as saved -> sent isn't saved
+negative control: owners forgotten -> somebody lost a place
+negative control: pasts never compared -> waited too long: the logs to be the same
+negative control: old owners not refused -> the old owner wrote a checkpoint
+negative control: a stuck coordinator blames others -> a_coordinator_that_was_stuck_blames_nobody --- FAILED
+negative control: a new disk trusted -> trusts broker 1 as before
+negative control: a late change accepted -> brought a dead copy back
+negative control: the leader's own disk ignored -> promised what the leader itself could lose
+negative control: the first answer believed -> the other copies don't have it yet
+stream processor gate: all pass
