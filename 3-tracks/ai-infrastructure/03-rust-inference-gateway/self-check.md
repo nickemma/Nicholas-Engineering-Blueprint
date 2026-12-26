@@ -8,6 +8,11 @@
 6. Why do the upstream idle timer and connection lifetime guard different waits?
 7. What distinguishes first content from first transport data? Which conditions allow the gateway to send the success marker?
 8. What additional measurement would show that a real model host reclaimed generation capacity after cancellation?
+9. What does a model server remember after an answer, and what does that save the next request? What makes it forget?
+10. Why does the router hash each block together with everything before it? Why does the tenant's name go in first?
+11. A replica remembers your whole prompt, and another one is idle and empty. When is the idle one better?
+12. Why does the price of a place include what its slot would forget?
+13. The router retries on another replica only before the first byte of an answer. What would go wrong later?
 
 ## From memory
 

@@ -185,7 +185,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
      ┌──────────┼──────────────┐
      ▼          ▼              ▼
  AI INFRA    STORAGE       CLOUD & NETWORK
- (~36–41 wk) (~29–33 wk)   (~27–33 wk)
+ (~37–41 wk) (~29–33 wk)   (~27–33 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
 
@@ -259,13 +259,13 @@ Written once, and pulled by the tracks that need them. If you take a second trac
 
 Pick one. Each lists the shared units it needs.
 
-**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~36–41 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; Tenancy and abuse control.
+**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~37–41 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
 | [01 ML for infrastructure](3-tracks/ai-infrastructure/01-ml-for-infrastructure/README.md) | A Parquet pipeline and CPU PyTorch job-duration model with a versioned registry | Beat the held-out baselines, refuse a weak release, detect a shifted input window, and restore the previous prediction over HTTP | 5 | Ready |
 | [02 Serving and scaling models](3-tracks/ai-infrastructure/02-serving-and-scaling-models/README.md) | A serving lab and a bounded inference gateway; batching, data and model parallelism, Ray, CUDA | Pass every test and two-process training parity; remove the causal mask, the truncation check, failures from the denominator and a slot release, and see each caught | 7 | Ready |
-| [03 A Rust inference gateway](3-tracks/ai-infrastructure/03-rust-inference-gateway/README.md) | A bounded Rust chat proxy with SSE framing and weighted tenant token buckets | Drop a client, observe the upstream body close, and verify the slot returns while the reservation stays charged | 3 | Ready |
+| [03 A Rust inference gateway](3-tracks/ai-infrastructure/03-rust-inference-gateway/README.md) | A bounded Rust chat proxy with SSE framing and weighted tenant token buckets, and a router that sends each request to the model server that remembers most of its prompt | Drop a client, observe the upstream body close, and verify the slot returns while the reservation stays charged. Pass over a dead replica, and never reuse another tenant's prompt | 3.5 | Ready |
 | [04 Securing the AI layer](3-tracks/ai-infrastructure/04-securing-the-ai-layer/README.md) | A tool-using agent, attacked with real prompt injection, then defended outside the model | Pass the adversarial suite against a scripted model; remove each of six defences, from approval to the tool server's tenant check, and see each caught | 9 | Ready |
 | [05 Capstone: an inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | A packaged streaming chat gateway with a CPU model benchmark and before-and-after profiles | Match the stream contract in both decoder builds, exclude incomplete streams from goodput, and separate parser speed from client latency | 2 | Ready |
 | [06 Vector and hybrid search](3-tracks/ai-infrastructure/06-vector-and-hybrid-search/README.md) | A Rust search library: an HNSW graph index over compressed vectors, BM25, fusion, tenant filters, and live writes with a log and segments. Only if you pick the hybrid search engine | Reach 95% recall with the graph, find together what neither search finds alone, answer for the smallest tenant, lose no confirmed post in 100 kills, and catch ten deliberate bugs, from cut bytes to a merge that forgets a change | 4 | Ready |
