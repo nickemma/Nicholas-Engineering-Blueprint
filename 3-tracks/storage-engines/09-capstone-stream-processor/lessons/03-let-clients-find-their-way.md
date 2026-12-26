@@ -1302,7 +1302,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -1413,17 +1413,24 @@ fn send(producer: &mut Producer, n: u64) -> u64 {
 fn a_producer_goes_on_through_changes_of_leaders() {
     let mut three = Three::new("goes");
     let mut producer = Producer::new(three.cluster(), PATIENCE).unwrap();
-    let done = AtomicBool::new(false);
+    let (done, count) = (AtomicBool::new(false), AtomicU64::new(0));
     let sent = thread::scope(|scope| {
         let sending = scope.spawn(|| {
             let mut n = 0;
             while !done.load(Ordering::Relaxed) {
                 assert_eq!(send(&mut producer, n), n, "lost, or there twice");
                 n += 1;
+                count.store(n, Ordering::Relaxed);
             }
             n
         });
-        for change in 0..12 {
+        // Twelve changes, and more if a slow disk needs the time.
+        let end = Instant::now() + PATIENCE;
+        for change in 0.. {
+            let enough = count.load(Ordering::Relaxed) > 30 || Instant::now() > end;
+            if change >= 12 && enough {
+                break;
+            }
             thread::sleep(Duration::from_millis(80));
             three.lead(0, change % 3 + 1, &[1, 2, 3]);
             three.tell(&[1, 2, 3]);
