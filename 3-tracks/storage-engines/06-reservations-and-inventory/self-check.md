@@ -16,4 +16,30 @@ Write an answer before reopening the lessons.
 12. Dijkstra scanned four times fewer arcs than Bellman-Ford and still ran slower. What did the profile show, and why did the fix help less than the arc counts suggested?
 13. Give one rebooking situation that min-cost flow, as built here, can't solve exactly, and say why.
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** Your overbooking allowance comes from years in which 5% of passengers didn't show up. After a new rule about refunds, it's only 1%. What happens if you change nothing?
+
+<details>
+<summary>One good answer</summary>
+
+The seats don't change, but the people come. With 5%, an allowance of six already meant that somebody was turned away on 56% of all full flights. With 1%, nearly everyone with a ticket stands at the gate, and it's nearly every full flight.
+
+So lower the allowance, perhaps to one or none, and work it out again with the new number, as in [lesson 01](lessons/01-sell-against-a-booking-limit.md). The lasting fix is to stop treating it as a constant. It rests on something that you can measure for each flight, and it should be recalculated when that moves. And check the price of being wrong on each side: an empty seat, or a night in a hotel.
+
+</details>
+
+**2.** The inventory moves from a child process to another machine: 0.5 ms for each question and answer. A search looks at ten legs. How long does it take now, and what do you do?
+
+<details>
+<summary>One good answer</summary>
+
+If each leg is a question of its own, 10 × 0.5 = 5 ms for the network alone, for work that takes microseconds. In one batch it's 0.5 ms, whether you ask about ten legs or fifty. Batching was already more than twice as fast over a pipe, and over a network it decides everything.
+
+The next step is to ask less often: keep a copy of what's available, and accept that it may be a second old. That's fine for a *search*. The hold still goes to the inventory, which checks again, and refuses if the seat is gone. So a stale search costs an apology, and never a double sale. [lesson 05](lessons/05-search-multi-leg-trips.md) for the numbers, [lesson 02](lessons/02-hold-seats-with-a-ttl.md) for the hold.
+
+</details>
+
 Use the [lessons](README.md) and [reference evidence](evidence/README.md) to check your reasoning.

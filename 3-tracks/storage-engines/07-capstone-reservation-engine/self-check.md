@@ -19,4 +19,19 @@ Write an answer before reopening the lessons.
 15. Pick two of the eleven negative controls. For each, name the bug, the check that catches it, and what would happen in production if nothing did.
 16. Why are most of the benchmark targets ratios and counts rather than times? Which one catches the regression lesson 06 fixed?
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+The payment provider normally answers within 100 ms. Today it takes up to three minutes, and a hold on a seat lasts two. What do your customers see, and what do you change today?
+
+<details>
+<summary>One good answer</summary>
+
+The leader waits 500 ms and calls again, with the same key, so nobody pays twice. But for some orders the answer comes after the hold is over. The seat may belong to somebody else by then, so the payment is refunded. In the [evidence](evidence/README.md), an order like this took seven calls, one charge and one refund. It's correct, and it's awful: people pay, wait, and get their money back without a seat.
+
+Today: make the hold longer than the provider's worst time, for example five minutes, and tell the customer "we're waiting for your bank". The price is that seats are blocked longer for people who only looked. If the provider gets even slower, stop selling and say so. That's kinder than refunds. [lesson 03](lessons/03-take-payment-with-a-saga.md)
+
+</details>
+
 Use the [lessons](README.md) and [reference evidence](evidence/README.md) to check your reasoning.

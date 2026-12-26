@@ -57,6 +57,21 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 03 | Which errors should open a database breaker, and which must not? | | |
 | 06 | Narrate the crash-and-redelivery gate step by step. Why does the effect happen once? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+PostgreSQL is away for twenty minutes, not for a second. Your queue allows three redeliveries, with 300 ms between them, and the circuit breaker works as designed. Where are the commands afterwards?
+
+<details>
+<summary>One good answer</summary>
+
+In the dead-letter queue, all of them, though not one was bad. Three redeliveries are used up in about a second. The breaker makes it worse: when it's open, each attempt fails at once, so the queue empties into the dead letters even faster.
+
+A limit on deliveries is made for *one* bad message among good ones. When everything fails, the messages aren't the problem. So while the storage breaker is open, stop taking messages. They wait in the queue, where they're safe. Let one through when the breaker allows a trial. And write the tool that brings dead letters back, before you need it. [lesson 04](lessons/04-bound-retries-and-route-dead-letters.md) for the limit, [lesson 05](lessons/05-stop-calling-a-failing-dependency.md) for the breaker.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

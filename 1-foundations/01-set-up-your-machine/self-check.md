@@ -28,3 +28,18 @@ If you did [Extend what you built](exercises.md#extend-what-you-built), answer t
 1. Which of your predictions was wrong, and what did you learn from it?
 2. `day1.exe` and `day1-arm64` came from the same `main.go`. What is different about the two files, and how did you check?
 3. A colleague's program runs on their laptop and fails on a server with `Exec format error`. What would you check first, and with which command?
+
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+You get a new laptop with an ARM processor. Yesterday's Go archive is still in your downloads folder, and its checksum passes. Is it the right file, and how do you find out before you install it?
+
+<details>
+<summary>One good answer</summary>
+
+The checksum only says that the file arrived just as the Go team published it. It says nothing about your machine. Two things have to match: what `uname -m` prints (`x86_64` or `aarch64`) and the name of the archive (`linux-amd64` or `linux-arm64`). A wrong one unpacks without any complaint, and fails only when you run it.
+
+So "the file is intact" and "it's the right file" are two questions, and you check both. [lesson 01](lessons/01-from-a-new-laptop-to-a-running-program.md) has both archives with their checksums.
+
+</details>

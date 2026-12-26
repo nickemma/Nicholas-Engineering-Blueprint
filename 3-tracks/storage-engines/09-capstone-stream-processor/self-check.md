@@ -23,4 +23,34 @@ Write an answer before reopening the lessons.
 19. A broker is back after a millisecond with an empty disk. Why did all three copies lose everything, and which sentence in your design should have warned you?
 20. Pick two of the eleven negative controls. For each, name the bug, the test that finds it, and what a customer would notice if nobody did.
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** Your three brokers move to London, Frankfurt and Lagos, 180 ms from the other two. All copies are in sync. What happens to your producers, and what are your choices?
+
+<details>
+<summary>One good answer</summary>
+
+Each batch waits for the slowest copy on the list, so for every producer it takes 180 ms and more, also for one in London. Three choices, and each gives up something:
+
+- Leave Lagos off the list. It copies as fast as it can, and is some hundred milliseconds behind. If London *and* Frankfurt are gone, the last batches are missing.
+- Keep it on the list, and let producers send several batches without waiting. The speed comes back, and each single answer still takes 180 ms.
+- Give partitions leaders near their producers. That saves the producer's own trip, and not the wait for the copies.
+
+Look at the session as well: 1.5 seconds is short for a line over an ocean, and a needless change of leaders costs more there. [lesson 01](lessons/01-copy-a-partition.md) for the list, [lesson 02](lessons/02-decide-who-leads.md) for the session, [lesson 06](lessons/06-measure-it-against-kafka.md) for what waiting costs.
+
+</details>
+
+**2.** One broker is down for a day, for repairs. Then a second one fails. The third is healthy and has every record that was ever promised. What works, what doesn't, and is that right?
+
+<details>
+<summary>One good answer</summary>
+
+Nothing can be written. The list has one copy left, and you've decided that two must have a batch before it's promised. The third broker still leads, and shows what's there.
+
+You could allow writing with one copy, and the shop would stay open. But each new record would be on a single disk, on the very day when disks are failing. For a bill, refusing is right. For a page-view counter it isn't. It's a setting for each kind of data, and somebody should decide it *before* that day. And the real mistake was earlier: a day of repairs with only two brokers left leaves no room for a surprise. Add a fourth first. [lesson 01](lessons/01-copy-a-partition.md) and [lesson 02](lessons/02-decide-who-leads.md)
+
+</details>
+
 Use the [lessons](README.md) and [reference evidence](evidence/README.md) to check your reasoning.

@@ -55,7 +55,6 @@ Answer from your own code and evidence. A term's definition is not enough: predi
 
 ## From memory
 
-
 Close the lessons. Use your own diagrams, code and retained measurements.
 
 1. Trace one request through JWT verification, token reservation, waiting, prefill, decode, streaming completion and settlement. Mark every deadline and capacity bound.
@@ -70,5 +69,31 @@ Close the lessons. Use your own diagrams, code and retained measurements.
 10. Show a duplicated Ray task result causing no duplicate durable effect. Explain what is still lost with an in-memory actor.
 11. On a GPU, show a partial-block kernel check and repeated transfer/matmul completion timings. Without a GPU, explain the method and mark the results not measured.
 12. Present one supported, one inconclusive/contradicted and one unmeasured claim from the report. State what evidence would change each verdict.
+
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** Your users attach documents now. Prompts grow from 200 tokens to 8,000, and the number of requests stays the same. What changes in your model server, and what do you change?
+
+<details>
+<summary>One good answer</summary>
+
+Three things grow by a factor of forty. The time to read the prompt, so the first word comes much later. The memory for the cache of keys and values, which has room for each token of each running request. And the tokens that each request takes from its customer's budget. A server with four slots may suddenly have room for one.
+
+So the old knee is worthless: measure again, with the new prompts. Admit by tokens and not by requests, because two requests aren't the same size any more. Set a limit for the length, and refuse above it with a clear message, rather than running out of memory in the middle of somebody's answer. And ask whether the whole document has to be in there. [lesson 01](lessons/01-what-a-model-server-does.md) for the memory, [lesson 03](lessons/03-batching-concurrency-and-the-knee.md) for the knee, [lesson 04](lessons/04-put-an-admission-boundary-on-switchyard.md) for the budget.
+
+</details>
+
+**2.** Traffic can triple within ten seconds. Your autoscaler watches the queue, and a new replica needs 90 seconds until it's ready. Does it help?
+
+<details>
+<summary>One good answer</summary>
+
+Not against this. For 90 seconds you have the old number of replicas and three times the requests. The queue grows, clients give up and try again, and when the new replicas arrive, they work on answers that nobody is waiting for.
+
+What helps in the first minute has to be there *before*: some replicas in reserve, or a limit that refuses early and says when to come back. Then scaling takes over. You can also make the 90 seconds shorter, by having weights and image on the node already. Look at which phase takes longest before you choose. [lesson 06](lessons/06-deploy-a-slow-starting-dependency.md) for the phases, [lesson 04](lessons/04-put-an-admission-boundary-on-switchyard.md) for the limit.
+
+</details>
 
 Pass when you can predict each failure before running it, reproduce the relevant evidence, and explain every remaining limit. Return to the [module](README.md) for any lesson you can't yet defend. Questions on lessons 11 and 13 apply if you did those optional lessons.

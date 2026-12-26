@@ -61,6 +61,21 @@ Close the lessons. Without notes:
 4. Start `sleep 300` in the background, stop it with `SIGTERM`, and print its exit code.
 5. Sketch, in shell, the five steps of a rotator that keeps three copies, compresses all but the newest, and loses no lines. Then explain each step's reason in one sentence.
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+The program that writes the log is bought software. It doesn't react to `SIGHUP`, and nobody can change it. Now it writes fifty times as much as before. How do you rotate its log?
+
+<details>
+<summary>One good answer</summary>
+
+Renaming alone loses nothing, but it doesn't help either: the program goes on writing into the renamed file, because it still has it open. Copying and then truncating works without the program's help, and loses every line that's written between the two steps. At fifty times the speed, that's fifty times as many.
+
+Two better ways: let the program write to a pipe, and rotate in a small program of your own at the other end. Or rename the file and restart the writer at a quiet moment. If neither is possible, copy and truncate, but say out loud that lines will be missing, and measure how many. [lesson 07](lessons/07-rotating-a-log-without-losing-a-line.md) shows the loss, and the [evidence](evidence/README.md) has a gate run in which the copying rotator fails for it.
+
+</details>
+
 ## After the extensions
 
 If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:

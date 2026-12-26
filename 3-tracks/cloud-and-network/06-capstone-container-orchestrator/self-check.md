@@ -32,4 +32,30 @@ Write an answer before reopening the lessons.
 28. Four times in this capstone, "I don't know" was nearly taken for "no". Name them, and say what each would have cost.
 29. Name three things that a real cluster on real machines can do to this design, and that your laptop never showed you.
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** You use `pack`, and your ten nodes are 86% full. That saves money. One node fails, and all is well. A week later, two fail at once. What happens?
+
+<details>
+<summary>One good answer</summary>
+
+Count in nodes. The first time, 0.86 of a node had to find a place, and the nine others had 9 × 0.14 = 1.26 free. That worked. With two gone, it's 1.72, and the other eight have 1.12. A third of these replicas has nowhere to go, and waits.
+
+So "how full may we be?" depends on how many nodes you want to be able to lose at once. For two of ten, it's about 80% at most, and less in practice, because the free space is in small pieces that a big container doesn't fit into. Decide also *who* waits, if some have to. And note what `pack` costs when things go wrong: its fullest node had 21 replicas and not 15, so each failure hits more at once. [lesson 02](lessons/02-decide-where-it-goes.md)
+
+</details>
+
+**2.** Some nodes move to a site with a bad line that's gone for five seconds now and then. Your lease is two seconds. What will you see, and what do you change?
+
+<details>
+<summary>One good answer</summary>
+
+After two seconds, the control plane takes the node for dead and starts its replicas elsewhere, in the [evidence](evidence/README.md) within 2.3 seconds. Then the line is back, and for a moment there are too many. It repeats with each interruption: containers start and stop all the time, though nothing was ever broken. For a service where only one copy may run, it's worse, because for a while there are two.
+
+Give these nodes a longer lease, ten seconds or more. The price is that a node that's really dead is also replaced later. The door in front helps less than you'd think. A dead node refuses the connection, and the door tries another replica at once. Over a line that's gone, nothing comes back at all, not even a refusal. So the door needs a short limit for the connection. And a `POST` that was already on its way may have arrived, so it can't simply be sent again. In the reference's test with a frozen node, two of 1,000 were lost like this. [lesson 03](lessons/03-keep-what-was-asked-for.md) for the lease, [lesson 04](lessons/04-put-a-door-in-front.md) for the door.
+
+</details>
+
 Use the [lessons](README.md) and [reference evidence](evidence/README.md) to check your reasoning.

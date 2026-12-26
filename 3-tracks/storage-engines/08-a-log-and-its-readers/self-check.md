@@ -23,4 +23,30 @@ Write an answer before reopening the lessons.
 19. The gate's first check for the sync order passed on a broken copy. Why? And what had to change, the code or the check?
 20. "Our pipeline is exactly once." Which two questions do you ask?
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** The machines that send reports are on ships now, and may be offline for three days. Bills are per hour. What do you do with `disorder`, `lateness` and `idle`?
+
+<details>
+<summary>One good answer</summary>
+
+Don't wait three days with the first total, or everyone's bill is three days late because of one ship. Keep `idle` short, so that a silent ship holds nobody up. The first total comes on time, and may be too low.
+
+`lateness` has to cover the three days, and that's where you pay: every hour of every customer stays in memory, and in each checkpoint, for 72 hours more. Work that out before you promise it. And the customer has to know that a total can still change for three days, so a bill that's final can be sent on the fourth. What comes even later is counted as too late, and somebody looks at it. [lesson 07](lessons/07-which-hour-does-it-belong-to.md), with five settings side by side, and [lesson 08](lessons/08-state-that-survives.md) for the checkpoint.
+
+</details>
+
+**2.** The new server has a disk with a battery. A sync takes 0.1 ms and not 4. Is all the work with batches and shared syncs still worth it?
+
+<details>
+<summary>One good answer</summary>
+
+Less, and you can work out where. One producer with one record at a time gets about 10,000 a second now, where it had 270. If that's enough, simple code is fine. With 64 producers, a shared sync gave 34 times as much as a sync for each. That factor shrinks, because waiting for the disk is no longer most of the work.
+
+Batches still save something else: a system call, a checksum and a header for each record. So measure again with the new disk, and keep what still pays. One thing doesn't change at all: the answer comes after the sync. A quick disk makes a promise cheaper, and never unnecessary. [lesson 02](lessons/02-write-many-records-at-once.md)
+
+</details>
+
 Use the [lessons](README.md) and [reference evidence](evidence/README.md) to check your reasoning.
