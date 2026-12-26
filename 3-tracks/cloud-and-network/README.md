@@ -1,6 +1,6 @@
 # Track: Cloud and network
 
-> About 27 weeks: 13 of its own, plus 14 in shared units · Builds on: the end of the core · Status: ready
+> About 27–33 weeks: 13–19 of its own, depending on the capstone you pick, plus 14 in shared units · Builds on: the end of the core · Status: ready
 
 ## Who it's for
 
@@ -27,3 +27,7 @@ Skip any you've already done on another track.
 | [02 A Rust edge proxy](02-rust-edge-proxy/README.md) | L4/L7, connection pooling, circuit breaking; then Envoy beside it on the same benchmark |
 | [03 The proxy's control plane](03-proxy-control-plane/README.md) | Config push, health checks, mTLS rotation, a sidecar, OpenBao, signed webhooks and SSRF, eBPF/XDP |
 | [04 Capstone: a programmable edge proxy](04-capstone-programmable-edge-proxy/README.md) | Benchmarked for requests per second, memory and zero-downtime reloads |
+| [05 Containers from the kernel up](05-containers-from-the-kernel-up/README.md) | Namespaces, cgroups, images by digest, overlayfs, a network without root, seccomp, in a runtime you write in Rust. Only if you pick the container orchestrator |
+| [06 Capstone: a container orchestrator](06-capstone-container-orchestrator/README.md) | An agent, a scheduler and a door: placing by requests, leases, rollouts that lose nothing, checked through chaos |
+
+**Pick one capstone:** the programmable edge proxy (04), or the container orchestrator (05, then 06). Both come after parts 01–03.

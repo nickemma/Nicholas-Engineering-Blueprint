@@ -1,0 +1,30 @@
+-- v1 to v2
+took 2.0 s
+1000 requests: p50 1.6 ms, p99 2.6 ms, slowest 10.0 ms
+    597  v2
+    403  v1
+-- back to v1, and every request takes a second
+took 1.6 s
+350 requests: p50 1002.5 ms, p99 1004.2 ms, slowest 1028.3 ms
+    262  v1
+     50  v2
+     38  FAILED: 502 Bad Gateway
+-- v3, which never works
+web  4 of 4 ready  6632c790
+  web-aqi6xz  7e0d9d66  c  ready     127.0.1.3:20002  
+  web-i222kx  7e0d9d66  a  ready     127.0.1.1:20003  
+  web-lqrttp  7e0d9d66  b  ready     127.0.1.2:20003  
+  web-qukn5r  6632c790  b  starting  127.0.1.2:20004  
+  web-uocqgv  7e0d9d66  a  ready     127.0.1.1:20004  
+took 3.1 s
+1000 requests: p50 1.6 ms, p99 2.2 ms, slowest 5.9 ms
+   1000  v1
+-- back to v1
+took 0.2 s
+600 requests: p50 1.6 ms, p99 2.3 ms, slowest 3.3 ms
+    600  v1
+-- v2, and orchd dies halfway
+took 3.0 s
+1400 requests: p50 1.6 ms, p99 2.3 ms, slowest 2.5 ms
+    806  v2
+    594  v1

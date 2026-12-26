@@ -85,6 +85,8 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "3-tracks/cloud-and-network/02-rust-edge-proxy": docker, // the Envoy comparison
   "3-tracks/cloud-and-network/03-proxy-control-plane": root, // XDP on a veth pair
   "3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy": docker, // the Envoy comparison
+  "3-tracks/cloud-and-network/05-containers-from-the-kernel-up": laptop, // rootless, with systemd and cgroups v2
+  "3-tracks/cloud-and-network/06-capstone-container-orchestrator": laptop, // the same
 };
 
 // Practice areas are reading, drills and small scripts: any laptop, for the

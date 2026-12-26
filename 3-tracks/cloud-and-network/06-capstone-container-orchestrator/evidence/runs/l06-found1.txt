@@ -1,0 +1,37 @@
+seed 5
+   0.0  freeze node b
+   1.7  kill orchd
+   1.7  b is back
+   2.8  plug node a
+   5.1  orchd is back
+   6.8  a is back
+   7.6  freeze node c
+   8.3  stick web-smm3e3
+   9.0  roll out v2
+   9.3  c is back
+  10.4  crash web-34zhbh
+  11.0  crash web-37dfo4
+  12.8  stick web-37dfo4
+  14.0  kill orchd
+  15.1  plug node b
+  17.0  b is back
+  17.3  orchd is back
+  17.6  freeze node c
+  20.0  stick web-bra4ws
+  20.7  c is back
+  21.8  plug node a
+  22.9  kill orchd
+  24.2  orchd is back
+  25.4  a is back
+  25.5  stick web-34zhbh
+  26.7  plug node c
+  28.8  crash web-37dfo4
+  28.9  c is back
+  29.2  crash web-pggf6j
+  30.1  quiet: as it was asked for after 0.0 s
+3500 requests: p50 1.8 ms, p99 3.2 ms, slowest 3002.0 ms
+   2451  v2
+   1048  v1
+      1  FAILED: 502 Bad Gateway
+events: 1 rollout, 4 crash, 4 stick, 4 plug, 3 freeze, 3 orchd
+FAILED: requests were lost

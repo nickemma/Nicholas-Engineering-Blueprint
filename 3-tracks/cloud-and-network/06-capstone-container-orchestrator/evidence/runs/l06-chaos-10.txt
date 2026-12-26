@@ -1,0 +1,36 @@
+seed 10
+   0.0  freeze node b
+   0.7  b is back
+   1.3  crash web-oyjtob
+   3.0  kill orchd
+   3.3  plug node a
+   5.3  a is back
+   7.2  orchd is back
+   7.4  roll out v2
+   7.9  stick web-mnq6qj
+   9.7  stick web-v6wsps
+  11.1  crash web-e4pv4l
+  13.1  freeze node c
+  13.4  crash web-pvezfj
+  14.5  crash web-z4fdwu
+  15.3  c is back
+  15.6  plug node c
+  16.4  c is back
+  16.9  crash web-jfgnkt
+  17.2  plug node c
+  19.1  c is back
+  20.5  roll out v1
+  21.8  stick web-hmkuq6
+  22.2  roll out v2
+  24.2  crash web-yoawlv
+  26.2  plug node b
+  27.2  roll out v1
+  27.8  b is back
+  28.0  kill orchd
+  30.8  orchd is back
+  32.8  quiet: as it was asked for after 2.0 s
+3500 requests: p50 1.6 ms, p99 2.5 ms, slowest 2169.5 ms
+   2048  v2
+   1452  v1
+events: 4 rollout, 6 crash, 3 stick, 4 plug, 2 freeze, 2 orchd
+ok: nothing is left

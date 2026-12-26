@@ -84,6 +84,7 @@ Each track ends with the system the track ships. It's built on Switchyard's core
 | Storage engines | [A distributed key-value store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | YCSB workloads, with crash-recovery proofs |
 | Storage engines | [A reservation engine](3-tracks/storage-engines/07-capstone-reservation-engine/README.md) | Hold throughput and entries per save, follower search, time to rebook a closed hub, with invariants checked through chaos |
 | Cloud and network | [A programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | Requests per second, memory, zero-downtime reloads |
+| Cloud and network | [A container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) | Requests lost in rollouts, time to replace a dead node, how full each strategy fills a cluster, time to place 3,000 replicas, with promises checked through chaos |
 
 ### Engineering rules the code follows
 
@@ -184,7 +185,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
      ┌──────────┼──────────────┐
      ▼          ▼              ▼
  AI INFRA    STORAGE       CLOUD & NETWORK
- (~36–41 wk) (~29–33 wk)   (~27 wk)
+ (~36–41 wk) (~29–33 wk)   (~27–33 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
 
@@ -282,7 +283,7 @@ Pick one. Each lists the shared units it needs.
 | [06 Reservations and inventory](3-tracks/storage-engines/06-reservations-and-inventory/README.md) | A Rust seat inventory with nested booking limits and expiring holds, multi-leg search over a schedule graph, and rebooking with min-cost flow. Only if you pick the reservation engine | Match brute force on limits, search and rebooking, agree across a stalled replica, and catch seven deliberate bugs, from own-nest availability to Dijkstra without potentials | 3 | Ready |
 | [07 Capstone: a reservation engine](3-tracks/storage-engines/07-capstone-reservation-engine/README.md) | A three-peer Raft booking system with checkpoint files, a payment saga, and a Kafka-fed rebooking service. Instead of 05 | Keep every leg at its booking limit through leader kills, a partition and faulty payments, finish a rebooking whose service died halfway, meet targets set from measurements, and catch eleven deliberate bugs | 2.5 | Ready |
 
-**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~27 weeks with units). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
+**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~27–33 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -290,6 +291,8 @@ Pick one. Each lists the shared units it needs.
 | [02 A Rust edge proxy](3-tracks/cloud-and-network/02-rust-edge-proxy/README.md) | An L4/L7 proxy with pooling and circuit breaking, benchmarked against Envoy | Verify TCP half-close, HTTP routing and connection reuse, and fault isolation and breaker recovery with loopback origins | 4 | Ready |
 | [03 The proxy's control plane](3-tracks/cloud-and-network/03-proxy-control-plane/README.md) | Config push, health checks, mTLS rotation, a sidecar, signed webhooks, eBPF/XDP | Verify request continuity across route updates, reject a peer with the wrong identity, and check webhook and key rotation. Plus a required [review lab](3-tracks/cloud-and-network/03-proxy-control-plane/review-lab.md): review a tenant-routing pull request whose tests pass, then fix it until bad, old and frequent tables leave requests and memory unharmed | 3 | Ready |
 | [04 Capstone: a programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | A standalone programmable edge proxy with performance evidence and a design record | Verify in-flight requests survive reload and rollback, account for every load-test request, and rebuild from the export | 2 | Ready |
+| [05 Containers from the kernel up](3-tracks/cloud-and-network/05-containers-from-the-kernel-up/README.md) | `rb`, a rootless container runtime in Rust: namespaces, `pivot_root`, cgroups, layers pulled by digest and stacked with overlayfs, a network, and a hand-written seccomp filter. Only if you pick the container orchestrator | Run real images without root, refuse six hostile archives, leave nothing behind after `kill -9`, and catch ten deliberate bugs, from an open file handed on to a group that outlives its container | 5 | Ready |
+| [06 Capstone: a container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) | A Rust agent on each node, a Go control plane that places, repairs and rolls out, and a door that follows the replicas. The nodes are processes on your laptop. Instead of 04 | Replace a dead node's replicas, move nothing when the control plane restarts, roll out under load without a lost request, keep every promise through random faults, and catch twelve deliberate bugs, from impatience after a restart to stopping a replica that's still answering | 2.5 | Ready |
 
 Track parts' weeks are estimates until each part is outlined. **Coming later:** security engineering, ML systems and GPU performance, kernel and OS, and embedded tracks ([coming-soon.md](3-tracks/coming-soon.md)).
 
