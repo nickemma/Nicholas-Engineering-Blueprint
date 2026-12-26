@@ -1308,14 +1308,20 @@ fn a_group_loses_nothing_when_a_member_dies() {
     }
 
     let done = Mutex::new(BTreeSet::new());
-    let finished = || done.lock().unwrap().len() == 400;
+    // Done isn't enough: if a partition moves just before the commit, somebody has to do the
+    // last portion again.
+    let finished = |client: &mut Client| {
+        let places = client.places("g").unwrap();
+        places.iter().all(|place| place.position == 100)
+    };
     let started = Instant::now();
     thread::scope(|scope| {
         for n in 0..3 {
             let (done, finished) = (&done, &finished);
             scope.spawn(move || {
                 let mut consumer = Consumer::new(address, "g", session / 4).unwrap();
-                while !finished() && started.elapsed() < Duration::from_secs(20) {
+                let mut client = Client::connect(address).unwrap();
+                while !finished(&mut client) && started.elapsed() < Duration::from_secs(20) {
                     let found = consumer.poll().unwrap();
                     if n == 0 && !found.is_empty() {
                         return; // It took work and dies, without a word to anyone.
@@ -1621,6 +1627,8 @@ The first test lets five members come, leave and die for 150 rounds, and restart
 - A commit with the old number is refused, and one with the new number works.
 
 The second one uses real connections. Three members share 400 records. One takes a portion and dies without a word. In the end, all 400 were done.
+
+Look at when it stops: not when all records are done, but when all *positions* are at the end. Its first version stopped at the former, and it passed on a quiet machine. With six copies running at once, it failed 12 times out of 30. A member did the last records, its partition moved before it could commit, and the test was over before anybody could do that portion again. The code was right, and the test had asked too early. If a test fails once in a while, don't run it again until it's green. Load the machine, and it will fail often enough to be understood.
 
 ### Step 5: Put a worker to sleep
 
