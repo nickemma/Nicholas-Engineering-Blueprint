@@ -111,8 +111,12 @@ jobs:
           docker exec ${{ job.services.postgres.id }} psql -U switchyard -c "ALTER SYSTEM SET max_prepared_transactions = 10"
           docker restart ${{ job.services.postgres.id }}
           until docker exec ${{ job.services.postgres.id }} pg_isready -U switchyard; do sleep 1; done
-      - name: Install the protobuf compiler, PostgreSQL client, gdb, and strace
-        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler postgresql-client gdb strace
+      - name: Install the protobuf compiler, PostgreSQL client, gdb, strace, and slirp4netns
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler postgresql-client gdb strace slirp4netns
+      - name: Let user namespaces have their powers
+        # Containers from the kernel up starts containers without root. Ubuntu
+        # allows the namespace, then refuses the mounts and the hostname in it.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Write core files next to the crashing program
         # Core 06 lesson 15's gate reads a core with gdb. The runner pipes
         # cores to a handler by default, so no file would appear.

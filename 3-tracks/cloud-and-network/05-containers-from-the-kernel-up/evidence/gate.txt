@@ -1,0 +1,93 @@
+== runbox (Rust)
+
+running 3 tests
+...
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+
+running 11 tests
+...........
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
+
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+
+running 10 tests
+..........
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+
+
+running 11 tests
+...........
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+
+running 8 tests
+........
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+
+running 8 tests
+......layer e33bd7ca48cf, 3789488 bytes
+..
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.69s
+
+
+running 9 tests
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+
+
+running 12 tests
+............
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.47s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== a made-up image, from a registry on this machine
+ok  pulled 3 layers by digest, in 1.3 s
+ok  kept the token to itself, and went on after a broken download
+ok  refused 6 hostile images, and none reached a file outside
+ok  stacked the layers: replaced, removed, started again, and no program that runs as you
+ok  ran 8 at once from the same layers, each with changes of its own
+ok  found itself alone, with 8 powers out of 41
+ok  couldn't use a file that you left open, or write to a read-only volume
+ok  stopped at its limits, and said which one it was
+ok  answered 8 clients with 1 MB each, on a port for this machine only
+ok  didn't reach what listens on 127.0.0.1 here
+ok  said goodbye when it was asked to stop
+ok  left nothing behind, not even when rb was killed
+a container starts and ends in 22 ms, and with a network in 88 ms
+== negative controls
+negative control: memory in the child -> left: 99
+negative control: old root kept -> no_mount_of_ours_is_left
+negative control: half a container killed -> still here
+negative control: links followed outside -> a_link_leads_nowhere_outside
+negative control: layer not compared -> a_layer_must_be
+negative control: layers upside down -> case 0
+negative control: port open to everybody -> it_is_published_for_this_machine_only
+negative control: any kind of processor -> a 32-bit call
+negative control: open files handed on -> the secret leaked in
+negative control: dead groups kept -> the dead one's group is still there
+runtime gate: pass
