@@ -1,0 +1,10 @@
+Ben's seconds     9:00  10:00  11:00  12:00
+he used           7200   7200   7200   7200
+by arrival        6590   7800   7200   7200
+
+disorder  lateness  idle    9:00 told at     corrected   too late
+   0 min     0 min   5 min  6590 at 10:00    590 at 10:30   50 s
+   1 min     0 min   5 min  6600 at 10:01    590 at 10:30   10 s
+   1 min    60 min   5 min  6600 at 10:01    7200 at 10:30    0 s
+   1 min     0 min  60 min  7200 at 10:30    -              0 s
+  45 min     0 min  60 min  7200 at 10:45    -              0 s

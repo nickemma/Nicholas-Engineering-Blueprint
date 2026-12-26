@@ -1,0 +1,20 @@
+20000 bookings, 49545 passengers on 868 flights
+
+LHR closed 1h: 541 groups, 1351 passengers stranded
+  greedy            4.46 ms  cost  3245981  no seat  381  paths     0  arcs scanned         0
+  bellman-ford     32.02 ms  cost  3077807  no seat  381  paths   608  arcs scanned   9890623
+  dijkstra         34.00 ms  cost  3077807  no seat  381  paths   593  arcs scanned   2347094
+
+LHR closed 4h: 727 groups, 1806 passengers stranded
+  greedy            5.86 ms  cost  5697881  no seat  700  paths     0  arcs scanned         0
+  bellman-ford     73.05 ms  cost  5176333  no seat  700  paths   849  arcs scanned  20036270
+  dijkstra         60.16 ms  cost  5176333  no seat  700  paths   857  arcs scanned   4427262
+
+LHR closed 8h: 1040 groups, 2615 passengers stranded
+  greedy            8.21 ms  cost  9245642  no seat 1196  paths     0  arcs scanned         0
+  bellman-ford    114.81 ms  cost  8551820  no seat 1196  paths  1206  arcs scanned  34802675
+  dijkstra        106.94 ms  cost  8551820  no seat 1196  paths  1203  arcs scanned   8242956
+DXB closed 8h: 1498 groups, 3736 passengers stranded
+  greedy           17.92 ms  cost 11024119  no seat 1137  paths     0  arcs scanned         0
+  bellman-ford    312.99 ms  cost  9932707  no seat 1137  paths  1811  arcs scanned  98594952
+  dijkstra        255.20 ms  cost  9932707  no seat 1137  paths  1809  arcs scanned  21035052

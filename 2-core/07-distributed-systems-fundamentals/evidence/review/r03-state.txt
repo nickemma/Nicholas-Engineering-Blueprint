@@ -1,0 +1,9 @@
+$ w=$W/klog/target/debug/metad-wal; d=$W/drive.py; mkdir -p /tmp/snap && cd /tmp/snap && rm -rf peer.klog* saved && python3 $d $w peer.klog save 1 120 snapshot save 121 150 && mkdir saved && cp peer.klog peer.klog.snap saved/ && wc -c peer.klog*
+replayed 0 records: term 0, vote 0, 0 entries, digest 9640ae51c240
+save 1 to 120 acknowledged: term 120, vote 1, 120 entries, digest 4f167d14a86f
+snapshot acknowledged: term 120, vote 1, 120 entries, digest 4f167d14a86f
+save 121 to 150 acknowledged: term 150, vote 1, 150 entries, digest e867968a1a47
+ 6831 peer.klog
+15595 peer.klog.snap
+22426 total
+[exit 0]

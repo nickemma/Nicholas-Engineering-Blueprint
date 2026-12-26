@@ -38,6 +38,10 @@ The [automated gate](gate/README.md) starts three Linux peers with separate logs
 - The restarted peer recovers the verified prefix, reports the torn bytes it trimmed, and catches up to the committed state. Both acknowledged writes are still readable through the client API after healing. Each peer's `klog` passes its integrity check. A separate run with a corrupted complete record checks startup refusal and byte preservation.
 - A companion run lets the isolated leader finish a local append and checks that the client still receives no success. This run must fail on a deliberately broken build that acknowledges after a local append, before quorum commit. The harness owns the processes it kills and uses temporary files and Unix sockets, so the gate runs without root, containers, or cloud services.
 
+## Review lab (required)
+
+A teammate's pull request adds snapshots to your `metad`, so a restart no longer replays every save since the cluster began. Its tests pass, and so does the module's gate. Review it before you change anything: read the diff, kill the writer at chosen points with `strace`, model a power cut, and write `REVIEW.md` with a reproduction for each finding. Then run the lab's gate, fix the code until it passes, and compare your review with a worked one. The module is done when both gates pass. [Review lab](review-lab.md) · [How to review a change](../../review-labs/README.md)
+
 ## What good looks like
 
 What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.

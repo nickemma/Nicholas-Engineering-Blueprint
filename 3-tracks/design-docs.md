@@ -1,6 +1,6 @@
 # Write the design before you build
 
-> For the three capstones · ~2 h before the capstone's lesson 01, ~1 h after its gate passes
+> For every capstone · ~2 h before the capstone's lesson 01, ~1 h after its gate passes
 
 Each capstone's lessons show you a design and then build it. That's a good way to learn how something is built, and a poor way to learn how to **decide** what to build: by the time you see the lesson's answer, you can't tell whether you'd have reached it.
 

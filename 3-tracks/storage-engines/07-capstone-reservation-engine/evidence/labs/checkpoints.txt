@@ -1,0 +1,13 @@
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 0fa9828500a4d9ab-f03a8fb64e0cc3b9
+peer 2: applied 279, digest 0fa9828500a4d9ab-f03a8fb64e0cc3b9
+peer 3: applied 279, digest 0fa9828500a4d9ab-f03a8fb64e0cc3b9
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140167824}}
+fetched peer=3 index=320 from=2 bytes=39927 in=15ms
+peer 1: applied 354, digest cdc382950089c738-2b0f0fc28727c268
+peer 2: applied 354, digest cdc382950089c738-2b0f0fc28727c268
+peer 3: applied 354, digest cdc382950089c738-2b0f0fc28727c268
+checkpoint 320: identical on all three peers {'inventory.json': '2cb1204f71f0e8dd', 'orders.json': '01196801e37f8a25'}
+restored peer=3 checkpoint=320
+after restart: all three at applied 369, digest 8e2a29f970462002-906054cae5281325

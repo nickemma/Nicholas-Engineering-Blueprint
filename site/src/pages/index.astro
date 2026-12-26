@@ -1,7 +1,8 @@
 ---
-// The landing page (UI Mockup, top left): "Learn to build real systems". No
-// pricing. Below the hero: the three ways of learning
-// (learn, experiment, build), a live simulation, the route and the tracks.
+// The landing page (UI Mockup, top left), with the hero "Build real systems.
+// Develop senior judgment." No pricing. Below the hero: the three ways of
+// learning (learn, experiment, build), the three judgment practices, two live
+// simulations, the route and the tracks.
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource/atkinson-hyperlegible/400.css";
@@ -10,6 +11,7 @@ import "../styles/app.css";
 import "../styles/shell.css";
 import Head from "../components/Head.astro";
 import Icon from "../components/Icon.astro";
+import FlashSaleLab from "../islands/FlashSaleLab.tsx";
 import RaftCluster from "../islands/RaftCluster.tsx";
 import { LandingActions } from "../app/shell.tsx";
 import { catalog } from "../lib/catalog.ts";
@@ -36,6 +38,7 @@ const core = c.stages.find((s) => s.name === "The core")!;
         <a href="/library/">Curriculum</a>
         <a href="/path/">Paths</a>
         <a href="/projects/">Projects</a>
+        <a href="/review-labs/">Review labs</a>
       </nav>
       <div class="land-actions">
         <LandingActions client:load />
@@ -46,8 +49,8 @@ const core = c.stages.find((s) => s.name === "The core")!;
       <section class="land-hero">
         <div class="land-copy">
           <span class="badge pill">{SITE_TAGLINE}</span>
-          <h1>Learn to build<br />real systems</h1>
-          <p class="land-lede">A structured, hands-on path to systems, distributed systems and AI infrastructure: from the foundations to senior-level engineering. Go control planes, Rust data planes, on your own machine.</p>
+          <h1>Build real systems.<br />Develop senior judgment.</h1>
+          <p class="land-lede">A structured, hands-on path to systems, distributed systems and AI infrastructure, from the foundations to senior-level engineering, on your own machine. Go for the control plane, Rust for the data plane, Python for measurement and ML.</p>
           <div class="hero-actions">
             <a class="btn primary" href="/welcome/">Start learning free <Icon name="arrow-right" size={16} /></a>
             <a class="btn" href="/library/">Explore the curriculum</a>
@@ -98,6 +101,34 @@ const core = c.stages.find((s) => s.name === "The core")!;
         </div>
       </section>
 
+      <section class="land-section" aria-labelledby="judgment">
+        <h2 id="judgment">Code is cheap. Judgment is the job.</h2>
+        <p class="land-sub">An AI assistant can write the code. Deciding whether it's safe to ship, what to fix first when production breaks, and which trade-off to make is the work that's left. Three kinds of practice train it, and a gate checks each one by measuring the system, not by asking questions.</p>
+        <div class="grid three">
+          <div class="mode">
+            <Icon name="list-checks" size={26} />
+            <h3>PR review gates</h3>
+            <p>Review a pull request whose tests pass. Write the review first, with a reproduction for every finding, then fix the code until a gate measures it safe under load, faults and crashes. Required in Core 01, Core 07 and Cloud and network 03.</p>
+            <a class="link" href="/review-labs/">Review labs <Icon name="arrow-right" size={16} /></a>
+          </div>
+          <div class="mode">
+            <Icon name="flame" size={26} />
+            <h3>Owner triage</h3>
+            <p>Inherit a running Switchyard with several problems at once and a handoff note full of noise. Decide what to fix first and what to leave alone, write it down, then fix it while a gate triggers each fault.</p>
+            <a class="link" href="/ownership/">Production ownership <Icon name="arrow-right" size={16} /></a>
+          </div>
+          <div class="mode">
+            <Icon name="file" size={26} />
+            <h3>Decision records</h3>
+            <p>Write your own design before each capstone and check it against what you built. Record each decision with the alternatives you rejected and the evidence behind it, as Core 08's ADR does.</p>
+            <span class="mode-links">
+              <a class="link" href="/3-tracks/design-docs/">Design docs <Icon name="arrow-right" size={16} /></a>
+              <a class="link" href="/2-core/08-shipping-safely/adr/">Core 08's ADR <Icon name="arrow-right" size={16} /></a>
+            </span>
+          </div>
+        </div>
+      </section>
+
       <section class="land-section land-try" aria-labelledby="try">
         <div class="land-try-copy">
           <h2 id="try">Try it now: break a Raft cluster</h2>
@@ -107,26 +138,43 @@ const core = c.stages.find((s) => s.name === "The core")!;
         <div class="sim-slot"><RaftCluster client:visible nodes="3" /></div>
       </section>
 
+      <section class="land-section land-try" aria-labelledby="sale">
+        <div class="land-try-copy">
+          <h2 id="sale">Then break a flash-sale seat engine</h2>
+          <p class="land-sub">Lagos, London and New York sell the last two seats on one flight while buyers check out at once. Cut Lagos off from both. With last-write-wins, each side keeps selling and confirms more tickets than the booking limit. With a Raft quorum, Lagos refuses and the majority keeps selling, at the cost of slower checkouts. Core 07 builds that quorum.</p>
+          <a class="link" href="/2-core/07-distributed-systems-fundamentals/lessons/02-elect-a-leader-with-a-quorum/">Build it in Core 07, lessons 02 to 04 <Icon name="arrow-right" size={16} /></a>
+        </div>
+        <div class="sim-slot"><FlashSaleLab client:visible /></div>
+      </section>
+
       <section class="land-section" aria-labelledby="route">
         <h2 id="route">One route, from the foundations up</h2>
         <ol class="path-cards land-path">
           <li><a href="/path/#foundations"><span class="path-num">01</span><strong>Foundations</strong><span class="path-text">{foundations.modules.map((id) => c.modules[id].name).join(", ")}. Experienced developers take the test-out instead.</span></a></li>
           <li><a href="/projects/"><span class="path-num">02</span><strong>Switchyard core</strong><span class="path-text">Build and test Switchyard, a Go control plane running a Rust data plane, across {core.modules.length} modules.</span></a></li>
-          <li><a href="/path/#tracks"><span class="path-num">03</span><strong>Specialize</strong><span class="path-text">Pick a track and ship a benchmarked capstone.</span></a></li>
+          <li><a href="/path/#tracks"><span class="path-num">03</span><strong>Specialize</strong><span class="path-text">Pick a track and ship a benchmarked capstone, built on your Switchyard.</span></a></li>
         </ol>
       </section>
 
       <section class="land-section" aria-labelledby="tracks">
         <h2 id="tracks">Choose your track</h2>
+        <p class="land-sub">Each track ends in a capstone you build on your own Switchyard. The weeks include the shared units a track needs, such as Kubernetes and delivery, at 12–15 hours a week.</p>
         <div class="grid three">
           {c.tracks.map((track) => {
-            const capstone = c.capstones.find((cap) => cap.track === track.title);
+            const capstones = c.capstones.filter((cap) => cap.track === track.title);
             return (
               <a class="tile" href={track.url}>
                 <span class="tile-icon"><Icon name={AREA_ICONS[track.id]} /></span>
                 <h3>{track.title}</h3>
-                <p>{capstone?.title}. Benchmarked for: {capstone?.benchmarked}.</p>
-                <span class="tile-foot"><span><Icon name="clock" size={14} />{track.weeks}</span></span>
+                {capstones.length > 1 ? (
+                  <p>Pick one capstone, built on Switchyard: {capstones.map((cap) => cap.title).join(", or ")}.</p>
+                ) : (
+                  <p>{capstones[0]?.title}, built on Switchyard. Benchmarked for: {capstones[0]?.benchmarked}.</p>
+                )}
+                <span class="tile-foot">
+                  <span><Icon name="clock" size={14} />{track.weeks.replace(/ with units$/, ", shared units included")}</span>
+                  <span>12–15 h/week</span>
+                </span>
               </a>
             );
           })}

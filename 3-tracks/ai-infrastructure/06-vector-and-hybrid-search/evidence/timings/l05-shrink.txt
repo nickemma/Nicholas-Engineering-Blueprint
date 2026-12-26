@@ -1,0 +1,10 @@
+                              recall@10 after rescoring the best
+form         bytes  p50 ms    none     20     50    100    200
+f32           1536   12.68  1.0000 1.0000 1.0000 1.0000 1.0000
+bytes          384    4.19  0.9747 1.0000 1.0000 1.0000 1.0000
+product 96      96    8.55  0.7725 0.9551 0.9978 1.0000 1.0000
+  (trained and encoded in 5.3 s)
+product 48      48    4.21  0.6044 0.7937 0.9383 0.9801 0.9949
+  (trained and encoded in 4.0 s)
+product 24      24    2.19  0.4168 0.5892 0.7687 0.8696 0.9364
+  (trained and encoded in 3.6 s)

@@ -1,0 +1,20 @@
+partition 0: leader 1, epoch 1, in sync [1, 2, 3]
+offset 0 is safe
+offset 1 is safe
+== broker 1 takes a record, and dies before anyone has copied it
+   offset  records  epoch  sequence   bytes  first record
+        0        1      1         0      68  ada = 1
+        1        1      1         1      68  ben = 2
+        2        1      1         0      68  cat = 3
+next offset 3, 1 segments
+after 1.5 s
+partition 0: leader 3, epoch 2, in sync [2, 3]
+offset 2 is safe
+== broker 1 comes back
+partition 0: leader 3, epoch 2, in sync [1, 2, 3]
+broker 1: partition 0: takes back 2 to 2
+   offset  records  epoch  sequence   bytes  first record
+        0        1      1         0      68  ada = 1
+        1        1      1         1      68  ben = 2
+        2        1      2         0      68  dan = 4
+next offset 3, 1 segments

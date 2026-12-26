@@ -1,0 +1,5 @@
+200 kills, 10435 changes, 206 posts: nothing lost
+a write was kept but not yet confirmed: 191 times
+a merge finished before the kill: 74 times
+a seal or merge was left unfinished: 147 times
+a record was cut short: 0 times

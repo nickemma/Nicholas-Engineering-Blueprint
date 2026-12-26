@@ -1,0 +1,4 @@
+seed 32: 4 × freeze, 2 × freeze a meter, 4 × kill a peer, 6 × new disk
+20 changes of leaders, 2 meters hired, all copies equal
+2 times, a meter heard that it had been replaced
+140 totals told, 140 expected, 0 wrong

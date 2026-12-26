@@ -1,0 +1,3 @@
+rb: evil.tar: out/new: "out" isn't a directory
+exit 1
+0

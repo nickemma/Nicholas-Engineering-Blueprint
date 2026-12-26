@@ -78,6 +78,21 @@ Close the lessons. Without notes:
 3. Write a Python `asyncio` client that connects to that server 20 times at once, sends one line on each, and checks every reply.
 4. Given a list of 10 numbers, compute p50 and p90 by nearest rank on paper, then check your answer with your `percentile` function.
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+Your script sends 1,000 requests, one after the other, each on a new connection. The server moves from the next room to London, and you're in Lagos: 180 ms there and back. How long will a run take, and what do you change?
+
+<details>
+<summary>One good answer</summary>
+
+Each request needs at least two round trips, one for the TCP handshake and one for the question and its answer. That's 360 ms, or six minutes for all of them. If you keep the connection open, the handshake is paid once: three minutes. With 50 open connections at the same time, each does 20 requests, and it takes about four seconds.
+
+What you can't change is the 180 ms for a single request. Your p50 will never be below that, however fast the server is. So say in your report how far away it was. [lesson 03](lessons/03-tcp-and-udp.md) for the handshake, [lesson 08](lessons/08-asyncio-basics.md) for many connections at once, [lesson 09](lessons/09-1000-requests-and-a-latency-plot.md) for the numbers.
+
+</details>
+
 ## After the extensions
 
 If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:

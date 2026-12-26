@@ -1,0 +1,5 @@
+$ gw=$(awk '$1=="gateway"{print $2}' run/pids); grep "open files" /proc/$gw/limits; ls /proc/$gw/fd | wc -l; ls -l /proc/$gw/fd | grep -c socket:
+Max open files            4096                 4096                 files     
+104
+98
+[exit 0]

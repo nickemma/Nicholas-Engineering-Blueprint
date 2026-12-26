@@ -750,6 +750,8 @@ body.landing { background: var(--bg); }
 .mode > .icon { color: var(--primary); }
 .mode h3 { margin: 4px 0 0; font-size: 18px; font-weight: 720; }
 .mode p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
+.mode .link { margin-top: 4px; }
+.mode-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .mode-n { position: absolute; top: 18px; right: 20px; color: var(--muted); font: 600 13px/1 var(--mono, ui-monospace, monospace); }
 .land-try { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; gap: 32px; }
 .land-try-copy { padding-top: 24px; }

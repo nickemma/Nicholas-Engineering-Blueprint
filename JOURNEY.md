@@ -32,9 +32,9 @@ It is **not** a technology checklist. Every tool appears because the system need
 
 | Who | Path | Weeks |
 |---|---|---|
-| Beginner, one track | Foundations + core + track | about 69–78 |
-| Experienced developer, one track | Test-out + core + track | about 61–70 |
-| Each extra track | Its own parts, plus any shared units not yet done | +13–26 |
+| Beginner, one track | Foundations + core + track | about 69–83 |
+| Experienced developer, one track | Test-out + core + track | about 61–75 |
+| Each extra track | Its own parts, plus any shared units not yet done | +13–31 |
 
 ---
 
@@ -75,13 +75,17 @@ You build every box yourself, and you can explain why each one exists.
 
 ### The capstones: one per track
 
-Each track ends with the system the track ships. It's built on Switchyard's core, and it's published with reproducible benchmarks, before-and-after flame graphs, and a design doc:
+Each track ends with the system the track ships. It's built on Switchyard's core, and it's published with reproducible benchmarks, before-and-after flame graphs, and a design doc. Where a track offers more than one, you pick one:
 
 | Track | Capstone | Benchmarked for |
 |---|---|---|
 | AI infrastructure | [An OpenAI-compatible inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | Time to first token, time per output token, throughput |
+| AI infrastructure | [A hybrid search engine](3-tracks/ai-infrastructure/07-capstone-hybrid-search-engine/README.md) | Answer quality on judged questions, p99 with a replica frozen, complete answers per second past capacity, with promises checked through chaos |
 | Storage engines | [A distributed key-value store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | YCSB workloads, with crash-recovery proofs |
+| Storage engines | [A reservation engine](3-tracks/storage-engines/07-capstone-reservation-engine/README.md) | Hold throughput and entries per save, follower search, time to rebook a closed hub, with invariants checked through chaos |
+| Storage engines | [A stream processor](3-tracks/storage-engines/09-capstone-stream-processor/README.md) | Records per second on three disks against real Kafka, pause after a dead leader, with a bill checked through chaos |
 | Cloud and network | [A programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | Requests per second, memory, zero-downtime reloads |
+| Cloud and network | [A container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) | Requests lost in rollouts, time to replace a dead node, how full each strategy fills a cluster, time to place 3,000 replicas, with promises checked through chaos |
 
 ### Engineering rules the code follows
 
@@ -105,6 +109,7 @@ From the first module to the capstone:
   README.md       the module page: what you'll learn and build, time, the gate, and what junior / intermediate / senior looks like
   lessons/        one file per lesson, in order
   gate/           the automated pass/fail check, run against your own code
+  review-lab.md   in some modules: a pull request to review, then fix; required, with its own gate
   exercises.md    separate projects you build alone, each with a clear picture of the finished result
   self-check.md   explain-it questions for each lesson, then a test from memory
   evidence/       the raw runs behind the lessons' outputs and the gate (you don't need to read it)
@@ -135,9 +140,10 @@ You follow each module in a scratch folder. At the end, **close the lessons and 
 
 ### What "done" means for a module
 
-1. **The gate passes** against your own rebuilt code. Every core module and track part ends with one: an automated check that injects a failure and tests what must still hold.
+1. **The gate passes** against your own rebuilt code. Every core module and track part ends with one: an automated check that injects a failure and tests what must still hold. If you'd like to show that to somebody else, [let CI rerun your gate](ownership/rerun-your-gate.md).
 2. **One exercise is finished** and meets its acceptance checks.
 3. **You can explain it.** Answer `self-check.md` with evidence from your own runs, then take its test from memory.
+4. **The review lab passes**, in modules that have one ([review labs](review-labs/README.md)). You review a pull request whose tests pass, write the review first, then fix the code until the lab's gate measures it as safe.
 
 ### A week, roughly
 
@@ -180,7 +186,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
      ┌──────────┼──────────────┐
      ▼          ▼              ▼
  AI INFRA    STORAGE       CLOUD & NETWORK
- (~36 wk)    (~29 wk)      (~27 wk)
+ (~37–41 wk) (~29–33 wk)   (~27–33 wk)
      └──── each pulls the SHARED UNITS it needs ────┘
 ```
 
@@ -193,7 +199,7 @@ You don't have to finish everything before you apply. These are the points where
 | Core 03 | 20 | Junior backend roles | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
 | Core 07 | 41 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
 | Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
-| Your track | 69–78 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
+| Your track | 69–83 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
 
 **Status** says how far each module is written: **Ready** (lessons, exercises and self-check written and checked), **In progress** (some lessons are in place), or **Planned** (includes outlines awaiting review). A gate marked "set at outline" is defined when that module is outlined.
 
@@ -214,13 +220,13 @@ For everyone. Each module builds on the one before it.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
-| [01 Go runtime and reliable services](2-core/01-go-runtime-and-reliable-services/README.md) | Switchyard's Go service: a jobs API with tests at three levels, deadlines, graceful shutdown, worker pools, idempotency, gRPC and a reconciliation loop | 10,000 state changes while workers are killed: state converges, the race detector is clean, no goroutines leak | 7 | Ready |
+| [01 Go runtime and reliable services](2-core/01-go-runtime-and-reliable-services/README.md) | Switchyard's Go service: a jobs API with tests at three levels, deadlines, graceful shutdown, worker pools, idempotency, gRPC and a reconciliation loop | 10,000 state changes while workers are killed: state converges, the race detector is clean, no goroutines leak. Plus a required [review lab](2-core/01-go-runtime-and-reliable-services/review-lab.md): review a pull request whose tests pass, then fix it to a measured bar | 7 | Ready |
 | [02 Python runtime and honest measurement](2-core/02-python-runtime-and-honest-measurement/README.md) | `kload`, an open-loop load generator, and the analysis behind it | Against a server that knows the truth: accurate on schedule, a freeze seen open and hidden closed, exit 3 when it falls behind, and repeat runs compared with an interval | 2 | Ready |
 | [03 Docker and Postgres](2-core/03-docker-and-postgres/README.md) | A Postgres repository, bounded connection pooling, durable submissions, and worker recovery in Compose | Both repositories pass the contract; a killed control plane recovers the job and rejects the stale lease; replacing PostgreSQL preserves the data | 3 | Ready |
 | [04 Rust foundations](2-core/04-rust-foundations/README.md) | Nine lessons, from Rust drills to `klog`, a checksummed append-only log | Preserve the verified prefix across every incomplete cut and a killed writer, and refuse complete corruption without rewriting bytes | 4 | Ready |
 | [05 Rust for systems](2-core/05-rust-for-systems/README.md) | A zero-copy frame cursor, an SPSC ring, C and Python interop, and a hand-written executor | Check the ring with Loom, Miri, and TSan, fuzz the frame cursor, and run the C slice checks under ASan | 5 | Ready |
 | [06 Linux, networking and profiling](2-core/06-linux-networking-and-profiling/README.md) | The Go ↔ Rust wire over TCP and Unix sockets, profiled and traced | Under injected loss and CPU contention: find the CPU bottleneck in a flame graph, fix it, and show the p99 gain | 6 | Ready |
-| [07 Distributed-systems fundamentals](2-core/07-distributed-systems-fundamentals/README.md) | A Go Raft core on a simulated network and three Unix-socket peers backed by Rust `klog`; leases, fencing, and consistent hashing | Kill a writer mid-append during a partition. The majority commits, and the restarted peer repairs its log and catches up. | 6 | Ready |
+| [07 Distributed-systems fundamentals](2-core/07-distributed-systems-fundamentals/README.md) | A Go Raft core on a simulated network and three Unix-socket peers backed by Rust `klog`; leases, fencing, and consistent hashing | Kill a writer mid-append during a partition. The majority commits, and the restarted peer repairs its log and catches up. Plus a required [review lab](2-core/07-distributed-systems-fundamentals/review-lab.md): review a snapshot pull request whose tests pass, then fix it until no crash or power cut loses a save | 6 | Ready |
 | [08 Shipping safely](2-core/08-shipping-safely/README.md) | An mTLS gateway for Switchyard’s local Raft service, an external probe and alert, a recovery runbook, and an ADR | Break the upstream path, observe the alert, restore the saved configuration, and verify the original value | 3 | Ready |
 
 **Optional deep dive, after core 05:** [C for Rust programmers](2-core/deep-dives/c-for-rust-programmers/README.md) (~2 weeks, Ready).
@@ -254,17 +260,19 @@ Written once, and pulled by the tracks that need them. If you take a second trac
 
 Pick one. Each lists the shared units it needs.
 
-**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~36 weeks with units). Needs: Kubernetes and delivery; Tenancy and abuse control.
+**[AI infrastructure](3-tracks/ai-infrastructure/README.md)** (~37–41 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
 | [01 ML for infrastructure](3-tracks/ai-infrastructure/01-ml-for-infrastructure/README.md) | A Parquet pipeline and CPU PyTorch job-duration model with a versioned registry | Beat the held-out baselines, refuse a weak release, detect a shifted input window, and restore the previous prediction over HTTP | 5 | Ready |
 | [02 Serving and scaling models](3-tracks/ai-infrastructure/02-serving-and-scaling-models/README.md) | A serving lab and a bounded inference gateway; batching, data and model parallelism, Ray, CUDA | Pass every test and two-process training parity; remove the causal mask, the truncation check, failures from the denominator and a slot release, and see each caught | 7 | Ready |
-| [03 A Rust inference gateway](3-tracks/ai-infrastructure/03-rust-inference-gateway/README.md) | A bounded Rust chat proxy with SSE framing and weighted tenant token buckets | Drop a client, observe the upstream body close, and verify the slot returns while the reservation stays charged | 3 | Ready |
+| [03 A Rust inference gateway](3-tracks/ai-infrastructure/03-rust-inference-gateway/README.md) | A bounded Rust chat proxy with SSE framing and weighted tenant token buckets, and a router that sends each request to the model server that remembers most of its prompt | Drop a client, observe the upstream body close, and verify the slot returns while the reservation stays charged. Pass over a dead replica, and never reuse another tenant's prompt | 3.5 | Ready |
 | [04 Securing the AI layer](3-tracks/ai-infrastructure/04-securing-the-ai-layer/README.md) | A tool-using agent, attacked with real prompt injection, then defended outside the model | Pass the adversarial suite against a scripted model; remove each of six defences, from approval to the tool server's tenant check, and see each caught | 9 | Ready |
 | [05 Capstone: an inference gateway](3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) | A packaged streaming chat gateway with a CPU model benchmark and before-and-after profiles | Match the stream contract in both decoder builds, exclude incomplete streams from goodput, and separate parser speed from client latency | 2 | Ready |
+| [06 Vector and hybrid search](3-tracks/ai-infrastructure/06-vector-and-hybrid-search/README.md) | A Rust search library: an HNSW graph index over compressed vectors, BM25, fusion, tenant filters, and live writes with a log and segments. Only if you pick the hybrid search engine | Reach 95% recall with the graph, find together what neither search finds alone, answer for the smallest tenant, lose no confirmed post in 100 kills, and catch ten deliberate bugs, from cut bytes to a merge that forgets a change | 4 | Ready |
+| [07 Capstone: a hybrid search engine](3-tracks/ai-infrastructure/07-capstone-hybrid-search-engine/README.md) | Four Rust shards with copies behind a Go coordinator that merges, asks twice when a replica is slow, and marks what's missing. Instead of 05 | Search like one index, keep every confirmed post through kills and random faults, never hide a gap, stay quick with a replica frozen, and catch twelve deliberate bugs, from fusing on each shard to a false "saved" | 2.5 | Ready |
 
-**[Storage engines](3-tracks/storage-engines/README.md)** (~29 weeks with units). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
+**[Storage engines](3-tracks/storage-engines/README.md)** (~29–33 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; Event streams; Caching; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
@@ -273,17 +281,23 @@ Pick one. Each lists the shared units it needs.
 | [03 A Rust storage engine](3-tracks/storage-engines/03-rust-storage-engine/README.md) | A Rust LSM engine with a WAL, indexed SSTables, Bloom filters, and MVCC reads | Recover acknowledged writes across interrupted publication, preserve pinned reads through compaction, and measure block probes | 4 | Ready |
 | [04 Integrity and encryption](3-tracks/storage-engines/04-integrity-and-encryption/README.md) | Tenant-scoped storage, encrypted values, and a witnessed job-event log | Verify tenant boundaries, reject invalid ciphertext, and check audit replay and checkpoint continuity | 2 | Ready |
 | [05 Capstone: a distributed KV store](3-tracks/storage-engines/05-capstone-distributed-kv-store/README.md) | A three-peer Go/Rust key-value service with a reproducible YCSB benchmark | Recover a committed write after leader loss, rebuild a lagging Rust projection, and compare read paths with matched workloads and profiles | 2 | Ready |
+| [06 Reservations and inventory](3-tracks/storage-engines/06-reservations-and-inventory/README.md) | A Rust seat inventory with nested booking limits and expiring holds, multi-leg search over a schedule graph, and rebooking with min-cost flow. Only if you pick the reservation engine | Match brute force on limits, search and rebooking, agree across a stalled replica, and catch seven deliberate bugs, from own-nest availability to Dijkstra without potentials | 3 | Ready |
+| [07 Capstone: a reservation engine](3-tracks/storage-engines/07-capstone-reservation-engine/README.md) | A three-peer Raft booking system with checkpoint files, a payment saga, and a Kafka-fed rebooking service. Instead of 05 | Keep every leg at its booking limit through leader kills, a partition and faulty payments, finish a rebooking whose service died halfway, meet targets set from measurements, and catch eleven deliberate bugs | 2.5 | Ready |
+| [08 A log and its readers](3-tracks/storage-engines/08-a-log-and-its-readers/README.md) | The inside of Kafka on one machine, in Rust: a segmented log, batches that share a sync, a server that never touches the data, compaction, consumer groups, event-time windows and a billing processor. Only if you pick the stream processor | Send every retried batch once, bill right after 40 kills, refuse a worker that slept through its replacement, and catch nine deliberate bugs, from a missing sync to a count that lies | 4 | Ready |
+| [09 Capstone: a stream processor](3-tracks/storage-engines/09-capstone-stream-processor/README.md) | That log on three brokers, with leaders chosen inside your Raft group, clients that find them, and billing processors that take over from each other. Instead of 05 or 07 | Replace a dead leader in seconds, take back what an old one alone had, end a chaos run with equal copies and a right bill, compare with real Kafka, and catch eleven deliberate bugs, from an unsaved copy to a new disk that's trusted | 2.5 | Ready |
 
-**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~27 weeks with units). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
+**[Cloud and network](3-tracks/cloud-and-network/README.md)** (~27–33 weeks with units, depending on the capstone you pick). Needs: Kubernetes and delivery; AWS and Terraform; Messaging and resilience; Tenancy and abuse control.
 
 | Module | You build | Gate | Weeks | Status |
 |---|---|---|---|---|
 | [01 Networking in depth](3-tracks/cloud-and-network/01-networking-in-depth/README.md) | A calibrated link lab, matched HTTP/2 and HTTP/3 workloads, and an anycast route simulator | Check negotiated protocols and edge cache hits, observe route and partial-partition recovery, and measure loss and loaded RTT | 4 | Ready |
 | [02 A Rust edge proxy](3-tracks/cloud-and-network/02-rust-edge-proxy/README.md) | An L4/L7 proxy with pooling and circuit breaking, benchmarked against Envoy | Verify TCP half-close, HTTP routing and connection reuse, and fault isolation and breaker recovery with loopback origins | 4 | Ready |
-| [03 The proxy's control plane](3-tracks/cloud-and-network/03-proxy-control-plane/README.md) | Config push, health checks, mTLS rotation, a sidecar, signed webhooks, eBPF/XDP | Verify request continuity across route updates, reject a peer with the wrong identity, and check webhook and key rotation | 3 | Ready |
+| [03 The proxy's control plane](3-tracks/cloud-and-network/03-proxy-control-plane/README.md) | Config push, health checks, mTLS rotation, a sidecar, signed webhooks, eBPF/XDP | Verify request continuity across route updates, reject a peer with the wrong identity, and check webhook and key rotation. Plus a required [review lab](3-tracks/cloud-and-network/03-proxy-control-plane/review-lab.md): review a tenant-routing pull request whose tests pass, then fix it until bad, old and frequent tables leave requests and memory unharmed | 3 | Ready |
 | [04 Capstone: a programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | A standalone programmable edge proxy with performance evidence and a design record | Verify in-flight requests survive reload and rollback, account for every load-test request, and rebuild from the export | 2 | Ready |
+| [05 Containers from the kernel up](3-tracks/cloud-and-network/05-containers-from-the-kernel-up/README.md) | `rb`, a rootless container runtime in Rust: namespaces, `pivot_root`, cgroups, layers pulled by digest and stacked with overlayfs, a network, and a hand-written seccomp filter. Only if you pick the container orchestrator | Run real images without root, refuse six hostile archives, leave nothing behind after `kill -9`, and catch ten deliberate bugs, from an open file handed on to a group that outlives its container | 5 | Ready |
+| [06 Capstone: a container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) | A Rust agent on each node, a Go control plane that places, repairs and rolls out, and a door that follows the replicas. The nodes are processes on your laptop. Instead of 04 | Replace a dead node's replicas, move nothing when the control plane restarts, roll out under load without a lost request, keep every promise through random faults, and catch twelve deliberate bugs, from impatience after a restart to stopping a replica that's still answering | 2.5 | Ready |
 
-Track parts' weeks are estimates until each part is outlined. **Coming later:** kernel, embedded and robotics tracks ([coming-soon.md](3-tracks/coming-soon.md)).
+Track parts' weeks are estimates until each part is outlined. **Coming later:** security engineering, ML systems and GPU performance, kernel and OS, and embedded tracks ([coming-soon.md](3-tracks/coming-soon.md)).
 
 ---
 
@@ -333,7 +347,7 @@ These run alongside the modules. The modules don't teach them, but they reuse wh
 | Algorithms and data structures | Foundations 03 | 3 sessions a week, pattern by pattern, in Go and Python | [dsa/](dsa/README.md) |
 | System design | Core 03 | 1 session a week, scored against a rubric | [system-design/](system-design/README.md) |
 | Maths | Queueing with core 02; probability and statistics after core 02; proofs with core 07; linear algebra before the AI track; capacity planning from Core 08 | One guide at a time, when its module needs it | [math/](math/README.md) |
-| Production ownership | Core 08 | One tabletop after the game day | [Production ownership](ownership/README.md) |
+| Production ownership | Core 08 | One tabletop after the game day, then an optional [triage lab](ownership/triage-lab.md) on a live system. From Core 01 on, [let CI rerun your gate](ownership/rerun-your-gate.md) | [Production ownership](ownership/README.md) |
 | Writing | Core 01 | One essay per module, drawn from your failures and decisions | Your own blog |
 | Paper reading | Core 06; weekly from core 07 | Three-pass method; one-page notes | Your own repository |
 | Job applications | During your track (earlier for backend roles) | Tailored, with links to your evidence | [career.md](career.md) |

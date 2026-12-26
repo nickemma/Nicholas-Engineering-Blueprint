@@ -1,0 +1,93 @@
+== build
+== tests
+
+running 34 tests
+..................................
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.24s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+ok  	switchyard/search/api	(cached)
+ok  	switchyard/search/breaker	(cached)
+ok  	switchyard/search/cluster	(cached)
+ok  	switchyard/search/embed	(cached)
+ok  	switchyard/search/rank	(cached)
+== the whole system, on a made-up collection
+6000 made-up posts, 300 questions
+/tmp/tmp.B1cDu7yyEW/labs/all0: listening on 127.0.0.1:7421
+/tmp/tmp.B1cDu7yyEW/labs/leader0: listening on 127.0.0.1:7401
+/tmp/tmp.B1cDu7yyEW/labs/leader1: listening on 127.0.0.1:7402
+/tmp/tmp.B1cDu7yyEW/labs/leader2: listening on 127.0.0.1:7403
+/tmp/tmp.B1cDu7yyEW/labs/leader3: listening on 127.0.0.1:7404
+/tmp/tmp.B1cDu7yyEW/labs/copy0: listening on 127.0.0.1:7411
+copying 127.0.0.1:7401: up to date
+/tmp/tmp.B1cDu7yyEW/labs/copy1: listening on 127.0.0.1:7412
+copying 127.0.0.1:7402: up to date
+/tmp/tmp.B1cDu7yyEW/labs/copy2: listening on 127.0.0.1:7413
+copying 127.0.0.1:7403: up to date
+/tmp/tmp.B1cDu7yyEW/labs/copy3: listening on 127.0.0.1:7414
+copying 127.0.0.1:7404: up to date
+        nDCG@10   p50 ms   p99 ms
+        A      0.7020     1.24     2.61
+        B      0.7127     1.31     3.34
+        B - A: +0.0107 nDCG (-0.0038 to +0.0254)
+        same ten in the same order: 25%, posts in common: 7.3 of 10
+ok      four shards answer as well as one
+ok      the copies give the leaders' answers
+ok      in words, through the coordinator: nDCG@10 0.7127
+        100/s: p50 3.2 ms, p99 13.2 ms, 0 of 500 failed, missing {}
+ok      nobody waits for a frozen replica
+ok      5 extra requests
+        100/s: p50 2.8 ms, p99 5.4 ms, 0 of 200 failed, missing {'shard 1': 200}
+ok      with shard 1 dead, every answer says so
+/tmp/tmp.B1cDu7yyEW/labs/leader1: listening on 127.0.0.1:7402
+/tmp/tmp.B1cDu7yyEW/labs/copy1: listening on 127.0.0.1:7412
+copying 127.0.0.1:7402: up to date
+        100/s: p50 2.8 ms, p99 4.4 ms, 0 of 200 failed, missing {}
+ok      it's back, and nothing is missing
+ok      the coordinator stops when it's asked to
+        100/s: p50 2.2 ms, p99 153.9 ms, 0 of 300 failed, missing {'meaning': 300}
+ok      without the model, words still find posts, and every answer says so
+ok      the coordinator stops when it's asked to
+        4000/s: p50 6.0 ms, p99 76.7 ms, 5538 of 8000 failed, missing {}
+ok      too many searches: some are refused
+ok      and the others are complete
+== kills
+3470 changes, 60 kills, 33 of them while the copy was fetching files
+the copy has the same files, and every confirmed post
+== chaos
+  11522 answers held to a confirmed change
+   1473 changes confirmed
+    251 files started by leaders
+      6 freeze copy
+      4 freeze copy and leader
+      4 freeze leader
+      5 kill copy
+      4 kill copy and leader
+      1 kill front
+      5 kill leader
+      2 kill model
+  17038 searches answered
+    457 searches refused
+   1268 without: latest of shard
+     68 without: meaning
+  11585 without: shard
+   2010 writes sent again
+every promise was kept
+== negative controls
+negative control: work that isn't counted -> called `Result::unwrap_err()` on an `Ok` value
+negative control: an empty copy answers -> still copying
+negative control: fused on each shard -> want 1 and 2, then 4
+negative control: the model takes all the time -> it used up all of the caller's time
+negative control: manifest before the files -> No such file or directory
+negative control: a log without its end -> built over different vectors
+negative control: a copy of anything -> another store
+negative control: asking twice without a budget -> extra requests for 200
+negative control: busy counted as broken -> every replica has been failing
+negative control: an old copy that doesn't say so -> after 6 s
+negative control: searches without a limit -> TestOneSearchTooMany
+negative control: saved, though it wasn't -> promises broken
+search engine gate: pass

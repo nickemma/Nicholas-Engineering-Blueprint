@@ -65,9 +65,10 @@ export interface CatalogModule {
   onRoute: boolean; // in JOURNEY.md's route tables
   lessons: CatalogLesson[];
   // Pages that count towards finishing the module: its lessons, then its
-  // exercises, self-check and gate; or the page itself when it has none (a DSA
+  // review lab, exercises, self-check and gate; or the page itself when it has none (a DSA
   // pattern, a maths guide).
   steps: string[];
+  reviewLab?: string;
   exercises?: string;
   selfCheck?: string;
   gateUrl?: string;
@@ -201,9 +202,9 @@ function moduleFrom(id: string, stop: Stop | undefined, stage: string): CatalogM
   ];
   const counted = lessons.filter((lesson) => lesson.number > 0 || lessons.length === 1);
   // JOURNEY.md, "What done means for a module": the gate passes, one exercise is
-  // finished, and you can explain it (self-check). Those pages count as steps
-  // after the lessons.
-  const finishing = [optional("exercises.md"), optional("self-check.md"), optional("gate/README.md")].filter((u): u is string => Boolean(u));
+  // finished, you can explain it (self-check), and the review lab passes where
+  // there is one. Those pages count as steps after the lessons.
+  const finishing = [optional("review-lab.md"), optional("exercises.md"), optional("self-check.md"), optional("gate/README.md")].filter((u): u is string => Boolean(u));
   const runsOn = RUNS_ON[id] ?? AREA_RUNS_ON[areaOf(id)];
   if (!runsOn) throw new Error(`catalog: ${id} has no entry in src/lib/hardware.ts (what it needs to run)`);
   return {
@@ -221,6 +222,7 @@ function moduleFrom(id: string, stop: Stop | undefined, stage: string): CatalogM
     onRoute: Boolean(stop),
     lessons,
     steps: counted.length > 0 || finishing.length > 0 ? [...counted.map((lesson) => lesson.url), ...finishing] : [url],
+    reviewLab: optional("review-lab.md"),
     exercises: optional("exercises.md"),
     selfCheck: optional("self-check.md"),
     gateUrl: optional("gate/README.md"),

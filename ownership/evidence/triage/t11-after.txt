@@ -1,0 +1,8 @@
+$ grep -c "too many open files" run/gateway.log; grep -m 1 "too many open files" run/gateway.log; tail -n 2 run/probe.jsonl; tail -n 2 run/importer.jsonl
+40
+2026/12/22 22:21:40 http: Accept error: accept tcp 127.0.0.1:9443: accept4: too many open files; retrying in 5ms
+{"attempt":380,"at":"2026-12-22T22:22:12.354181155Z","status":503,"reason":"http","total":4,"good":0,"firing":true}
+{"attempt":381,"at":"2026-12-22T22:22:12.606357267Z","status":503,"reason":"http","total":4,"good":0,"firing":true}
+{"at":"22:22:10","sent":12707,"statuses":{"503":12707},"p50_ms":2.959,"p99_ms":12.355}
+{"at":"22:22:11","sent":13361,"statuses":{"503":13361},"p50_ms":2.604,"p99_ms":14.247}
+[exit 0]

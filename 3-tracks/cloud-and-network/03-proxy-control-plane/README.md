@@ -32,6 +32,10 @@ Lessons 03–04 use the [lab certificate authority](../../../2-core/08-shipping-
 
 [Run the gate](gate/README.md) · [Reference captures](evidence/README.md)
 
+## Review lab (required)
+
+A teammate's pull request lets the control plane pin each tenant to an origin, over a second private socket next to `admin.sock`. Its tests pass, and so does the module's gate. Review it before you change anything: send it bad, old and frequent tables, measure request latency and the proxy's memory while they arrive, and write `REVIEW.md` with a reproduction for each finding. Then run the lab's gate, fix the code until it passes, and compare your review with a worked one. The module is done when both gates pass. [Review lab](review-lab.md) · [How to review a change](../../../review-labs/README.md)
+
 ## What good looks like
 
 What this module's skills look like at three levels of experience. The gate checks what you built. Use these rows to judge how well you understand it and what to aim for next.

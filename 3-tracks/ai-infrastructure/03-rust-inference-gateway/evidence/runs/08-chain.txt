@@ -1,0 +1,14 @@
+listening on 127.0.0.1:8090
+listening on 127.0.0.1:8080
+200 after 2.564569 s
+200 after 0.305279 s
+200 after 2.705721 s
+200 after 0.270972 s
+200 after 2.230322 s
+200 after 0.264960 s
+200 after 0.255837 s
+200 after 0.241686 s
+{"busy":[0,0]}
+{"abandoned":0,"active":0,"complete":8,"content_first":8,"incomplete":0,"transport_first":8}
+[1]-  Terminated              ROUTER_REPLICAS=127.0.0.1:18100,127.0.0.1:18101 ROUTER_SLOTS=4 target/release/router
+[2]+  Terminated              GATEWAY_MODEL_ADDR=127.0.0.1:8090 target/release/switchyard-inference

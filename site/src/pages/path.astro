@@ -21,7 +21,7 @@ const alongside = [
   { name: "Algorithms and data structures", url: "/dsa/", icon: AREA_ICONS.dsa, ids: c.practice.dsa, when: "From Foundations 03, three sessions a week" },
   { name: "System design", url: "/system-design/", icon: AREA_ICONS["system-design"], ids: c.practice.design, when: "From Core 03, one session a week" },
   { name: "Maths", url: "/math/", icon: AREA_ICONS.math, ids: c.practice.math, when: "One guide at a time, when its module needs it" },
-  { name: "Production ownership", url: "/ownership/", icon: AREA_ICONS.ownership, ids: c.practice.ownership, when: "One tabletop after the Core 08 game day" },
+  { name: "Production ownership", url: "/ownership/", icon: AREA_ICONS.ownership, ids: c.practice.ownership, when: "A tabletop after the Core 08 game day, then an optional live triage lab" },
 ];
 ---
 <AppShell title="My learning path" subtitle="A structured journey from the foundations to a specialization, taken from the roadmap." wide>
@@ -95,7 +95,7 @@ const alongside = [
         </summary>
         <div class="grid three track-grid">
           {c.tracks.map((track) => {
-            const capstone = c.capstones.find((cap) => cap.track === track.title);
+            const capstones = c.capstones.filter((cap) => cap.track === track.title);
             return (
               <section class="track-card" id={track.id} data-steps={steps([...track.needs, ...track.modules])}>
                 <header>
@@ -118,7 +118,8 @@ const alongside = [
                     );
                   })}
                 </ol>
-                {capstone && <p class="small muted">Capstone: <a href={capstone.url}>{capstone.title}</a>. Benchmarked for: {capstone.benchmarked}.</p>}
+                {capstones.length === 1 && <p class="small muted">Capstone: <a href={capstones[0].url}>{capstones[0].title}</a>. Benchmarked for: {capstones[0].benchmarked}.</p>}
+                {capstones.length > 1 && <p class="small muted">Capstone, pick one: {capstones.map((cap, i) => <>{i > 0 && " or "}<a href={cap.url}>{cap.title}</a></>)}.</p>}
               </section>
             );
           })}

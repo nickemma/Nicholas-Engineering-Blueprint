@@ -66,6 +66,8 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "3-tracks/ai-infrastructure/03-rust-inference-gateway": laptop,
   "3-tracks/ai-infrastructure/04-securing-the-ai-layer": docker,
   "3-tracks/ai-infrastructure/05-capstone-inference-gateway": docker, // llama.cpp on CPU in Docker
+  "3-tracks/ai-infrastructure/06-vector-and-hybrid-search": docker, // llama.cpp on CPU in Docker
+  "3-tracks/ai-infrastructure/07-capstone-hybrid-search-engine": docker, // the same server
   "3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda": {
     needs: "8 GB RAM + Docker", // every tool runs in one Docker image
     optional: { needs: "NVIDIA GPU (rented)", for: "lesson 13" },
@@ -76,11 +78,17 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "3-tracks/storage-engines/03-rust-storage-engine": laptop,
   "3-tracks/storage-engines/04-integrity-and-encryption": laptop,
   "3-tracks/storage-engines/05-capstone-distributed-kv-store": laptop,
+  "3-tracks/storage-engines/06-reservations-and-inventory": laptop,
+  "3-tracks/storage-engines/07-capstone-reservation-engine": docker, // Kafka
+  "3-tracks/storage-engines/08-a-log-and-its-readers": laptop,
+  "3-tracks/storage-engines/09-capstone-stream-processor": docker, // three Kafka brokers, for the comparison in lesson 06
 
   "3-tracks/cloud-and-network/01-networking-in-depth": root, // network namespaces, tc
   "3-tracks/cloud-and-network/02-rust-edge-proxy": docker, // the Envoy comparison
   "3-tracks/cloud-and-network/03-proxy-control-plane": root, // XDP on a veth pair
   "3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy": docker, // the Envoy comparison
+  "3-tracks/cloud-and-network/05-containers-from-the-kernel-up": laptop, // rootless, with systemd and cgroups v2
+  "3-tracks/cloud-and-network/06-capstone-container-orchestrator": laptop, // the same
 };
 
 // Practice areas are reading, drills and small scripts: any laptop, for the

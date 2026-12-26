@@ -1,0 +1,2 @@
+offset 25 is safe
+sent 20, killed 6 times, found 26, 6 of them twice

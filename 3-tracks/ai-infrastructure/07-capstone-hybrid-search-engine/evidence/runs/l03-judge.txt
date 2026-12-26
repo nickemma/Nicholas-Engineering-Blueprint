@@ -1,0 +1,17 @@
+== up
+nDCG@10   p50 ms   p99 ms   failed   missing
+0.3350    10.42    14.99        0   map[]
+{"posts":[{"id":18129,"title":"What's eating my disk space?","score":0.029906955},{"id":22645,"title":"How can I monitor disk io?","score":0.028949544},{"id":32088,"title":"How to find out Hard disk first \u0026 last sector ID's?","score":0.028083269}],"missing":[]}
+0.009417
+== again
+nDCG@10   p50 ms   p99 ms   failed   missing
+0.3350     3.06     5.40        0   map[]
+== frozen
+nDCG@10   p50 ms   p99 ms   failed   missing
+0.3171     1.50     2.74        0   map[meaning:3153]
+{"posts":[{"id":43144,"title":"Deleting lots of files","score":0.016393442},{"id":19954,"title":"Show human readable file size in du","score":0.016129032},{"id":17329,"title":"In CentOS, how to find free disk space?","score":0.015873017}],"missing":["meaning"]}
+== thawed
+"missing":[]}
+"missing":[]}
+"missing":[]}
+searchd exit 0

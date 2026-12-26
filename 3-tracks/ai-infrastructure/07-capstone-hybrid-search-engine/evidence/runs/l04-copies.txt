@@ -1,0 +1,17 @@
+ready: 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003,127.0.0.1:7004
+copies: 127.0.0.1:7011,127.0.0.1:7012,127.0.0.1:7013,127.0.0.1:7014
+119961 posts in 31.8 s
+same after 1211 ms
+behind ms: median 1088 max 6116 n 240
+{"behind_ms":0,"copies":null,"searching":0,"segments":[10000,10000,9991]}
+{"behind_ms":3,"copies":"127.0.0.1:7001","searching":0,"segments":[10000,10000,9991]}
+      nDCG@10   p50 ms   p99 ms
+A      0.3353     2.54     5.45
+B      0.3353     2.61     5.29
+B - A: +0.0000 nDCG (+0.0000 to +0.0000)
+same ten in the same order: 100%, posts in common: 10.0 of 10
+73M	stores/shard0
+shard 0: same files
+shard 1: same files
+shard 2: same files
+shard 3: same files

@@ -1,0 +1,11 @@
+$ bash ops/triage/up.sh
+Switchyard is up. Processes:
+peer-1 612026
+peer-2 612027
+peer-3 612028
+gateway 612060
+probe 612074
+importer 612076
+healthcheck 612078
+Logs and observations are in run/.
+[exit 0]

@@ -389,6 +389,13 @@ function LinkView({ id, sourceX, sourceY, targetX, targetY, data }: EdgeProps<Ed
 const nodeTypes = { box: BoxView };
 const edgeTypes = { link: LinkView };
 
+// React Flow's own screen-reader text describes moving and deleting nodes,
+// which a lab's diagram doesn't allow. The diagram's label describes it.
+const DIAGRAM_ARIA = {
+  "node.a11yDescription.default": "Part of the diagram.",
+  "node.a11yDescription.keyboardDisabled": "Part of the diagram.",
+  "edge.a11yDescription.default": "A connection in the diagram.",
+};
 export function Diagram(props: { boxes: Box[]; links: Link[]; render: (id: string) => ReactNode; height?: number; label: string }) {
   const { boxes, links, render, height = 320, label } = props;
   const holder = useRef<HTMLDivElement>(null);
@@ -459,6 +466,9 @@ export function Diagram(props: { boxes: Box[]; links: Link[]; render: (id: strin
             zoomOnPinch={false}
             zoomOnDoubleClick={false}
             preventScrolling={false}
+            nodesFocusable={false}
+            edgesFocusable={false}
+            ariaLabelConfig={DIAGRAM_ARIA}
             proOptions={{ hideAttribution: true }}
           />
         </ReactFlowProvider>

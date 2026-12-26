@@ -1,0 +1,14 @@
+$ w=$W/klog/target/debug/metad-wal; d=$W/drive.py; cd /tmp/snap && rm -f peer.klog* && cp saved/* . && strace -f -yy -o trace.txt -e trace=openat,fsync,rename,unlink,ftruncate python3 $d $w peer.klog snapshot && grep -E "peer\.klog|fsync\([0-9]+</tmp/snap>" trace.txt | sed -E "s/^[0-9]+ +//"
+replayed 31 records: term 150, vote 1, 150 entries, digest e867968a1a47
+snapshot acknowledged: term 150, vote 1, 150 entries, digest e867968a1a47
+openat(AT_FDCWD</tmp/snap>, "peer.klog.snap", O_RDONLY|O_CLOEXEC) = 3</tmp/snap/peer.klog.snap>
+openat(AT_FDCWD</tmp/snap>, "peer.klog", O_RDWR|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 3</tmp/snap/peer.klog>
+openat(AT_FDCWD</tmp/snap>, "peer.klog.snap.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 4</tmp/snap/peer.klog.snap.tmp>
+fsync(4</tmp/snap/peer.klog.snap.tmp>) = 0
+unlink("peer.klog.snap")         = 0
+rename("peer.klog.snap.tmp", "peer.klog.snap") = 0
+ftruncate(3</tmp/snap/peer.klog>, 0) = 0
+fsync(3</tmp/snap/peer.klog>)    = 0
+fsync(3</tmp/snap/peer.klog>)    = 0
+fsync(4</tmp/snap>)              = 0
+[exit 0]

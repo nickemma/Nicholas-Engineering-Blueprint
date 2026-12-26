@@ -1,0 +1,12 @@
+limit none
+8 threads: median 11 ms, p90 12 ms, p99 16 ms
+rb: 9.83s of processor time, 4.5 MB of memory at most
+rb: made to wait 0 times, for 0.00ns; 0 forks refused
+limit 1
+8 threads: median 12 ms, p90 166 ms, p99 209 ms
+rb: 9.84s of processor time, 4.8 MB of memory at most
+rb: made to wait 39 times, for 16.25s; 0 forks refused
+limit 2
+8 threads: median 11 ms, p90 14 ms, p99 66 ms
+rb: 9.86s of processor time, 4.7 MB of memory at most
+rb: made to wait 5 times, for 1.87s; 0 forks refused

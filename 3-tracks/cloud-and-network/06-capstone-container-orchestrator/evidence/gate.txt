@@ -1,0 +1,130 @@
+== build
+== tests
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+
+ok  	switchyard/control/cluster	(cached)
+ok  	switchyard/control/door	(cached)
+ok  	switchyard/control/place	(cached)
+== faults
+orchd was away for 3 s, and 4 of 4 replicas are still the same
+node a died with 2 of them, and 4 were ready elsewhere after 2.3 s
+node b died with 2 of them, and 4 were ready elsewhere after 2.3 s
+node c died with 2 of them, and 4 were ready elsewhere after 2.3 s
+== rollouts under load
+-- v1 to v2
+took 2.2 s
+1000 requests: p50 1.6 ms, p99 2.3 ms, slowest 6.2 ms
+    574  v2
+    426  v1
+-- back to v1, and every request takes a second
+took 2.7 s
+350 requests: p50 1002.6 ms, p99 1004.6 ms, slowest 1025.0 ms
+    261  v1
+     89  v2
+-- v3, which never works
+web  4 of 4 ready  5b867463
+  web-27tu4f  96f1ab42  b  ready     127.0.1.2:20003  
+  web-luj5xz  96f1ab42  c  ready     127.0.1.3:20002  
+  web-oxzsoi  5b867463  b  starting  127.0.1.2:20004  
+  web-phhhgb  96f1ab42  a  ready     127.0.1.1:20004  
+  web-s2fjw7  96f1ab42  a  ready     127.0.1.1:20003  
+took 3.1 s
+1000 requests: p50 1.6 ms, p99 2.2 ms, slowest 6.6 ms
+   1000  v1
+-- back to v1
+took 0.4 s
+600 requests: p50 1.6 ms, p99 2.2 ms, slowest 2.5 ms
+    600  v1
+-- v2, and orchd dies halfway
+took 3.8 s
+1400 requests: p50 1.6 ms, p99 2.2 ms, slowest 3.4 ms
+    840  v2
+    560  v1
+== chaos
+seed 6374
+   0.2  roll out v2
+   1.3  roll out v1
+   1.6  roll out v2
+   2.4  roll out v1
+   2.9  roll out v2
+   4.5  roll out v1
+   6.6  roll out v2
+   7.6  roll out v1
+   9.5  roll out v2
+  10.6  roll out v1
+  12.4  roll out v2
+  12.8  roll out v1
+  14.7  roll out v2
+  16.9  quiet: as it was asked for after 1.5 s
+2000 requests: p50 1.7 ms, p99 2.7 ms, slowest 7.8 ms
+   1171  v1
+    829  v2
+events: 13 rollout
+ok: nothing is left
+seed 1028
+   0.1  plug node c
+   2.0  crash web-tcmrf6
+   2.9  crash web-7bxjyi
+   3.2  c is back
+   4.3  kill orchd
+   7.7  orchd is back
+   9.5  roll out v2
+  10.4  plug node c
+  10.9  kill orchd
+  12.0  c is back
+  13.7  plug node c
+  14.4  c is back
+  15.2  orchd is back
+  15.3  kill orchd
+  16.2  orchd is back
+  16.3  freeze node b
+  18.1  b is back
+  18.4  roll out v1
+  18.8  kill orchd
+  19.2  freeze node b
+  21.1  b is back
+  21.1  orchd is back
+  22.6  roll out v2
+  23.4  stick web-tcmrf6
+  23.8  kill orchd
+  24.1  freeze node c
+  25.1  c is back
+  26.3  freeze node c
+  27.6  orchd is back
+  28.1  roll out v1
+  28.8  c is back
+  29.1  stick web-rwihkr
+  29.9  stick web-msfcfo
+  31.1  stick web-msfcfo
+  33.1  crash web-tcmrf6
+  34.3  crash web-6expap
+  34.7  freeze node c
+  35.9  roll out v2
+  37.9  stick web-tcmrf6
+  38.3  stick web-n5kbt7
+  39.2  c is back
+  39.6  plug node b
+  40.7  b is back
+  40.7  quiet: as it was asked for after 0.0 s
+4500 requests: p50 1.6 ms, p99 2.5 ms, slowest 3002.6 ms
+   3066  v1
+   1434  v2
+events: 5 rollout, 4 crash, 6 stick, 4 plug, 5 freeze, 5 orchd
+ok: nothing is left
+== negative controls
+negative control: no longer pauses -> no pauses
+negative control: forgotten before it's gone -> forgotten while it was still there
+negative control: memory doesn't count -> which is full
+negative control: all on one node -> put two of them on one node
+negative control: no patience after a restart -> a restart moved everything
+negative control: unknown taken for not ready -> replicas are ready, want at least
+negative control: sent and forgotten -> and they don't fit
+negative control: one too few -> replicas are ready, want at least
+negative control: an old report believed -> 0 replicas are running, want 3
+negative control: a POST sent twice -> perhaps it was done 2 times
+negative control: three refusals and out -> one of six is well
+negative control: stopped without waiting for the door -> FAILED: 502
+orchestrator gate: pass

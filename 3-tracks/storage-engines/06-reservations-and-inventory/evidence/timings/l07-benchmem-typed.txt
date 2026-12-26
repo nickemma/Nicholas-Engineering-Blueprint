@@ -1,0 +1,8 @@
+goos: linux
+goarch: amd64
+pkg: switchyard/trips/internal/rebook
+cpu: AMD Ryzen 7 PRO 5850U with Radeon Graphics     
+BenchmarkClosedHub/bellman-ford-16         	       5	 243559982 ns/op	68946395 B/op	   29435 allocs/op
+BenchmarkClosedHub/dijkstra-16             	       6	 193335209 ns/op	141172969 B/op	   50035 allocs/op
+PASS
+ok  	switchyard/trips/internal/rebook	2.607s

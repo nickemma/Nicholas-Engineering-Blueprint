@@ -1,0 +1,5 @@
+               tokens read   first token p50    mean     p95     took
+  round-robin   20865  59%           2.8 s   2.3 s   6.2 s     45 s
+  least-busy    19281  54%           3.1 s   2.1 s   6.4 s     38 s
+  prefix        14525  41%           0.4 s   1.8 s   5.6 s     34 s
+  least-work    15163  43%           0.3 s   1.7 s   6.2 s     31 s

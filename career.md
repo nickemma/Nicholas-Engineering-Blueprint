@@ -115,7 +115,7 @@ Don't keep a fixed list. Look each month on Wellfound, Work at a Startup and Hac
 A routine that works. Use it, change it, or skip it.
 
 - **Each week:** five to eight tailored applications, not thirty generic ones. Aim to reach one or two of them through a referral or a direct message to someone on the team.
-- **Tailor with evidence:** for each requirement in the posting, write one line: "I didn't know X; I closed it in module N by doing Y; here's the evidence: Z". Link the exact lesson, gate result or benchmark, not your repository's front page.
+- **Tailor with evidence:** for each requirement in the posting, write one line: "I didn't know X; I closed it in module N by doing Y; here's the evidence: Z". Link the exact gate run or benchmark, not your repository's front page. [Let CI rerun your gate](ownership/rerun-your-gate.md) shows how to get a run you can link to, and how to say what it proves and what it doesn't.
 - **Lead with the right project:** your track's capstone first for roles in that domain; the core's Raft and Rust work for distributed-systems roles; your postmortem and SLO work for reliability roles.
 - **Keep a private tracker:** a spreadsheet, not a public file.
 

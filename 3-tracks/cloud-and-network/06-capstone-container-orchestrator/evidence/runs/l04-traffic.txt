@@ -1,0 +1,16 @@
+-- nothing happens
+1000 requests: p50 1.6 ms, p99 2.2 ms, slowest 2.4 ms
+   1000  v1
+-- orchd dies
+1000 requests: p50 1.6 ms, p99 2.2 ms, slowest 2.4 ms
+   1000  v1
+-- node a dies
+1000 requests: p50 1.5 ms, p99 2.2 ms, slowest 5.2 ms
+   1000  v1
+-- node b freezes, POST
+1000 requests: p50 1.6 ms, p99 2.3 ms, slowest 3001.5 ms
+    998  v1
+      2  FAILED: 502 Bad Gateway
+-- node a freezes, GET
+1000 requests: p50 1.6 ms, p99 2.2 ms, slowest 3002.1 ms
+   1000  v1

@@ -97,6 +97,7 @@ Answer from memory, then check yourself against [the lesson](lessons/00-before-y
 | 12 | Why can only one exchange use a connection at a time? How does a cancellation interrupt the active read? |
 | 13 | How does an inbound trace ID relate to the Go client span? Which CPU profile showed the work the optimizer removed? |
 | 14 | What evidence confirms the contender ran and the link dropped packets? What would an interval including zero mean for the p99 claim? |
+| 16 (optional) | What does "ready" promise, and what does "done"? A server answers one question, but a hundred arrived together: why does it now wait forever? Why was io_uring no faster for sockets, and 12 times as fast for files? |
 
 Close the lessons. Draw the request path from `kload` through Go and into Rust. Label the buffer owners, framing checks, deadlines, span boundary, and impaired interface. Then design a matched run that would falsify your preferred performance explanation.
 

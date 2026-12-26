@@ -1,0 +1,3 @@
+Error: Custom { kind: InvalidInput, error: "producer 2024031466741030479 sent batch 186 after 184" }
+seed 4: 4 × cut off, 2 × fire, 3 × freeze, 1 × freeze a meter, 4 × kill, 1 × kill a peer
+AssertionError: the reports gave up

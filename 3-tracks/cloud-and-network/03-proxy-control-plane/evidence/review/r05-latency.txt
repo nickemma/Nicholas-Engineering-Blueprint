@@ -1,0 +1,6 @@
+$ rm -rf /tmp/edge-review; mkdir -m 700 /tmp/edge-review; python3 tenants.py origins 127.0.0.1:7101 127.0.0.1:7102 > /dev/null & o=$!; target/debug/switchyard-edge managed 127.0.0.1:7100 127.0.0.1:7101 127.0.0.1:7102 /tmp/edge-review/admin.sock > /dev/null 2> /tmp/edge-review/proxy.err & proxy=$!; trap "kill $o $proxy; wait" EXIT; S=/tmp/edge-review/tenants.sock; P=127.0.0.1:7100; sleep 1; python3 tenants.py send $S 1:even && sleep 1 && python3 tenants.py latency $P 3; python3 tenants.py send $S 2-31:alt --every 0.1 & s=$!; sleep 0.2; python3 tenants.py latency $P 3; wait $s
+sent 1 table of 1.5 MiB in 0.0 s
+600 requests: p50 1.6 ms, p99 2.3 ms, max 3.9 ms
+sent 30 tables of 1.5 MiB in 3.0 s
+600 requests: p50 40.8 ms, p99 162.6 ms, max 179.2 ms
+[exit 0]

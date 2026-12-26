@@ -1,0 +1,8 @@
+offset 0 is safe
+offset 1 is safe
+offset 2 is safe
+offset 3 is safe
+batch 4: Input/output error (os error 5)
+batch 5: an earlier write failed: open the log again
+batch 6: an earlier write failed: open the log again
+batch 7: an earlier write failed: open the log again

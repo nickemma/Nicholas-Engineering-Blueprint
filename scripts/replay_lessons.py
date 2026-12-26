@@ -40,7 +40,8 @@ relative to the file the marker is in.
 
 What gets replayed is a "guide":
 - a module folder: every lessons/NN-*.md file in it, in name order, as one;
-- a single markdown file: a worked problem, worksheet, or optional exercise.
+- a single markdown file: a worked problem, worksheet, optional exercise, or
+  review lab (which continues from its module, then applies its pull request).
   You can also pass a historical guide explicitly while migrating it.
 
 Usage: python3 scripts/replay_lessons.py [--keep] [--dump] [GUIDE ...]
@@ -92,6 +93,10 @@ SINGLE_FILES = (
     "3-tracks/*/deep-dives/*/exercises.md",
     "3-tracks/shared-units/*/deep-dives/*.md",
     "2-core/*/deep-dives/*.md",
+    "2-core/*/review-lab.md",
+    "3-tracks/*/*/review-lab.md",
+    "ownership/triage-lab.md",
+    "ownership/rerun-your-gate.md",
     "2-core/deep-dives/*/deep-dives/*.md",
     "system-design/classic/*-lab.md",
     "2-core/02-python-runtime-and-honest-measurement/go-benchmark-comparison.md",

@@ -1,0 +1,15 @@
+epoll, can you watch this file? Err(Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" })
+one at a time       5015 reads/s
+ring with 1         5064 reads/s
+ring with 4        19625 reads/s
+ring with 32       61716 reads/s
+epoll, can you watch this file? Err(Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" })
+one at a time       5048 reads/s
+ring with 1         5075 reads/s
+ring with 4        19753 reads/s
+ring with 32       61769 reads/s
+epoll, can you watch this file? Err(Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" })
+one at a time       5048 reads/s
+ring with 1         5111 reads/s
+ring with 4        19565 reads/s
+ring with 32       62059 reads/s

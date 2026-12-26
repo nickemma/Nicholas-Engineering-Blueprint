@@ -1,0 +1,8 @@
+cat: can't open '/proc/self/fd/9/password': No such file or directory
+sh: can't create /proc/self/fd/9/stowaway: nonexistent directory
+it cannot write there
+what the program can see:
+0
+1
+2
+3

@@ -1,0 +1,11 @@
+== warm
+  rate     sent   p50 ms   p99 ms   p99.9 ms   max ms   failed   missing
+   100      600      5.1      8.3        8.9      8.9        0   map[]
+   300     1800      5.4     10.8       14.6     15.9        0   map[]
+   400     2400      6.0     55.8       81.3     94.2        0   map[]
+   500     3000     12.4    313.5      478.7    503.3        0   map[]
+   600     3600    444.8    990.6     1158.6   1390.0       14   map[shard 0:229 shard 1:298 shard 2:186 shard 3:308]
+   800     4800    617.6   1126.3     1342.0   1460.7      501   map[shard 0:1155 shard 1:1136 shard 2:1176 shard 3:1048]
+{"asked":76788,"denied":38119,"extra":4069}
+vsd MB each 130.399
+searchd MB 188.535

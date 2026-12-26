@@ -1,0 +1,31 @@
+seed 1
+   0.3  roll out v2
+   2.0  roll out v1
+   3.1  roll out v2
+   4.1  roll out v1
+   4.3  roll out v2
+   5.9  roll out v1
+   6.7  roll out v2
+   7.1  roll out v1
+   7.4  roll out v2
+   8.3  roll out v1
+   9.9  roll out v2
+  11.8  roll out v1
+  13.3  roll out v2
+  15.2  roll out v1
+  16.4  roll out v2
+  18.5  roll out v1
+  19.3  roll out v2
+  21.2  roll out v1
+  22.5  roll out v2
+  23.7  roll out v1
+  25.3  roll out v2
+  25.9  roll out v1
+  27.3  roll out v2
+  28.5  roll out v1
+  30.0  quiet: as it was asked for after 0.0 s
+3500 requests: p50 1.6 ms, p99 2.6 ms, slowest 6.6 ms
+   1857  v2
+   1643  v1
+events: 24 rollout
+ok: nothing is left

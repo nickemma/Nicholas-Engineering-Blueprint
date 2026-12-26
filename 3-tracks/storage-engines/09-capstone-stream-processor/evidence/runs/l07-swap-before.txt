@@ -1,0 +1,9 @@
+broker 1 has 3 records
+broker 2 has 3 records
+broker 3 has 3 records
+== broker 1 gets a new disk
+partition 0: leader 1, epoch 2, in sync [1, 2, 3]
+broker 1 has 0 records
+broker 2 has 0 records
+broker 3 has 0 records
+AssertionError: promised records are gone

@@ -1,0 +1,18 @@
+2 replicas with 4 slots, 6 documents, 3 at once
+               read   first token p50     p95     took
+  round-robin    56%           2.5 s   5.6 s    366 s
+  least-busy     52%           2.2 s   4.5 s    316 s
+  prefix         31%           0.2 s   3.9 s    228 s
+  least-work     31%           0.2 s   2.5 s    215 s
+8 replicas with 4 slots, 24 documents, 12 at once
+               read   first token p50     p95     took
+  round-robin    90%           2.8 s   5.0 s    122 s
+  least-busy     89%           2.8 s   4.5 s    117 s
+  prefix         45%           2.2 s   4.3 s     80 s
+  least-work     48%           2.3 s   2.8 s     74 s
+2 replicas with 3 slots, 3 documents and pastes, 2 at once
+               read   first token p50     p95     took
+  round-robin    63%           2.0 s   3.5 s    449 s
+  least-busy     58%           2.0 s   2.5 s    393 s
+  prefix         47%           2.0 s   3.5 s    392 s
+  least-work     48%           2.0 s   2.5 s    361 s

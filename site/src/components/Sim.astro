@@ -9,6 +9,7 @@ import BurnRateLab from "../islands/BurnRateLab.tsx";
 import ControlLoopLab from "../islands/ControlLoopLab.tsx";
 import DiskLab from "../islands/DiskLab.tsx";
 import DriftLab from "../islands/DriftLab.tsx";
+import FlashSaleLab from "../islands/FlashSaleLab.tsx";
 import QueueLab from "../islands/QueueLab.tsx";
 import RaftCluster from "../islands/RaftCluster.tsx";
 import RetryLab from "../islands/RetryLab.tsx";
@@ -33,4 +34,5 @@ const { sim, props = {} } = Astro.props;
   {sim === "audit-log" && <AuditLab client:only="react" />}
   {sim === "drift" && <DriftLab client:visible />}
   {sim === "anomaly" && <AnomalyLab client:visible />}
+  {sim === "flash-sale" && <FlashSaleLab client:visible />}
 </div>

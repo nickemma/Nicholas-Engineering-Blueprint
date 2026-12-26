@@ -1,0 +1,4 @@
+partition 0: read up to 99694, 0 reports too late (0), 0 strange
+partition 1: read up to 100322, 0 reports too late (0), 0 strange
+killed 40 times, 140 totals, 0 of them twice
+the bill is right
