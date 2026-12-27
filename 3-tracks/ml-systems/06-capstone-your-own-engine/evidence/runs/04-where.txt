@@ -1,0 +1,7 @@
+$ ./tools/lab .venv/bin/python py/where.py
+this CPU does 115 GFLOP/s and reads 16 GB/s: 0.07 ms for 1 MB of weights
+requests   operations   one step   per token   its sums alone
+       1          480    2.85 ms     2.85 ms      0.005 ms
+       4          526    4.26 ms     1.06 ms      0.018 ms
+      16          778    6.37 ms     0.40 ms      0.072 ms
+      32         1114   10.61 ms     0.33 ms      0.144 ms

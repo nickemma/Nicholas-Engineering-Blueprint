@@ -20,6 +20,7 @@ Each track then adds a shipped system, published with reproducible benchmarks, b
 | Track | What you ship | What you can then talk about in depth |
 |---|---|---|
 | AI infrastructure | An OpenAI-compatible inference gateway | Model serving, KV caches, batching, time to first token, GPU memory, distributed training, MLOps, multi-tenant token budgets, securing AI agents |
+| ML systems | Your own LLM inference engine, served in OpenAI's format | GPU kernels in CUDA and Triton, attention, model compilers, all-reduce, checkpoints, paged KV caches, continuous batching, quantisation, profiling |
 | Storage engines | A distributed key-value store on your own LSM-tree engine | Write-ahead logs, compaction, MVCC, isolation levels, replication, sharding, crash recovery, linearizability |
 | Cloud and network | A programmable edge proxy with its own control plane | L4/L7 proxying, HTTP/2 and HTTP/3, congestion control, Kubernetes, Terraform on AWS, mTLS rotation, eBPF |
 
@@ -40,6 +41,7 @@ Search for each of these titles. The **level** to aim for depends on you:
 | Storage and databases | Storage Engineer; Database Engineer; Data Infrastructure Engineer | Storage track; event streams |
 | ML infrastructure | ML Infrastructure Engineer; ML Platform Engineer; MLOps Engineer | AI infrastructure track (ML for infrastructure, serving) |
 | AI infrastructure | AI Infrastructure Engineer; Inference Engineer; LLM Serving Engineer; GPU Platform Engineer; AI Systems Engineer | AI infrastructure track |
+| ML systems and GPU performance | ML Systems Engineer; GPU Performance Engineer; ML Compiler Engineer; Distributed Training Engineer; Inference Engineer | ML systems track |
 | Networking | Network Software Engineer; Edge Engineer | Cloud and network track |
 | DevOps | DevOps Engineer | Cloud and network track. Prefer roles that build systems over ticket-driven operations |
 
@@ -162,6 +164,7 @@ Then the design problems (an LRU cache, a rate limiter, consistent hashing). Str
 | Isolation levels, storage engines, MVCC, sharding, linearizability | Storage engines track |
 | Congestion control, HTTP/3, CDNs, proxies, eBPF/XDP | Cloud and network track |
 | Model serving, KV caches, batching, GPU memory, distributed training, agent security | AI infrastructure track |
+| GPU kernels, model compilers, collective operations, paged KV caches, quantisation, speculative decoding | ML systems track |
 | Queueing theory, tail latency, capacity planning | [math/](math/README.md) |
 
 "Design a system for 10 million requests a second" is a system-design question: estimate first, find the crux, then partition, cache and balance.

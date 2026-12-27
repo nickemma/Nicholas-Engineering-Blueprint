@@ -35,6 +35,7 @@ export const AREA_ICONS: Record<string, IconName> = {
   core: "workflow",
   "shared-units": "layers",
   "ai-infrastructure": "cpu",
+  "ml-systems": "activity",
   "storage-engines": "database",
   "cloud-and-network": "cloud",
   "deep-dives": "wrench",

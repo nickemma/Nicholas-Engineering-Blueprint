@@ -1,0 +1,22 @@
+$ curl -N localhost:8080/v1/completions -d '{"prompt": "Once upon a time", "max_tokens": 5, "temperature": 0, "stream": true}'
+data: {"id": "cmpl-5a7c5561ad88", "object": "text_completion", "created": 1798404767, "model": "stories260K", "choices": [{"index": 0, "finish_reason": null, "text": ","}]}
+
+data: {"id": "cmpl-5a7c5561ad88", "object": "text_completion", "created": 1798404767, "model": "stories260K", "choices": [{"index": 0, "finish_reason": null, "text": " there"}]}
+
+data: {"id": "cmpl-5a7c5561ad88", "object": "text_completion", "created": 1798404767, "model": "stories260K", "choices": [{"index": 0, "finish_reason": null, "text": " was"}]}
+
+data: {"id": "cmpl-5a7c5561ad88", "object": "text_completion", "created": 1798404767, "model": "stories260K", "choices": [{"index": 0, "finish_reason": null, "text": " a"}]}
+
+data: {"id": "cmpl-5a7c5561ad88", "object": "text_completion", "created": 1798404767, "model": "stories260K", "choices": [{"index": 0, "finish_reason": null, "text": " little"}]}
+
+data: {"id": "cmpl-5a7c5561ad88", "object": "text_completion", "created": 1798404767, "model": "stories260K", "choices": [{"index": 0, "finish_reason": "length", "text": ""}]}
+
+data: [DONE]
+$ curl localhost:8080/v1/chat/completions -d '{"messages": [{"role": "user", "content": "Tom had a red ball"}], "max_tokens": 30, "temperature": 0}'
+{"id": "cmpl-10df57dc2bf3", "object": "chat.completion", "created": 1798404767, "model": "stories260K", "choices": [{"index": 0, "finish_reason": "length", "message": {"role": "assistant", "content": ". He liked to play with his toys. He liked to play with his toys. He liked to play with his"}}], "usage": {"prompt_tokens": 9, "completion_tokens": 30, "total_tokens": 39}}
+$ curl localhost:8080/v1/completions -d '{"prompt": "Once", "n": 3}'
+{"error": {"message": "this server can't do n", "type": "invalid_request_error", "code": 400}}
+$ timeout 0.3 curl -sN localhost:8080/v1/completions -d '{"prompt": "Once", "max_tokens": 400, "temperature": 0, "stream": true}' | grep -c '^data'
+55
+$ sleep 1; curl localhost:8080/stats
+{"open": true, "inside": 0, "running": 0, "waiting": 0, "pages": 512, "free": 512, "evictions": 0, "steps": 95, "tokens_read": 108, "busy_s": 0.48, "served": 2, "cancelled": 1, "refused": 0}

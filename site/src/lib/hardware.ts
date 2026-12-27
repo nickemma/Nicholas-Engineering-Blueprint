@@ -75,6 +75,28 @@ export const RUNS_ON: Record<string, RunsOn> = {
     optional: { needs: "Google Colab (free GPU)", for: "lesson 13" },
   },
 
+  "3-tracks/ml-systems/01-kernels-that-use-the-whole-gpu": {
+    needs: "8 GB RAM + Docker",
+    optional: { needs: "Google Colab (free GPU)", for: "lesson 08" },
+  },
+  "3-tracks/ml-systems/02-attention-without-the-big-matrix": {
+    needs: "8 GB RAM + Docker",
+    optional: { needs: "Google Colab (free GPU)", for: "lesson 07" },
+  },
+  "3-tracks/ml-systems/03-what-a-compiler-sees": {
+    needs: "8 GB RAM + Docker",
+    optional: { needs: "Google Colab (free GPU)", for: "lesson 05" },
+  },
+  "3-tracks/ml-systems/04-training-on-many-machines": docker, // several ranks as processes, and a slow link between containers
+  "3-tracks/ml-systems/05-inside-an-inference-engine": {
+    needs: "8 GB RAM + Docker",
+    optional: { needs: "Google Colab (free GPU)", for: "lesson 07" },
+  },
+  "3-tracks/ml-systems/06-capstone-your-own-engine": {
+    needs: "8 GB RAM + Docker",
+    optional: { needs: "Google Colab (free GPU)", for: "lesson 04" },
+  },
+
   "3-tracks/storage-engines/01-postgres-in-depth": docker,
   "3-tracks/storage-engines/02-consensus-in-depth": laptop,
   "3-tracks/storage-engines/03-rust-storage-engine": laptop,

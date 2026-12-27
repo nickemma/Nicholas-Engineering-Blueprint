@@ -15,6 +15,9 @@ Each review lab gives you a pull request against the system you've just built. T
 | [Cloud and network 03 The proxy's control plane](../3-tracks/cloud-and-network/03-proxy-control-plane/review-lab.md) | Route each tenant to its origin, from a table the control plane streams | Rust | ~5 h |
 | [ML systems 01 Kernels that use the whole GPU](../3-tracks/ml-systems/01-kernels-that-use-the-whole-gpu/review-lab.md) | A 16-bit matrix multiply that promises speed and accuracy | CUDA | ~5 h |
 | [ML systems 02 Attention without the big matrix](../3-tracks/ml-systems/02-attention-without-the-big-matrix/review-lab.md) | Attention over a sliding window | Python (Triton) | ~5 h |
+| [ML systems 03 What a compiler sees](../3-tracks/ml-systems/03-what-a-compiler-sees/review-lab.md) | A cache for compiled functions, and a pass that simplifies the graph | Python | ~5 h |
+| [ML systems 04 Training on many machines](../3-tracks/ml-systems/04-training-on-many-machines/review-lab.md) | Checkpoints written in the background, while training goes on | Python | ~5 h |
+| [ML systems 05 Inside an inference engine](../3-tracks/ml-systems/05-inside-an-inference-engine/review-lab.md) | An engine that keeps the pages of finished requests | Python | ~5 h |
 
 ## How to review a change
 

@@ -21,6 +21,7 @@ export type AreaId =
   | "core"
   | "shared-units"
   | "ai-infrastructure"
+  | "ml-systems"
   | "storage-engines"
   | "cloud-and-network"
   | "deep-dives"
@@ -34,6 +35,7 @@ export const AREAS: { id: AreaId; label: string }[] = [
   { id: "core", label: "Core" },
   { id: "shared-units", label: "Shared units" },
   { id: "ai-infrastructure", label: "AI infrastructure" },
+  { id: "ml-systems", label: "ML systems" },
   { id: "storage-engines", label: "Storage engines" },
   { id: "cloud-and-network", label: "Cloud and network" },
   { id: "deep-dives", label: "Deep dives" },
@@ -171,7 +173,7 @@ function areaOf(id: string): AreaId {
   if (/^2-core\/deep-dives|^3-tracks\/[^/]+\/deep-dives/.test(id)) return "deep-dives";
   if (id.startsWith("2-core")) return "core";
   if (id.startsWith("3-tracks/shared-units")) return "shared-units";
-  for (const area of ["ai-infrastructure", "storage-engines", "cloud-and-network"] as const) {
+  for (const area of ["ai-infrastructure", "ml-systems", "storage-engines", "cloud-and-network"] as const) {
     if (id.startsWith(`3-tracks/${area}`)) return area;
   }
   if (id.startsWith("dsa")) return "dsa";
@@ -290,7 +292,7 @@ function build(): Catalog {
       title: line.title,
       url: urlOf(line.file),
       weeks: line.weeks,
-      needs: line.needs.map((need) => {
+      needs: line.needs.filter((need) => need !== "none").map((need) => {
         const found = byTitle(need);
         if (!found) throw new Error(`JOURNEY.md: ${line.title} needs "${need}", which isn't a shared unit`);
         return found;

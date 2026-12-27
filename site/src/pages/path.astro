@@ -106,7 +106,7 @@ const alongside = [
                   </div>
                 </header>
                 <span class="meter"><span class="bar"><i data-bar></i></span><b data-percent>0%</b></span>
-                <p class="small"><strong>Needs:</strong> {track.needs.map((id, i) => <>{i > 0 && ", "}<a href={c.modules[id].url}>{c.modules[id].name}</a></>)}</p>
+                {track.needs.length > 0 && <p class="small"><strong>Needs:</strong> {track.needs.map((id, i) => <>{i > 0 && ", "}<a href={c.modules[id].url}>{c.modules[id].name}</a></>)}</p>}
                 <ol class="track-modules">
                   {track.modules.map((id) => {
                     const m = c.modules[id];

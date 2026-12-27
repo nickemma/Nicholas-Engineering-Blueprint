@@ -1,0 +1,7 @@
+$ ./tools/lab .venv/bin/python py/where.py models/stories15M
+this CPU does 157 GFLOP/s and reads 16 GB/s: 3.88 ms for 61 MB of weights
+requests   operations   one step   per token   its sums alone
+       1          568    9.30 ms     9.30 ms      0.194 ms
+       4          611   18.24 ms     4.56 ms      0.776 ms
+      16          863   33.95 ms     2.12 ms      3.103 ms
+      32         1199   54.85 ms     1.71 ms      6.207 ms

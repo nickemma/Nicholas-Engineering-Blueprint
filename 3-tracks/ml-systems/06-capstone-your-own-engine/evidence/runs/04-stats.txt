@@ -1,0 +1,4 @@
+$ python3 py/fire.py 8080 16 200
+  16 people: 200 of 200 answered,    519 tokens/s, first token   132 ms (p95   350), between two  25.8 ms (p99    60)
+$ curl -s localhost:8080/stats | python3 -c 'import json, sys; s = json.load(sys.stdin); print(round(s["busy_s"] / s["steps"] * 1e3), "ms and", round(s["tokens_read"] / s["steps"]), "tokens a step")'
+26 ms and 32 tokens a step
