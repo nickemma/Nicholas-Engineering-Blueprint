@@ -13,6 +13,8 @@ Each review lab gives you a pull request against the system you've just built. T
 | [Core 01 Go runtime and reliable services](../2-core/01-go-runtime-and-reliable-services/review-lab.md) | Tell another service when a job finishes | Go | ~5 h |
 | [Core 07 Distributed-systems fundamentals](../2-core/07-distributed-systems-fundamentals/review-lab.md) | Snapshot the saved state, so a restart replays less | Rust and Go | ~5 h |
 | [Cloud and network 03 The proxy's control plane](../3-tracks/cloud-and-network/03-proxy-control-plane/review-lab.md) | Route each tenant to its origin, from a table the control plane streams | Rust | ~5 h |
+| [ML systems 01 Kernels that use the whole GPU](../3-tracks/ml-systems/01-kernels-that-use-the-whole-gpu/review-lab.md) | A 16-bit matrix multiply that promises speed and accuracy | CUDA | ~5 h |
+| [ML systems 02 Attention without the big matrix](../3-tracks/ml-systems/02-attention-without-the-big-matrix/review-lab.md) | Attention over a sliding window | Python (Triton) | ~5 h |
 
 ## How to review a change
 

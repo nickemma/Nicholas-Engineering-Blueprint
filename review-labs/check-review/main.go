@@ -21,7 +21,7 @@ import (
 var (
 	heading  = regexp.MustCompile(`^##\s`)
 	severity = regexp.MustCompile(`\[(blocking|nit)\]`)
-	location = regexp.MustCompile(`([\w./-]+\.(?:go|rs|py|c|h|toml|sh|proto|sql|yaml)):(\d+)`)
+	location = regexp.MustCompile(`([\w./-]+\.(?:go|rs|py|c|h|cpp|cu|cuh|toml|sh|proto|sql|yaml)):(\d+)`)
 	fence    = regexp.MustCompile("^\\s*(```|~~~)")
 )
 
