@@ -4,14 +4,14 @@
 //
 //   - noisy: the importer floods the gateway with 48 commands in flight while
 //     a writer and a reader work normally. The writer and reader must keep
-//     succeeding, nine in ten within 200 ms, and the importer must still be
-//     served.
+//     succeeding, nine in ten within four times what they need without the
+//     importer, and the importer must still be served.
 //   - elections: the leader stalls for 100 ms 15 times, like a slow fsync or
 //     a GC pause, while the importer and a writer keep it busy. The term must
 //     not move. Then the leader stops for real, and another peer must take
 //     over within 3 s.
 //   - fds: five leader changes under load. Afterwards the gateway must hold
-//     no more open files than before.
+//     no more open files than when the driver started.
 //
 // It prints a PASS or FAIL line per check and exits 1 if any failed.
 package main
@@ -236,30 +236,45 @@ func (c *cluster) seed(writer *http.Client) error {
 }
 
 func (c *cluster) noisy(importer, writer, reader *http.Client) {
+	// The writer and the reader, for a while.
+	others := func(d time.Duration) (writes, reads *tally) {
+		writes, reads = new(tally), new(tally)
+		ctx, stop := context.WithTimeout(context.Background(), d)
+		defer stop()
+		var wg sync.WaitGroup
+		c.load(ctx, &wg, writer, "put", "triage-write", 2, writes)
+		c.load(ctx, &wg, reader, "get", "triage-read", 2, reads)
+		wg.Wait()
+		return writes, reads
+	}
+	// First without the importer. A command costs a sync, and one disk needs ten
+	// times as long for that as another. So the limit is a multiple of what these
+	// two get on this machine when they're alone.
+	quietWrites, quietReads := others(4 * time.Second)
+	_, _, writeTime, _ := quietWrites.summary()
+	_, _, readTime, _ := quietReads.summary()
+	quiet := max(writeTime, readTime)
+	limit := 4 * quiet
+
 	ctx, stop := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
-	var flood, writes, reads tally
+	var flood tally
 	c.load(ctx, &wg, importer, "put", "flood", 48, &flood)
 	time.Sleep(2 * time.Second)
-	wctx, wstop := context.WithTimeout(ctx, 8*time.Second)
-	var others sync.WaitGroup
-	c.load(wctx, &others, writer, "put", "triage-write", 2, &writes)
-	c.load(wctx, &others, reader, "get", "triage-read", 2, &reads)
-	others.Wait()
-	wstop()
+	writes, reads := others(8 * time.Second)
 	stop()
 	wg.Wait()
 
 	// p90, not p99: in an 8 s window a laptop disk can stall once for a few
 	// hundred milliseconds, and that one stall would decide a p99 of about 200
 	// commands. A flood moves the whole distribution, so p90 still sees it.
-	const limit = 200 * time.Millisecond
+	note("without the importer: p90 %d ms, so the limit is %d ms", quiet.Milliseconds(), limit.Milliseconds())
 	fn, fs, _, _ := flood.summary()
 	ok := true
 	for _, x := range []struct {
 		name string
 		t    *tally
-	}{{"writer", &writes}, {"reader", &reads}} {
+	}{{"writer", writes}, {"reader", reads}} {
 		n, s, p90, p99 := x.t.summary()
 		line := fmt.Sprintf("%s: %d commands (%s), p90 %d ms, p99 %d ms", x.name, n, describe(s), p90.Milliseconds(), p99.Milliseconds())
 		if n == 0 || s[200] != n || p90 > limit {
@@ -329,13 +344,14 @@ func (c *cluster) elections(importer, writer *http.Client) {
 	time.Sleep(time.Second)
 }
 
-func (c *cluster) leaks(importer, writer, reader *http.Client) {
+// leaks compares the gateway's open files with before, the number at the start.
+// Not with the number just before the churn: a gateway that leaked up to its
+// limit in the checks before this one has nothing left to leak.
+func (c *cluster) leaks(importer, writer, reader *http.Client, before int) {
 	if _, _, err := c.leader(3*time.Second, -1); err != nil {
 		fail("file descriptors: %v", err)
 		return
 	}
-	time.Sleep(4 * time.Second) // idle connections from the last check close
-	before := fds(c.gateway)
 	ctx, stop := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
 	var t tally
@@ -362,7 +378,7 @@ func (c *cluster) leaks(importer, writer, reader *http.Client) {
 	wg.Wait()
 	time.Sleep(5 * time.Second) // longer than metad's 3 s idle timeout
 	after := fds(c.gateway)
-	note("gateway open files: %d before, %d at the end of the churn, %d five seconds after the load stopped", before, peak, after)
+	note("gateway open files: %d at the start, %d at the end of the churn, %d five seconds after the load stopped", before, peak, after)
 	if changes < 3 {
 		fail("file descriptors: the gate forced at least 3 leader changes (it managed %d)", changes)
 		return
@@ -414,9 +430,10 @@ func run() error {
 	if err := c.seed(writer); err != nil {
 		return err
 	}
+	before := fds(c.gateway)
 	c.noisy(importer, writer, reader)
 	c.elections(importer, writer)
-	c.leaks(importer, writer, reader)
+	c.leaks(importer, writer, reader, before)
 	return nil
 }
 

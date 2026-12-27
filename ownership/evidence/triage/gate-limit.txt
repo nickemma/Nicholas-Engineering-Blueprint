@@ -4,27 +4,28 @@ PASS  gofmt -l . lists nothing
 PASS  go vet ./...
 PASS  go test -race ./...
       your settings: ELECTION_TICKS=12 GATEWAY_NOFILE=4096
-      writer: 43 commands (200×43), p90 473 ms, p99 493 ms
-      reader: 42 commands (200×42), p90 473 ms, p99 502 ms
-      importer: 1271 commands (200×1271)
-FAIL  noisy client: the writer and reader keep succeeding with p90 under 200 ms while the importer floods
+      without the importer: p90 31 ms, so the limit is 124 ms
+      writer: 66 commands (200×66), p90 287 ms, p99 335 ms
+      reader: 66 commands (200×66), p90 301 ms, p99 320 ms
+      importer: 1988 commands (200×1988)
+FAIL  noisy client: the writer and reader keep succeeding with p90 under 124 ms while the importer floods
 PASS  elections: the leader kept term 1 through 15 stalls of 100 ms, under load
-PASS  elections: peer 2 took over at term 3, 559 ms after the leader stopped
-      gateway open files: 7 before, 113 at the end of the churn, 7 five seconds after the load stopped
+PASS  elections: peer 1 took over at term 2, 404 ms after the leader stopped
+      gateway open files: 11 at the start, 113 at the end of the churn, 7 five seconds after the load stopped
 PASS  file descriptors: the gateway's open files went back down after 5 leader changes
 
 == the Core 08 gate, on the same code
-2026-12-22T22:45:55.148+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
-2026-12-22T22:45:55.701+00:00 baseline: four good observations in the window
-2026-12-22T22:45:55.703+00:00 fault: deployed a configuration with an unavailable upstream socket
-2026-12-22T22:45:56.839+00:00 alert: firing at attempt 6 (2/4 good)
-2026-12-22T22:45:56.855+00:00 diagnosis: TLS and the gateway work; configured upstream socket is missing
-2026-12-22T22:45:56.886+00:00 rollback: restored the saved upstream configuration
-2026-12-22T22:45:58.418+00:00 recovery: alert cleared and the original value was readable (3/4 good)
-2026-12-22T22:45:58.424+00:00 privacy: gateway, probe, and peer logs omitted the synthetic key, value, and private-key material
-2026-12-22T22:46:05.456+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
-2026-12-22T22:46:06.005+00:00 baseline: four good observations in the window
-2026-12-22T22:46:06.008+00:00 fault: deployed a configuration with an unavailable upstream socket
+2026-12-26T23:06:04.995+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
+2026-12-26T23:06:05.399+00:00 baseline: four good observations in the window
+2026-12-26T23:06:05.399+00:00 fault: deployed a configuration with an unavailable upstream socket
+2026-12-26T23:06:06.513+00:00 alert: firing at attempt 6 (2/4 good)
+2026-12-26T23:06:06.519+00:00 diagnosis: TLS and the gateway work; configured upstream socket is missing
+2026-12-26T23:06:06.532+00:00 rollback: restored the saved upstream configuration
+2026-12-26T23:06:07.909+00:00 recovery: alert cleared and the original value was readable (3/4 good)
+2026-12-26T23:06:07.912+00:00 privacy: gateway, probe, and peer logs omitted the synthetic key, value, and private-key material
+2026-12-26T23:06:13.731+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
+2026-12-26T23:06:14.123+00:00 baseline: four good observations in the window
+2026-12-26T23:06:14.125+00:00 fault: deployed a configuration with an unavailable upstream socket
 --- peer 1 ---
 recovered peer=1 bytes=0
 listening peer=1
@@ -40,7 +41,6 @@ applied peer=1 index=8 term=1 digest=c9020d2353fd714c412219754dca2b627e38e3efbea
 --- peer 2 ---
 recovered peer=2 bytes=0
 listening peer=2
-elected peer=2 term=1
 applied peer=2 index=1 term=1 digest=52062ba771ca0f80b9f2898313e9471466cb60fcf6cebbca1b7f8f23d962d28e
 applied peer=2 index=2 term=1 digest=b75e034f4ba7f2f57f4bbc6a8ae50a9fbdfb077c342421a228bfa61d4b46cdea
 applied peer=2 index=3 term=1 digest=0509c6b010d58121edd3024348c2964e1a490ccfde57366053b4e0114a2db72b
@@ -53,6 +53,7 @@ applied peer=2 index=8 term=1 digest=c9020d2353fd714c412219754dca2b627e38e3efbea
 --- peer 3 ---
 recovered peer=3 bytes=0
 listening peer=3
+elected peer=3 term=1
 applied peer=3 index=1 term=1 digest=52062ba771ca0f80b9f2898313e9471466cb60fcf6cebbca1b7f8f23d962d28e
 applied peer=3 index=2 term=1 digest=b75e034f4ba7f2f57f4bbc6a8ae50a9fbdfb077c342421a228bfa61d4b46cdea
 applied peer=3 index=3 term=1 digest=0509c6b010d58121edd3024348c2964e1a490ccfde57366053b4e0114a2db72b

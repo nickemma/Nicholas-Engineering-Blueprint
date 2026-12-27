@@ -166,10 +166,20 @@ pub fn die_with_parent() -> io::Result<()> {
 /// Undoes what this process did with signals: Rust ignores SIGPIPE, and we block a few. A new
 /// program forgets its predecessor's handlers, but it inherits both of these.
 pub fn reset_signals() -> io::Result<()> {
+    // What the kernel calls a `sigaction`: four numbers, and all zeros means "the default".
+    let default = [0u64; 4];
     for signal in 1..=64 {
-        // SAFETY: SIG_DFL is not a function of ours, so nothing can be called wrongly. It
-        // fails for the few signals that can't be changed, which is fine.
-        unsafe { libc::signal(signal, libc::SIG_DFL) };
+        // SAFETY: the kernel only reads `default`. It fails for the few signals that can't be
+        // changed, which is fine. We ask it ourselves because `libc::signal` may take a lock.
+        unsafe {
+            libc::syscall(
+                libc::SYS_rt_sigaction,
+                signal,
+                default.as_ptr(),
+                std::ptr::null::<u64>(),
+                size_of::<u64>(), // the size of a set of signals
+            )
+        };
     }
     set_mask(libc::SIG_SETMASK, &[])?;
     Ok(())
@@ -236,6 +246,7 @@ pub fn signal(pidfd: BorrowedFd, signal: c_int) -> io::Result<()> {
 - **`CLONE_PIDFD`** makes the kernel hand us a pidfd in the same moment. Opening one afterwards, by process ID, could come too late.
 - **`die_with_parent`:** if `rb` is killed, nobody would be left to look after the program. The kernel can kill it for us.
 - **`reset_signals`** looks like a detail. Step 5 shows what happens without it.
+- **Why not `libc::signal`?** It's even on the list in `man 7 signal-safety` of what's safe after a `fork`. But newer C libraries (Ubuntu 26.04 has 2.43) take a lock when you change `SIGABRT`. Their own `fork` knows about that lock. We called `clone3` behind the library's back, so if another thread held the lock at that moment, the copy waits for it for ever. With 2.39 this code never hung. With 2.43 our tests hung most of the time. The kernel has no such lock.
 
 ### Step 2: The steps, and who takes them
 

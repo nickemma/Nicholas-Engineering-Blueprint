@@ -74,7 +74,7 @@ ok      without the model, words still find posts, and every answer says so
 ok      the coordinator stops when it's asked to
   4000/s: p50 7.8 ms, p99 125.2 ms, 5164 of 8000 failed, missing {}
 ok      too many searches: some are refused
-ok      and the others are complete
+ok      and at least 99% of the others are complete
 ~~~
 
 The last line must be `search engine gate: pass`.

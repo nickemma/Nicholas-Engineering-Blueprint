@@ -4,26 +4,27 @@ PASS  gofmt -l . lists nothing
 PASS  go vet ./...
 PASS  go test -race ./...
       your settings: ELECTION_TICKS=2 GATEWAY_NOFILE=4096
-      writer: 216 commands (200×216), p90 83 ms, p99 95 ms
-      reader: 214 commands (200×214), p90 83 ms, p99 103 ms
-      importer: 9160 commands (200×633 429×8492 503×35)
-PASS  noisy client: the writer and reader kept succeeding with p90 under 200 ms; the importer was still served
-FAIL  elections: a leader that stalls for 100 ms keeps its term (term went from 5 to 37 over 15 stalls)
-      gateway open files: 7 before, 47 at the end of the churn, 7 five seconds after the load stopped
+      without the importer: p90 29 ms, so the limit is 116 ms
+      writer: 289 commands (200×289), p90 65 ms, p99 84 ms
+      reader: 286 commands (200×286), p90 65 ms, p99 86 ms
+      importer: 9482 commands (200×902 429×8580)
+PASS  noisy client: the writer and reader kept succeeding with p90 under 116 ms; the importer was still served
+FAIL  elections: a leader that stalls for 100 ms keeps its term (term went from 2 to 36 over 15 stalls)
+      gateway open files: 9 at the start, 63 at the end of the churn, 7 five seconds after the load stopped
 PASS  file descriptors: the gateway's open files went back down after 5 leader changes
 
 == the Core 08 gate, on the same code
-2026-12-22T22:47:10.874+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
-2026-12-22T22:47:11.371+00:00 baseline: four good observations in the window
-2026-12-22T22:47:11.374+00:00 fault: deployed a configuration with an unavailable upstream socket
-2026-12-22T22:47:12.509+00:00 alert: firing at attempt 6 (2/4 good)
-2026-12-22T22:47:12.529+00:00 diagnosis: TLS and the gateway work; configured upstream socket is missing
-2026-12-22T22:47:12.557+00:00 rollback: restored the saved upstream configuration
-2026-12-22T22:47:14.025+00:00 recovery: alert cleared and the original value was readable (3/4 good)
-2026-12-22T22:47:14.041+00:00 privacy: gateway, probe, and peer logs omitted the synthetic key, value, and private-key material
-2026-12-22T22:47:20.976+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
-2026-12-22T22:47:21.468+00:00 baseline: four good observations in the window
-2026-12-22T22:47:21.473+00:00 fault: deployed a configuration with an unavailable upstream socket
+2026-12-26T23:07:11.448+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
+2026-12-26T23:07:11.844+00:00 baseline: four good observations in the window
+2026-12-26T23:07:11.844+00:00 fault: deployed a configuration with an unavailable upstream socket
+2026-12-26T23:07:12.975+00:00 alert: firing at attempt 6 (2/4 good)
+2026-12-26T23:07:12.982+00:00 diagnosis: TLS and the gateway work; configured upstream socket is missing
+2026-12-26T23:07:12.996+00:00 rollback: restored the saved upstream configuration
+2026-12-26T23:07:14.382+00:00 recovery: alert cleared and the original value was readable (3/4 good)
+2026-12-26T23:07:14.387+00:00 privacy: gateway, probe, and peer logs omitted the synthetic key, value, and private-key material
+2026-12-26T23:07:19.996+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
+2026-12-26T23:07:20.387+00:00 baseline: four good observations in the window
+2026-12-26T23:07:20.387+00:00 fault: deployed a configuration with an unavailable upstream socket
 --- peer 1 ---
 recovered peer=1 bytes=0
 listening peer=1

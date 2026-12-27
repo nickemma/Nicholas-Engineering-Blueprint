@@ -678,15 +678,15 @@ go test -race -count=1 ./... 2>&1 | grep -v "no test files"
 ~~~
 
 ~~~text
-ok  	switchyard/metad/cmd/ship-probe	1.037s
-ok  	switchyard/metad/internal/cluster	2.208s
-ok  	switchyard/metad/internal/edge	1.046s
-ok  	switchyard/metad/internal/metad	1.050s
-ok  	switchyard/metad/internal/raft	1.045s
-ok  	switchyard/metad/internal/ring	1.204s
-ok  	switchyard/metad/internal/simnet	1.044s
-ok  	switchyard/metad/internal/sli	1.056s
-ok  	switchyard/metad/internal/wal	1.048s
+ok  	switchyard/metad/cmd/ship-probe	1.030s
+ok  	switchyard/metad/internal/cluster	1.758s
+ok  	switchyard/metad/internal/edge	1.028s
+ok  	switchyard/metad/internal/metad	1.109s
+ok  	switchyard/metad/internal/raft	1.034s
+ok  	switchyard/metad/internal/ring	1.193s
+ok  	switchyard/metad/internal/simnet	1.034s
+ok  	switchyard/metad/internal/sli	1.086s
+ok  	switchyard/metad/internal/wal	1.103s
 ~~~
 
 Green. Commit it as the team's work, so `git diff` shows your fixes separately later:
@@ -848,16 +848,17 @@ PASS  gofmt -l . lists nothing
 PASS  go vet ./...
 PASS  go test -race ./...
       your settings: ELECTION_TICKS=2 GATEWAY_NOFILE=4096
-      writer: 41 commands (200×41), p90 462 ms, p99 491 ms
-      reader: 42 commands (200×42), p90 448 ms, p99 469 ms
-      importer: 1262 commands (200×1262)
-FAIL  noisy client: the writer and reader keep succeeding with p90 under 200 ms while the importer floods
-FAIL  elections: a leader that stalls for 100 ms keeps its term (term went from 2 to 46 over 15 stalls)
-      gateway open files: 2527 before, 3115 at the end of the churn, 3011 five seconds after the load stopped
+      without the importer: p90 30 ms, so the limit is 122 ms
+      writer: 69 commands (200×69), p90 281 ms, p99 304 ms
+      reader: 68 commands (200×68), p90 281 ms, p99 289 ms
+      importer: 2089 commands (200×2089)
+FAIL  noisy client: the writer and reader keep succeeding with p90 under 122 ms while the importer floods
+FAIL  elections: a leader that stalls for 100 ms keeps its term (term went from 1 to 48 over 15 stalls)
+      gateway open files: 9 at the start, 3860 at the end of the churn, 3756 five seconds after the load stopped
 FAIL  file descriptors: the gateway's open files return to where they were after 5 leader changes
 ~~~
 
-<!-- run: bash "$BLUEPRINT_ROOT/ownership/gate/triage-lab.sh" "$PWD" > triage-gate.out 2>&1; status=$?; { test $status = 1 && test "$(grep -c '^FAIL  ' triage-gate.out)" = 4 && grep -q '^FAIL  TRIAGE.md' triage-gate.out && grep -q '^FAIL  noisy client' triage-gate.out && grep -q '^FAIL  elections' triage-gate.out && grep -q '^FAIL  file descriptors' triage-gate.out; } || { cat triage-gate.out; exit 1; }; rm triage-gate.out -->
+<!-- run: bash "$BLUEPRINT_ROOT/ownership/gate/triage-lab.sh" "$PWD" > triage-gate.out 2>&1; status=$?; { test $status = 1 && test "$(grep -c '^FAIL  ' triage-gate.out)" = 4 && grep -q '^FAIL  TRIAGE.md' triage-gate.out && grep -q '^FAIL  noisy client' triage-gate.out && grep -q '^FAIL  elections' triage-gate.out && grep -q '^FAIL  file descriptors' triage-gate.out; } || { cat triage-gate.out; echo; grep -E '^(PASS|FAIL)  |^      ' triage-gate.out; exit 1; }; rm triage-gate.out -->
 
 After those comes the Core 08 gate, which passes on this code, and then `triage lab failed`.
 
@@ -869,7 +870,7 @@ What fixed means here:
 
 - **Leader changes leave nothing behind.** However many times the leader changes under load, the gateway's open files go back to where they were once the load stops.
 - **A busy leader that stalls briefly keeps its term.** A 100 ms stall, the length of a slow `fsync` or a garbage-collection pause, doesn't start an election. A leader that has really stopped is still replaced within 3 s.
-- **One client can't take everyone else's latency.** While the importer floods the gateway with 48 commands in flight, a writer's and a reader's commands all succeed, and nine in ten finish within 200 ms. The importer is still served: slowed down, not shut out. The gate uses that 90th percentile rather than the 99th because a laptop's disk can stall once for a few hundred milliseconds in an 8 s window, and one stall would decide a p99 of about 200 commands. A flood moves the whole distribution, so p90 still sees it.
+- **One client can't take everyone else's latency.** While the importer floods the gateway with 48 commands in flight, a writer's and a reader's commands all succeed, and nine in ten finish within four times what they need without the importer. The importer is still served: slowed down, not shut out. The gate uses that 90th percentile rather than the 99th because a laptop's disk can stall once for a few hundred milliseconds in an 8 s window, and one stall would decide a p99 of about 200 commands. A flood moves the whole distribution, so p90 still sees it.
 - **The tests would have caught it.** Add a test for each code fix that fails on the inherited commit and passes on yours. Check it by running it against the inherited code: `git stash`, `go test ./internal/edge`, `git stash pop`.
 
 Leave the `[leave]` entries alone. Then run the gate again. A pass looks like:
@@ -880,30 +881,31 @@ PASS  gofmt -l . lists nothing
 PASS  go vet ./...
 PASS  go test -race ./...
       your settings: ELECTION_TICKS=12 GATEWAY_NOFILE=4096
-      writer: 213 commands (200×213), p90 84 ms, p99 103 ms
-      reader: 209 commands (200×209), p90 89 ms, p99 106 ms
-      importer: 9121 commands (200×637 429×8484)
-PASS  noisy client: the writer and reader kept succeeding with p90 under 200 ms; the importer was still served
+      without the importer: p90 28 ms, so the limit is 115 ms
+      writer: 343 commands (200×343), p90 55 ms, p99 69 ms
+      reader: 345 commands (200×345), p90 52 ms, p99 67 ms
+      importer: 9651 commands (200×1027 429×8624)
+PASS  noisy client: the writer and reader kept succeeding with p90 under 115 ms; the importer was still served
 PASS  elections: the leader kept term 1 through 15 stalls of 100 ms, under load
-PASS  elections: peer 2 took over at term 2, 339 ms after the leader stopped
-      gateway open files: 7 before, 44 at the end of the churn, 7 five seconds after the load stopped
+PASS  elections: peer 1 took over at term 2, 405 ms after the leader stopped
+      gateway open files: 11 at the start, 61 at the end of the churn, 7 five seconds after the load stopped
 PASS  file descriptors: the gateway's open files went back down after 5 leader changes
 ~~~
 
 That's followed by the Core 08 gate, which must pass too:
 
 ~~~text
-2026-12-22T22:43:15.986+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
-2026-12-22T22:43:16.483+00:00 baseline: four good observations in the window
-2026-12-22T22:43:16.486+00:00 fault: deployed a configuration with an unavailable upstream socket
-2026-12-22T22:43:17.627+00:00 alert: firing at attempt 6 (2/4 good)
-2026-12-22T22:43:17.639+00:00 diagnosis: TLS and the gateway work; configured upstream socket is missing
-2026-12-22T22:43:17.667+00:00 rollback: restored the saved upstream configuration
-2026-12-22T22:43:19.134+00:00 recovery: alert cleared and the original value was readable (3/4 good)
-2026-12-22T22:43:19.149+00:00 privacy: gateway, probe, and peer logs omitted the synthetic key, value, and private-key material
-2026-12-22T22:43:26.051+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
-2026-12-22T22:43:26.539+00:00 baseline: four good observations in the window
-2026-12-22T22:43:26.542+00:00 fault: deployed a configuration with an unavailable upstream socket
+2026-12-26T23:03:46.920+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
+2026-12-26T23:03:47.308+00:00 baseline: four good observations in the window
+2026-12-26T23:03:47.308+00:00 fault: deployed a configuration with an unavailable upstream socket
+2026-12-26T23:03:48.437+00:00 alert: firing at attempt 6 (2/4 good)
+2026-12-26T23:03:48.444+00:00 diagnosis: TLS and the gateway work; configured upstream socket is missing
+2026-12-26T23:03:48.457+00:00 rollback: restored the saved upstream configuration
+2026-12-26T23:03:49.838+00:00 recovery: alert cleared and the original value was readable (3/4 good)
+2026-12-26T23:03:49.840+00:00 privacy: gateway, probe, and peer logs omitted the synthetic key, value, and private-key material
+2026-12-26T23:03:55.448+00:00 TLS rejected missing and untrusted credentials; roles enforced read/write permissions
+2026-12-26T23:03:55.840+00:00 baseline: four good observations in the window
+2026-12-26T23:03:55.840+00:00 fault: deployed a configuration with an unavailable upstream socket
 FAIL failed HTTP probes never triggered the alert
 negative control: caught the probe that dropped failed attempts
 triage lab passed
@@ -1020,7 +1022,7 @@ importer paused:
 $ kill -CONT $imp
 ```
 
-Fix: four commands in flight per identity. It isn't free: in the gate the importer completed about 64 commands a second, down from about 165 with 48 in flight, while the writer's p90 stayed under 90 ms. That's the trade I'd make: the import finishes later, and nobody else is fifteen times slower. Then a ticket for the importer's owner to choose how many it needs in flight, and to honour `Retry-After`.
+Fix: four commands in flight per identity. It isn't free: in the gate the importer completed about 100 commands a second, down from about 200 with 48 in flight, while the writer's p90 stayed under 60 ms. That's the trade I'd make: the import finishes later, and nobody else is fifteen times slower. Then a ticket for the importer's owner to choose how many it needs in flight, and to honour `Retry-After`.
 
 #### 4. [leave] TLS handshake errors fill the gateway log
 

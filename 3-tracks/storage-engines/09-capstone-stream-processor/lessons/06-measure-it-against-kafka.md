@@ -288,7 +288,9 @@ Replace it with:
 ~~~python
         self.command = [BIN / "logd", self.dir, self.address, f"id={number}", *options]
         if "TRACE" in os.environ:
-            trace = ["strace", "-f", "--seccomp-bpf", "-ttt", "-T", "-e", "trace=fdatasync"]
+            # On a fast disk a sync is over before anybody else can begin one. Not on this one.
+            trace = ["strace", "-f", "--seccomp-bpf", "-ttt", "-T", "-e", "trace=fdatasync",
+                     "-e", "inject=fdatasync:delay_enter=5000"]
             self.command = [*trace, "-o", f"{self.dir}.trace", *self.command]
         self.start()
 ~~~
@@ -313,7 +315,7 @@ def syncs(work, port):
         leader, calls = cluster.leader(), []
         for broker in cluster.brokers:
             for line in Path(f"{broker.dir}.trace").read_text().splitlines():
-                if done := re.search(r"([\d.]+) (?:fdatasync|<\.\.\. fdatasync).* = 0 <([\d.]+)>", line):
+                if done := re.search(r"([\d.]+) (?:fdatasync|<\.\.\. fdatasync).* = 0.* <([\d.]+)>", line):
                     end, took = float(done[1]), float(done[2])
                     begin = end if "resumed" not in line else end - took
                     calls.append((begin, took, broker))
@@ -443,19 +445,19 @@ producers  records/s     half in      99% in
 
 ### Step 3: Look for the wait
 
-One producer waits 16.6 ms for each batch. A single sync on this disk takes 4.7. What's happening in the rest of the time? `syncs` starts the brokers under `strace`, sends some batches, and draws when each broker was syncing:
+One producer waits 16.6 ms for each batch. A single sync on this disk takes 4.7. What's happening in the rest of the time? `syncs` starts the brokers under `strace`, sends some batches, and draws when each broker was syncing. `strace` also makes every sync take 5 ms longer, so that you see the order even if your disk is very fast:
 
 ~~~bash
 python3 -B lab/streams.py syncs
 ~~~
 
 ~~~text
-leader    0.0 ms ###########
-copy 3    7.8 ms                 ##########
-copy 2    8.3 ms                  #########
-leader   18.9 ms                                       ###########
-copy 2   26.8 ms                                                       ###########
-copy 3   28.0 ms                                                         #################
+leader    0.0 ms ################
+copy 2    9.6 ms                    #################
+copy 3    9.9 ms                     ################
+leader   20.5 ms                                          #################
+copy 2   30.1 ms                                                             ################
+copy 3   30.6 ms                                                              ###############
 in 0 of 15 batches, a copy began before the leader was done
 ~~~
 
@@ -664,12 +666,12 @@ python3 -B lab/streams.py bench
 <!-- run: cargo fmt --manifest-path stream/Cargo.toml --check && cargo clippy --quiet --manifest-path stream/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path stream/Cargo.toml && cargo build --quiet --release --bins --examples --manifest-path stream/Cargo.toml && METAD=$PWD/bin/metad METAD_WAL_WRITER=$PWD/klog/target/debug/metad-wal python3 -B lab/streams.py syncs -->
 
 ~~~text
-leader    0.0 ms ##########
-copy 2    1.6 ms    #################
-copy 3    2.5 ms      ###############
-leader   16.4 ms                                  ##########
-copy 2   18.3 ms                                      #############
-copy 3   19.2 ms                                       ############
+leader    0.0 ms #################
+copy 2    0.8 ms   ################
+copy 3    1.1 ms   ###############
+leader   11.0 ms                       ################
+copy 2   11.8 ms                         ###############
+copy 3   12.1 ms                         ###############
 in 15 of 15 batches, a copy began before the leader was done
 ~~~
 

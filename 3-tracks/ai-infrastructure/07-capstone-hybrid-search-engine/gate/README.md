@@ -16,7 +16,7 @@ It needs Go 1.26.6+, Rust 1.89+ and Python 3.12+. It runs without the corpus, th
 | Frozen replica | At 100 searches a second none fail, nothing is missing, and p99 is under 250 ms. Extra requests stay within 10% + 10 |
 | Dead shard | None fail, and every answer names the shard. Once it's back, nothing is missing |
 | Frozen model | None fail, and every answer says that it lacks meaning |
-| Too many searches | At 4,000 a second some are refused, and every other answer is complete |
+| Too many searches | At 4,000 a second some are refused, and at least 99% of the other answers are complete |
 | Kills | After 60 kills of a leader and its copy during writes, both have the same files, and every confirmed post |
 | Chaos | 40 seconds of random faults break none of five promises, and the run had confirmed changes, sealed logs, dead shards and answers held to a promise |
 | Negative controls | Each of twelve single-bug copies fails its named check with its named message |

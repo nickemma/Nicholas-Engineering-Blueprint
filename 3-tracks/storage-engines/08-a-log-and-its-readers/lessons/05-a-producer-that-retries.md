@@ -1141,7 +1141,11 @@ The worst moment is after the sync and before the answer. You could kill the ser
 # producer hears about it. Then it's started again, on the same log.
 set -eu
 bin=stream/target/release; dir=$(mktemp -d); port=${1:-7700}; address=127.0.0.1:$port
-stop() { kill "$server" 2> /dev/null; pkill -f "logd $dir/log"; wait; } 2> /dev/null
+# The log is free once the server has really ended. It isn't our own child, so `wait` can't tell.
+stop() {
+  kill "$server"; wait "$server"
+  while pkill -f "logd $dir/log"; do sleep 0.05; done
+} 2> /dev/null
 trap 'stop || true; rm -r "$dir"' EXIT
 
 while true; do
