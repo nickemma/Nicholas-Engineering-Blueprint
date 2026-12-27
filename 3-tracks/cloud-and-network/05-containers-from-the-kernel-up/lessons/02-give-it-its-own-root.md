@@ -61,8 +61,10 @@ for name; do
     cp -L "$program" "$root/bin/$name"
     # ldd lists the libraries a program needs, each with the path where it looks for it.
     ldd "$program" | grep -o '/[^ ]*' | while read -r library; do
-        mkdir -p "$root$(dirname "$library")"
-        cp -L "$library" "$root$library"
+        # Newer systems call /lib by its longer name, /usr/lib. In here it's always /lib.
+        to=$root${library#/usr}
+        mkdir -p "$(dirname "$to")"
+        cp -L "$library" "$to"
     done
 done
 ~~~
@@ -88,6 +90,8 @@ rootfs/tmp
 ~~~
 
 A few megabytes, and most of it is libraries. Leave one library out, and the program doesn't start. That's the whole reason why images exist.
+
+On Ubuntu 26.04 it's about 110 MB. There, `ls`, `cat` and most of the other small ones are a single program of 12 MB that goes by many names, and the script makes a copy for each name.
 
 ### Step 2: Do it by hand
 
