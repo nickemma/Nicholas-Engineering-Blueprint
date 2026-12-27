@@ -1462,7 +1462,7 @@ Put the claim back in front.
 
 ## Check it
 
-- 41 Rust tests pass. (The meter has two new ones in place of its two old ones.)
+- 42 Rust tests pass. (The meter has two new ones in place of its two old ones.)
 - `lab/streams.py meters` ends with 0 wrong.
 - You can explain, without looking, why the claim comes first, and why the bills need no fence.
 

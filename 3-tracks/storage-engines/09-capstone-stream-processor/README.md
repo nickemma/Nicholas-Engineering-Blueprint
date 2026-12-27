@@ -23,7 +23,7 @@ In plain terms, you'll have a small Kafka of your own, and a program that does t
 - **A chaos run,** and an honest table of which bugs it finds and which it doesn't.
 - **A comparison with Kafka 4.1,** and a fix worth up to 52% more records per second, found with a picture of who waits for whom.
 - **A disaster, found and closed:** one new disk that emptied all three copies.
-- **A gate that checks the checks:** eleven negative controls, each putting back one bug.
+- **A gate that checks the checks:** twelve negative controls, each putting back one bug.
 - **Your own design, checked against reality.** Before lesson 01 you write a short design document, and after the gate you record what changed and why. [Write the design before you build](../../design-docs.md)
 
 Words you'll meet:
@@ -81,14 +81,14 @@ Which broker takes over can differ on your machine. What must match:
 ## What your machine needs
 
 - **Operating system:** Linux. No GPU, no cloud account, and no root.
-- **Disk:** about 5 GB free for the builds, most of it for the gate's eleven broken copies.
+- **Disk:** about 5 GB free for the builds, most of it for the gate's twelve broken copies.
 - **Memory:** about 2 GB free, and 3 GB for the comparison with Kafka.
 - **Downloads:** Go modules and Rust crates on the first build, and the Kafka image.
 - **Quiet:** lesson 06 measures, so close anything heavy. And keep the laptop awake during the gate.
 
 ## What you hand in
 
-- [ ] The gate passes ([lesson 07](lessons/07-package-it-and-run-the-gate.md)): the tests, six labs and eleven negative controls.
+- [ ] The gate passes ([lesson 07](lessons/07-package-it-and-run-the-gate.md)): the tests, six labs and twelve negative controls.
 - [ ] A source archive that passes its own `labs` in an empty directory, with `BLUEPRINT_ROOT` unset.
 - [ ] A README with the commands to run the gate and each lab.
 - [ ] `results/README.md` with your own numbers: before and after lesson 06, Kafka with both promises, and what they don't show.
@@ -104,13 +104,13 @@ Which broker takes over can differ on your machine. What must match:
 | 2 | 04 | [A meter without a disk](lessons/04-a-meter-without-a-disk.md) | State in a replicated log. Claim first, then read. |
 | 2 | 05 | [Break everything at once](lessons/05-break-everything-at-once.md) | Random faults from a seed, four questions at the end, and a look at what chaos doesn't find. |
 | 3 | 06 | [Measure it against Kafka](lessons/06-measure-it-against-kafka.md) | The same work with both promises. Draw who waits for whom, and let two disks work at the same time. |
-| 3 | 07 | [Package it and run the gate](lessons/07-package-it-and-run-the-gate.md) | Close a hole that emptied three disks, then eleven negative controls and an archive that stands alone. |
+| 3 | 07 | [Package it and run the gate](lessons/07-package-it-and-run-the-gate.md) | Close a hole that emptied three disks, then twelve negative controls and an archive that stands alone. |
 
 ## The gate
 
-- Run every Go test under the race detector and all 43 Rust tests, with formatting and lints.
+- Run every Go test under the race detector and all 44 Rust tests, with formatting and lints.
 - Run six labs on real processes: a leader that dies and comes back, clients through two dead leaders, a broker with a new disk, meters that take over from each other, twelve seconds of chaos, and a picture of the syncs.
-- Put back eleven bugs, one per copy. Each must fail its named test with its named message.
+- Put back twelve bugs, one per copy. Each must fail its named test with its named message.
 
 Speed isn't judged, except for one thing that's true on any machine: the copies must begin to sync before the leader is done. The reference ran on one laptop with one disk. [Gate](gate/README.md) · [Evidence](evidence/README.md)
 

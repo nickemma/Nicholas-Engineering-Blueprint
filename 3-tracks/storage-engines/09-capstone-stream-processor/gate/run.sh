@@ -139,6 +139,8 @@ if [[ $mode == all || $mode == controls ]]; then
         'let enough = self.high.max(self.began);' 'let enough = self.high;' lead a_copy_joins
     plant "the first answer believed" "the other copies don't have it yet" $src/cluster.rs \
         'found.into_iter().max_by_key(|(_, _, (epoch, _))| *epoch)' 'found.into_iter().next()' cluster the_highest
+    plant "a copy answers readers" "still reads from a broker that only copies" $src/broker.rs \
+        $'        partition.leads()?;\n' '' cluster a_reader
     plant "owners forgotten" "somebody lost a place" $src/groups.rs \
         'if owner != 0 {' 'if { place.owner = 0; false } {' cluster a_group_keeps
     plant "a stuck coordinator blames others" "a_coordinator_that_was_stuck_blames_nobody --- FAILED" $src/broker.rs \

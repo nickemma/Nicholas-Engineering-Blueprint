@@ -339,6 +339,7 @@ use crate::{
     groups::Groups,
     log::{Config, Log},
     partition::Partition,
+    reader::Reader,
 };
 
 pub struct Broker {
@@ -414,6 +415,14 @@ impl Broker {
             )
         };
         self.partitions.get(number as usize).ok_or_else(refused)
+    }
+
+    /// For clients that read. Only the leader knows how far they may go. A copy would never have
+    /// anything new for them, and that looks like a log where nothing happens.
+    pub(crate) fn reader(&self, number: u32) -> io::Result<Reader> {
+        let partition = self.partition(number)?;
+        partition.leads()?;
+        Ok(partition.reader())
     }
 
     /// Does something with the groups, if we lead their partition. In a new epoch, everything
@@ -861,9 +870,41 @@ fn answer(request: Request, broker: &Broker) -> io::Result<(Response, Option<Chu
     let response = match request {
 ~~~
 
+Readers may only talk to the leader. A copy's own high mark doesn't move, so it can't know how far they may read:
+
 <!-- edit: stream/src/server.rs -->
 ~~~rust
+            let chunk = broker
+                .partition(partition)?
+                .reader()
+                .fetch(offset, most, wait)?;
+~~~
+
+Replace it with:
+
+~~~rust
+            let chunk = broker.reader(partition)?.fetch(offset, most, wait)?;
+~~~
+
+<!-- edit: stream/src/server.rs -->
+~~~rust
+        Request::Start { partition } => {
+            Response::Number(broker.partition(partition)?.reader().start())
         }
+        Request::End { partition } => {
+            Response::Number(broker.partition(partition)?.reader().high())
+        }
+~~~
+
+Replace it with:
+
+~~~rust
+        Request::Start { partition } => Response::Number(broker.reader(partition)?.start()),
+        Request::End { partition } => Response::Number(broker.reader(partition)?.high()),
+~~~
+
+<!-- edit: stream/src/server.rs -->
+~~~rust
         Request::Partitions => Response::Number(broker.partitions().len() as u64),
         Request::Beat { member, group } => {
             Response::Places(groups().beat(group, member, Instant::now())?)
@@ -876,7 +917,6 @@ fn answer(request: Request, broker: &Broker) -> io::Result<(Response, Option<Chu
 Replace it with:
 
 ~~~rust
-        }
         Request::Where { partition } => {
             let (epoch, address) = broker.leader(partition)?;
             Response::Leader(epoch, address)
@@ -1470,6 +1510,33 @@ fn the_highest_epoch_is_right_and_not_the_first_answer() {
 }
 
 #[test]
+fn a_reader_does_not_stay_with_a_broker_that_only_copies() {
+    let mut three = Three::new("stays");
+    let mut producer = Producer::new(three.cluster(), PATIENCE).unwrap();
+    let mut reader = Consumer::new(three.cluster(), "g", SESSION / 8).unwrap();
+    let mut next = 0;
+    for leader in [1, 2] {
+        if leader > 1 {
+            // Broker 1 is alive, and the reader's connection to it as well.
+            three.lead(0, leader, &[1, 2, 3]);
+            three.tell(&[1, 2, 3]);
+        }
+        let until = next + 5;
+        (next..until).for_each(|n| _ = send(&mut producer, n));
+        let end = Instant::now() + Duration::from_secs(5);
+        while next < until {
+            assert!(
+                Instant::now() < end,
+                "still reads from a broker that only copies"
+            );
+            for (_, bytes) in reader.poll().unwrap() {
+                next = Batch::parse(&bytes).unwrap().next();
+            }
+        }
+    }
+}
+
+#[test]
 fn a_group_keeps_its_places_when_the_coordinator_changes() {
     let mut three = Three::new("coordinator");
     for partition in 0..2 {
@@ -1557,7 +1624,8 @@ test the_highest_epoch_is_right_and_not_the_first_answer ... ok
 test a_producer_goes_on_through_changes_of_leaders ... ok
 test a_coordinator_that_was_stuck_blames_nobody ... ok
 test a_group_keeps_its_places_when_the_coordinator_changes ... ok
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.84s
+test a_reader_does_not_stay_with_a_broker_that_only_copies ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.57s
 ~~~
 
 The producer's test changes the leader twelve times in a second, and requires that record `n` gets offset `n`, every time. A lost one or a double would shift all the numbers after it.
@@ -1733,6 +1801,24 @@ test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 Before, each worker had one partition. After the change of coordinators, worker 1 believes that it has both, and worker 2 has got one of them back. All epochs went up, and all work in progress was for nothing.
 
+**Let a copy answer.** Undo that. In `Broker::reader`, leave out the line with `leads`:
+
+~~~text
+test the_highest_epoch_is_right_and_not_the_first_answer ... ok
+test a_producer_goes_on_through_changes_of_leaders ... ok
+test a_coordinator_that_was_stuck_blames_nobody ... ok
+test a_group_keeps_its_places_when_the_coordinator_changes ... ok
+test a_reader_does_not_stay_with_a_broker_that_only_copies ... FAILED
+still reads from a broker that only copies
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.43s
+~~~
+
+That line was missing in the first version of this lesson, and all tests passed. Then the lab failed on another machine: `waited too long for the workers to finish`. The obvious guess was a slow machine. It was a worker that would have waited for ever.
+
+Broker 1 had been killed and started again. For a few milliseconds it accepts connections, and nobody has heard yet that broker 2 leads now. A worker that asks in this moment is sent to broker 1. That one soon learns that it only copies, and it goes on answering: "nothing new". Without an error, the worker has no reason to look for another leader.
+
+In the lab it hardly ever happens, because the worker is usually still waiting for its last commit when broker 1 comes back. With no commit on its way when the broker was killed, 3 of 16 runs got stuck. With the line, none of 24 did. An empty answer and "I'm the wrong one to ask" must never look the same.
+
 **The one I hadn't planned.** `excuse` in `groups.rs` wasn't there at first. In the lab, a commit came too late now and then, although no worker had been away. When a broker dies, the coordinator waits for that copy too, up to 1.5 seconds, and in this time it holds the groups. The heartbeats stand in line. When it can listen again, it looks at its clock: nobody has been heard for 1.5 seconds, so all of them must be dead. Except for the one whose heartbeat comes first. It gets everything.
 
 The coordinator had been absent, and blamed the others. Remove the line with `excuse` in `broker.rs`, and the last test shows it. Whenever you measure how long *somebody else* was quiet, ask how long you weren't listening yourself.
@@ -1746,7 +1832,7 @@ The coordinator had been absent, and blamed the others. Remove the line with `ex
 
 ## Check it
 
-- 41 Rust tests pass.
+- 42 Rust tests pass.
 - `lab/streams.py clients` ends with 400 records sent, 400 different offsets and 400 records done.
 - You can say who the coordinator is at any moment, and why there can't be two that both succeed.
 
@@ -1757,7 +1843,7 @@ The coordinator had been absent, and blamed the others. Remove the line with `ex
 | `no leader` for a long time | Too few copies in sync are alive. Ask metad with the harness: `cluster.show()` |
 | The producer pauses for five seconds | The limit for a question is too long, or a frozen broker is asked one after another instead of all at once |
 | Workers get all their partitions anew after a change | The owner isn't in the record, or is read in the wrong order |
-| `behind` stays above zero | A worker has stopped after an error. Look at its output |
+| `behind` stays above zero | A worker has stopped after an error: look at its output. Or it reads from a broker that only copies: `ss -tnp` shows whom it's connected to |
 
 Next: [A meter without a disk](04-a-meter-without-a-disk.md).
 

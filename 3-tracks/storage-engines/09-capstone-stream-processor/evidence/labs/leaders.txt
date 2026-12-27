@@ -7,7 +7,7 @@ offset 1 is safe
         1        1      1         1      68  ben = 2
         2        1      1         0      68  cat = 3
 next offset 3, 1 segments
-after 1.5 s
+after 1.2 s
 partition 0: leader 3, epoch 2, in sync [2, 3]
 offset 2 is safe
 == broker 1 comes back

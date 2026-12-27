@@ -749,7 +749,7 @@ Put it back.
 
 ## Check it
 
-- 43 Rust tests pass, and three chaos runs of your choice.
+- 44 Rust tests pass, and three chaos runs of your choice.
 - `syncs` shows overlapping bars, and a copy began early in nearly all batches.
 - You can defend each row of your comparison against somebody who knows Kafka well.
 

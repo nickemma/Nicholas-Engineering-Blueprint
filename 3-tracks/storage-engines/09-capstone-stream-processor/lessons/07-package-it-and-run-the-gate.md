@@ -4,7 +4,7 @@
 
 ## The problem
 
-43 tests, 19 chaos runs, and every one of them green. Then somebody replaces a broken disk.
+44 tests, 19 chaos runs, and every one of them green. Then somebody replaces a broken disk.
 
 It's a routine job. Broker 1 is stopped, gets an empty disk, and starts again, all within a second. The other two brokers have all the records, and broker 1 should copy them. The harness has a mode for this now:
 
@@ -473,45 +473,46 @@ bash "$BLUEPRINT_ROOT/3-tracks/storage-engines/09-capstone-stream-processor/gate
 ~~~text
 == build
 == tests
-ok  	switchyard/metad/internal/cluster	2.415s
-ok  	switchyard/metad/internal/metad	1.031s
-ok  	switchyard/metad/internal/raft	1.028s
-ok  	switchyard/metad/internal/ring	1.103s
-ok  	switchyard/metad/internal/sim	2.637s
-ok  	switchyard/metad/internal/simnet	1.026s
-ok  	switchyard/metad/internal/streams	1.183s
-ok  	switchyard/metad/internal/wal	1.161s
+ok  	switchyard/metad/internal/cluster	3.118s
+ok  	switchyard/metad/internal/metad	1.078s
+ok  	switchyard/metad/internal/raft	1.089s
+ok  	switchyard/metad/internal/ring	1.224s
+ok  	switchyard/metad/internal/sim	3.294s
+ok  	switchyard/metad/internal/simnet	1.037s
+ok  	switchyard/metad/internal/streams	1.338s
+ok  	switchyard/metad/internal/wal	1.269s
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.36s
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.04s
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.14s
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.26s
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.50s
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.57s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.63s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.04s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.76s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.26s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.65s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
 == labs: three metadata peers and three brokers each
   leaders: broker 1: partition 0: takes back 2 to 2
   clients: 400 records sent, 400 different offsets, longest pause 1.6 s
   clients: 400 records done, 1 of them twice, 1 commits too late
   swap: partition 0: leader 3, epoch 2, in sync [1, 2, 3]
   meters: 140 totals told, 140 expected, 0 wrong
-  chaos: 20 changes of leaders, 2 meters hired, all copies equal
+  chaos: 14 changes of leaders, 2 meters hired, all copies equal
   chaos: 140 totals told, 140 expected, 0 wrong
   syncs: in 15 of 15 batches, a copy began before the leader was done
 == negative controls
-negative control: on the list too early -> copy 2 doesn't have 5 to 9
 negative control: cut but not forgotten -> a_cut_log_is_as_if_the_rest_had_never_been_there --- FAILED
+negative control: on the list too early -> copy 2 doesn't have 5 to 9
 negative control: sent counts as saved -> sent isn't saved
-negative control: owners forgotten -> somebody lost a place
 negative control: pasts never compared -> waited too long: the logs to be the same
-negative control: old owners not refused -> the old owner wrote a checkpoint
+negative control: owners forgotten -> somebody lost a place
+negative control: a copy answers readers -> still reads from a broker that only copies
 negative control: a stuck coordinator blames others -> a_coordinator_that_was_stuck_blames_nobody --- FAILED
-negative control: a new disk trusted -> trusts broker 1 as before
 negative control: a late change accepted -> brought a dead copy back
+negative control: old owners not refused -> the old owner wrote a checkpoint
+negative control: a new disk trusted -> trusts broker 1 as before
 negative control: the leader's own disk ignored -> promised what the leader itself could lose
 negative control: the first answer believed -> the other copies don't have it yet
 stream processor gate: all pass
@@ -519,7 +520,7 @@ stream processor gate: all pass
 
 Don't close the lid of your laptop while it runs. The reference's first run failed in the chaos lab, with `waited too long`. Its machine had gone to sleep in the middle for four hours, and then a limit of ten seconds was long over. That's easy to say afterwards. Before believing it, the same seed ran four more times.
 
-Eleven bugs from seven lessons:
+Twelve bugs from seven lessons:
 
 | Control | From | A customer would notice |
 |---|---|---|
@@ -529,6 +530,7 @@ Eleven bugs from seven lessons:
 | On the list too early | 02 | Records missing after the *second* crash |
 | A late change accepted | 02 | The same |
 | The first answer believed | 03 | Writing fails, although two brokers are fine |
+| A copy answers readers | 03 | A worker stands still for ever, and no program reports an error |
 | Owners forgotten | 03 | All workers start over at each change |
 | A stuck coordinator blames others | 03 | The same, on busy days only |
 | Old owners not refused | 04 | A wrong bill |
@@ -583,7 +585,7 @@ A project that says what it doesn't show is one that a reviewer can trust about 
 
 ## Check it
 
-- The last line is `stream processor gate: all pass`, with eleven `negative control:` lines above it.
+- The last line is `stream processor gate: all pass`, with twelve `negative control:` lines above it.
 - `lab/streams.py swap` ends with three records on every broker.
 - The exported archive passes `labs` with `BLUEPRINT_ROOT` unset.
 - `DESIGN.md` has its **What changed**, and `results/README.md` says what isn't shown.

@@ -21,7 +21,7 @@ Write an answer before reopening the lessons.
 17. The copies may now have a batch on disk before the leader does. Why is nothing promised too early, and what happens if the leader then loses its power?
 18. A batch takes 10.8 ms, and a single sync 4.7. Where does the rest go, and how was that found out?
 19. A broker is back after a millisecond with an empty disk. Why did all three copies lose everything, and which sentence in your design should have warned you?
-20. Pick two of the eleven negative controls. For each, name the bug, the test that finds it, and what a customer would notice if nobody did.
+20. Pick two of the twelve negative controls. For each, name the bug, the test that finds it, and what a customer would notice if nobody did.
 
 ## When conditions change
 
