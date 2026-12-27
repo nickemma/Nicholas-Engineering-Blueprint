@@ -6,7 +6,7 @@ This deep dive teaches enough C++ to read that code, debug it, and write small p
 
 - **Week 1:** the C++ you need to read real code, compared with the Rust and C you already know: RAII, ownership, templates, exceptions, CMake. Then a real project, llama.cpp, stepped through in gdb.
 - **Week 2:** PyTorch's own C++: how a tensor is laid out, how `torch.add` reaches a C++ kernel, and why the Blueprint's CI once saw `terminate called without an active exception`.
-- **Weeks 3–4:** your own RMSNorm operator for PyTorch, in C++ for the CPU and in CUDA for the GPU, checked against a Python reference, profiled, and written again in Triton. The GPU lessons run in one rented NVIDIA L4 session at the end.
+- **Weeks 3–4:** your own RMSNorm operator for PyTorch, in C++ for the CPU and in CUDA for the GPU, checked against a Python reference, profiled, and written again in Triton. The GPU lessons run in one session at the end, on the free NVIDIA T4 that Google Colab lends you.
 
 You need [C for Rust programmers](../../../../../2-core/deep-dives/c-for-rust-programmers/README.md) (pointers, ownership contracts, sanitizers, Make) and [Core 06 lesson 15](../../../../../2-core/06-linux-networking-and-profiling/lessons/15-debug-a-native-crash-with-gdb-and-core-dumps.md) (gdb, core files, build IDs). This dive uses both without explaining them again.
 
@@ -79,4 +79,4 @@ core.[0-9]*
 
 Create a `.gitignore` with those lines and make the directory a Git repository. Commit as you finish each lesson.
 
-**How this guide works.** Type the code; don't paste it. Commands run through `./tools/lab`. A replay in the Blueprint's CI rebuilds every file from these pages and runs the same checks with its own toolchain. The GPU lessons can't run in CI. Their outputs come from one rented L4 session, and they're marked where they appear.
+**How this guide works.** Type the code; don't paste it. Commands run through `./tools/lab`. A replay in the Blueprint's CI rebuilds every file from these pages and runs the same checks with its own toolchain. The GPU lessons can't run in CI. Their outputs come from our own Colab sessions on a T4, on 2026-12-26, and they're marked where they appear.

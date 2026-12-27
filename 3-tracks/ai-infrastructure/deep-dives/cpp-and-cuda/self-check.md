@@ -11,10 +11,10 @@
 | 07 | On which thread is a Python-owned tensor freed after a Gloo all-reduce, and why does that thread need the GIL? Why did a thread exit become `std::terminate`, and what fixed it? |
 | 08 | What do `TORCH_LIBRARY` and `TORCH_LIBRARY_IMPL` register? What is an ulp, and why does the check allow a few? Why does a gate need a negative control? |
 | 09 | What are a grid, a block, a warp and an SM? What makes a warp's load coalesced? Why does `block_sum` need two barriers? |
-| 10 | Why does an illegal memory access show up at `.item()`? What does sticky mean? How does `racecheck` find a bug that passes every value check? |
-| 11 | What does Nsight Systems show that Nsight Compute doesn't, and the other way round? Why is the thread-per-row kernel's sectors per request 21.67, not 32? |
+| 10 | Why does an illegal memory access get blamed on a later, innocent line? What does sticky mean? How does `racecheck` find a bug that passes every value check? |
+| 11 | What does Nsight Systems show that Nsight Compute doesn't, and the other way round? Why is the thread-per-row kernel's sectors per request 21.67, not 32? Why can one kernel take 0.75 ms in one tool and 1.47 in another? |
 | 12 | Who decides which thread holds which value in a Triton kernel, and where can you see it? Why did a 4100-wide row lose the 16-byte loads? What can't the interpreter check? |
-| 13 | What does a rented GPU bill for, besides computing? Why is a planted bug a patch, and what does the dry run catch? |
+| 13 | Why does everything go to the borrowed GPU in one upload, and come back in one download? Why is a planted bug a patch, and what does the dry run catch? |
 
 ## Rebuild it from memory
 

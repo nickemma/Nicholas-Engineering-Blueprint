@@ -4,9 +4,11 @@
 
 Your RMSNorm operator runs on the CPU. A model running on a GPU calls it on the GPU's own memory: thousands of rows, each 4096 values wide, in bfloat16. A CPU kernel can't touch that memory, so the operator needs a CUDA kernel under the `CUDA` dispatch key.
 
-RMSNorm does very little arithmetic for each byte it reads. Per value, it squares and adds, then multiplies twice: about 4 operations for 4 bytes moved (2 read, 2 written). The [linear-algebra guide](../../../../../math/03-linear-algebra/README.md)'s roofline says what that means: the kernel can only be as fast as memory delivers bytes. An NVIDIA L4 does about 30 trillion float32 operations a second, and moves 300 GB a second to and from its memory. So a memory-bound kernel lives or dies by how its threads read memory, and that's what this lesson is about.
+RMSNorm does very little arithmetic for each byte it reads. Per value, it squares and adds, then multiplies twice: about 4 operations for 4 bytes moved (2 read, 2 written). The [linear-algebra guide](../../../../../math/03-linear-algebra/README.md)'s roofline says what that means: the kernel can only be as fast as memory delivers bytes. An NVIDIA T4, the GPU you'll use, does about 8 trillion float32 operations a second, and moves at most 320 GB a second to and from its memory. That's a hundred bytes every time it could do 2,500 operations. So a memory-bound kernel lives or dies by how its threads read memory, and that's what this lesson is about.
 
-You'll write the kernel, read what the compiler made of it without a GPU, and plug it into the operator. On the L4, you'll check it against the reference from lesson 08 and time it, against a version that reads memory the wrong way.
+You'll write the kernel, read what the compiler made of it without a GPU, and plug it into the operator. Then you'll check it on a T4 against the reference from lesson 08, and time it against a version that reads memory the wrong way.
+
+You don't have to own or rent that T4: Google Colab lends you one in the browser, for free. Lesson 13 sets it up and runs every GPU step of lessons 09 to 12 in one session. So work through these four lessons on your own machine first. The outputs you see under "On the T4" are from our session.
 
 ## The mental model
 
@@ -45,7 +47,7 @@ nvidia-cuda-nvdisasm==13.4.92
 ninja==1.13.2
 ~~~
 
-CUDA 13.4 matches the PyTorch you'll use on the L4: `torch.version.cuda` there is `13.4`. Install it into its own environment, `.cuda-tools`, about 330 MB. Add it, and the GPU environment you'll make on the L4, to `.gitignore`:
+CUDA 13.4 matches the PyTorch you'll use on the T4: `torch.version.cuda` there is `13.4`. Install it into its own environment, `.cuda-tools`, about 330 MB. Add it, and the GPU environment that lesson 13 makes, to `.gitignore`:
 
 <!-- append: .gitignore -->
 ~~~text
@@ -173,26 +175,26 @@ template __global__ void rms_norm_kernel<__nv_bfloat16, float>(
     const __nv_bfloat16*, const __nv_bfloat16*, __nv_bfloat16*, int, float);
 ~~~
 
-Compile it for the L4, whose compute capability is 8.9 (`sm_89`). `-cubin` stops at machine code, since there's nothing to link, and `-Xptxas -v` asks `ptxas` to report what each kernel uses:
+Compile it for the T4, whose compute capability is 7.5 (`sm_75`). `-cubin` stops at machine code, since there's nothing to link, and `-Xptxas -v` asks `ptxas` to report what each kernel uses:
 
-<!-- run: mkdir -p build-cuda && .cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin/nvcc -arch=sm_89 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu -->
+<!-- run: mkdir -p build-cuda && .cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin/nvcc -arch=sm_75 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu -->
 
 ~~~bash
-./tools/lab $NV/nvcc -arch=sm_89 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -E 'entry|Used'
+./tools/lab $NV/nvcc -arch=sm_75 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -E 'entry|Used'
 ~~~
 
 ~~~text
 $ NV=.cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin
-$ ./tools/lab $NV/nvcc -arch=sm_89 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -E 'entry|Used'
-ptxas info    : Compiling entry function 'void rms_norm_kernel<__nv_bfloat16, float>(__nv_bfloat16 const*, __nv_bfloat16 const*, __nv_bfloat16*, int, float)' for 'sm_89'
-ptxas info    : Used 16 registers, used 1 barriers, 132 bytes smem, 384 bytes cmem[0]
-ptxas info    : Compiling entry function 'void rms_norm_kernel<__half, float>(__half const*, __half const*, __half*, int, float)' for 'sm_89'
-ptxas info    : Used 16 registers, used 1 barriers, 132 bytes smem, 384 bytes cmem[0]
-ptxas info    : Compiling entry function 'void rms_norm_kernel<float, float>(float const*, float const*, float*, int, float)' for 'sm_89'
-ptxas info    : Used 16 registers, used 1 barriers, 132 bytes smem, 384 bytes cmem[0]
+$ ./tools/lab $NV/nvcc -arch=sm_75 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -E 'entry|Used'
+ptxas info    : Compiling entry function 'void rms_norm_kernel<__nv_bfloat16, float>(__nv_bfloat16 const*, __nv_bfloat16 const*, __nv_bfloat16*, int, float)' for 'sm_75'
+ptxas info    : Used 14 registers, used 1 barriers, 132 bytes smem, 384 bytes cmem[0]
+ptxas info    : Compiling entry function 'void rms_norm_kernel<__half, float>(__half const*, __half const*, __half*, int, float)' for 'sm_75'
+ptxas info    : Used 14 registers, used 1 barriers, 132 bytes smem, 384 bytes cmem[0]
+ptxas info    : Compiling entry function 'void rms_norm_kernel<float, float>(float const*, float const*, float*, int, float)' for 'sm_75'
+ptxas info    : Used 14 registers, used 1 barriers, 132 bytes smem, 384 bytes cmem[0]
 ~~~
 
-Each kernel uses 16 registers per thread, 1 barrier, and 132 bytes of shared memory: 32 floats of `partial`, 128 bytes, and `total`, 4 more. These numbers decide how many blocks fit on an SM at once, which lesson 11 comes back to.
+Each kernel uses 14 registers per thread, 1 barrier, and 132 bytes of shared memory: 32 floats of `partial`, 128 bytes, and `total`, 4 more. These numbers decide how many blocks fit on an SM at once, which lesson 11 comes back to.
 
 Now read the machine code. `nvdisasm` disassembles it, `c++filt` turns the mangled names back into C++, and `awk` keeps the bfloat16 kernel. The `grep` keeps the memory, shuffle and barrier instructions, and `sed` stops at the kernel's first unconditional `EXIT`, before the helper functions the compiler added after it:
 
@@ -205,37 +207,37 @@ Now read the machine code. `nvdisasm` disassembles it, `c++filt` turns the mangl
 ~~~text
 $ NV=.cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin
 $ ./tools/lab sh -c "$NV/nvdisasm -c build-cuda/inspect.cubin | c++filt" | awk '/^[ \t]+\.global/ {on = /rms_norm_kernel<__nv_bfloat16/} on' | grep -E 'LDG|STG|SHFL|STS|LDS|BAR|EXIT' | sed '/^ *\/\*[0-9a-f]*\*\/ *EXIT ;$/q'
-        /*0130*/                   LDG.E.U16.CONSTANT R4, [R4.64] ;
-        /*01a0*/                   SHFL.DOWN PT, R3, R0, 0x10, 0x1f ;
-        /*01f0*/                   SHFL.DOWN PT, R4, R3, 0x8, 0x1f ;
-        /*0210*/                   SHFL.DOWN PT, R5, R4, 0x4, 0x1f ;
+        /*0130*/                   LDG.E.U16.CONSTANT.SYS R2, [R2] ;
+        /*01a0*/                   SHFL.DOWN PT, R3, R4, 0x10, 0x1f ;
+        /*01f0*/                   SHFL.DOWN PT, R2, R3, 0x8, 0x1f ;
+        /*0210*/                   SHFL.DOWN PT, R5, R2, 0x4, 0x1f ;
         /*0230*/                   SHFL.DOWN PT, R6, R5, 0x2, 0x1f ;
         /*0250*/                   SHFL.DOWN PT, R7, R6, 0x1, 0x1f ;
         /*0270*/              @!P1 STS [R8.X4], R7 ;
-        /*0280*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
-        /*0300*/              @!P2 LDS R0, [R9.X4] ;
-        /*0320*/                   SHFL.DOWN PT, R3, R0, 0x10, 0x1f ;
-        /*0350*/                   SHFL.DOWN PT, R0, R9, 0x8, 0x1f ;
-        /*0370*/                   SHFL.DOWN PT, R3, R0, 0x4, 0x1f ;
-        /*0390*/                   SHFL.DOWN PT, R4, R3, 0x2, 0x1f ;
-        /*03b0*/                   SHFL.DOWN PT, R5, R6, 0x1, 0x1f ;
-        /*03d0*/              @!P1 STS [0x80], R5 ;
-        /*03f0*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
-        /*0400*/               @P0 EXIT ;
-        /*0410*/                   LDS R0, [0x80] ;
-        /*06d0*/                   LDG.E.U16.CONSTANT R4, [R4.64] ;
-        /*06f0*/                   LDG.E.U16.CONSTANT R6, [R6.64] ;
-        /*0790*/                   STG.E.U16 [R8.64], R0 ;
-        /*07b0*/                   EXIT ;
+        /*0280*/                   BAR.SYNC 0x0 ;
+        /*02e0*/              @!P2 LDS.U R4, [R9.X4] ;
+        /*0300*/                   SHFL.DOWN PT, R3, R4, 0x10, 0x1f ;
+        /*0320*/                   SHFL.DOWN PT, R2, R3, 0x8, 0x1f ;
+        /*0340*/                   SHFL.DOWN PT, R5, R2, 0x4, 0x1f ;
+        /*0360*/                   SHFL.DOWN PT, R6, R5, 0x2, 0x1f ;
+        /*0380*/                   SHFL.DOWN PT, R7, R6, 0x1, 0x1f ;
+        /*03a0*/              @!P1 STS [0x80], R7 ;
+        /*03c0*/                   BAR.SYNC 0x0 ;
+        /*03d0*/               @P0 EXIT ;
+        /*03e0*/                   LDS.U R2, [0x80] ;
+        /*06a0*/                   LDG.E.U16.CONSTANT.SYS R7, [R4.64+UR8] ;
+        /*06b0*/                   LDG.E.U16.CONSTANT.SYS R2, [R2] ;
+        /*07e0*/                   STG.E.U16.SYS [R4.64+UR8], R9 ;
+        /*0800*/                   EXIT ;
 ~~~
 
-This is the kernel as the L4 runs it:
+This is the kernel as the T4 runs it:
 
-- `LDG.E.U16` is a 2-byte load from global memory. The first is the sum loop's: one bfloat16 per thread per pass. The loop's branch instructions aren't shown.
+- `LDG.E.U16` is a 2-byte load from global memory. (`CONSTANT` says that nobody writes there while the kernel runs. That's your `const` and `__restrict__`.) The first is the sum loop's: one bfloat16 per thread per pass. The loop's branch instructions aren't shown.
 - Five `SHFL.DOWN`, with offsets `0x10`, `0x8`, `0x4`, `0x2`, `0x1`: `warp_sum`, unrolled.
 - `@!P1 STS`: a store to shared memory, done only by threads where predicate `P1` is false, lane 0. That's `partial[warp] = v`. `BAR.SYNC` is the `__syncthreads()`.
-- Warp 0 loads the partial sums with `LDS` and shuffles again. `STS [0x80]` writes `total` at byte 128 of shared memory, right after the 32 floats of `partial`. Then the second barrier.
-- `@P0 EXIT`: a thread with no values left to write, past the end of a short row, leaves here. The rest load `total` with `LDS [0x80]`.
+- Warp 0 loads the partial sums with `LDS.U` and shuffles again. `STS [0x80]` writes `total` at byte 128 of shared memory, right after the 32 floats of `partial`. Then the second barrier.
+- `@P0 EXIT`: a thread with no values left to write, past the end of a short row, leaves here. The rest load `total` with `LDS.U R2, [0x80]`.
 - In the output loop, two `LDG.E.U16`, a value of `x` and one of `w`, and `STG.E.U16` stores the result.
 
 ### Step 4. The operator, on CUDA
@@ -412,7 +414,7 @@ load(
 
 The link step needs one more thing. `-lcudart` makes the linker look for a file named `libcudart.so`. A CUDA toolkit installed from NVIDIA's packages has that name, as a link to the real library. The pip wheels lesson 13 installs ship only `libcudart.so.13`, the name a program asks for when it loads (its *soname*: run `readelf -d` on the built `lab_ops.so` and it lists `libcudart.so.13` as `NEEDED`). So `lab_ops.py` makes `build-ext/link/libcudart.so`, a symbolic link to the real file, and points the linker there with `-L`. Without it, the build ends with `cannot find -lcudart`.
 
-`CUDA_HOME` tells PyTorch where `nvcc` and the CUDA headers are. Lesson 13 sets it to the wheels' directory. It also sets `TORCH_CUDA_ARCH_LIST=8.9`, the L4's architecture. On the L4 PyTorch would find that by asking the GPU. With the variable set, the build doesn't need to ask, so it also works on a machine with no GPU.
+`CUDA_HOME` tells PyTorch where `nvcc` and the CUDA headers are. Lesson 13 sets it to the wheels' directory. It also sets `TORCH_CUDA_ARCH_LIST` to the GPU's architecture, `7.5` for the T4, so the kernel is compiled for that one and no other.
 
 `py/check_rms.py` needs to run on the GPU too, and to check any operator by name. In `py/check_rms.py`, add arguments:
 
@@ -504,9 +506,9 @@ errors: 6 bad calls raise RuntimeError
 negative control: caught a kernel that ignores strides (60 failures)
 ~~~
 
-### Step 5. On the L4: check it
+### Step 5. On the T4: check it
 
-The rest of this lesson runs on the rented L4. Lesson 13 sets up the session: it copies the lab over, and creates `.venv-gpu` from two files. Create them now. `requirements-gpu.txt` is the same PyTorch, built for CUDA 13.4:
+The rest of this lesson runs on the T4. Lesson 13 sets up the session: it copies the lab over, and creates `.venv-gpu` from two files. Create them now. `requirements-gpu.txt` is the same PyTorch, built for CUDA 13.4:
 
 <!-- file: requirements-gpu.txt -->
 ~~~text
@@ -535,13 +537,19 @@ print(f"  {p.shared_memory_per_block / 1024:.0f} KiB of shared memory per block 
       f"{p.shared_memory_per_multiprocessor / 1024:.0f} KiB per SM")
 ~~~
 
-On the L4, in the lab directory:
+On the T4, in the lab directory:
 
 ~~~bash
 .venv-gpu/bin/python py/gpu_info.py
 ~~~
 
-> **Not measured yet.** This step needs the L4. Lesson 13 runs it, and its output goes here.
+~~~text
+$ .venv-gpu/bin/python py/gpu_info.py
+Tesla T4, compute capability 7.5
+  40 SMs, 1024 threads per SM, warps of 32
+  14.6 GiB of device memory, 4 MiB of L2 cache
+  48 KiB of shared memory per block by default, 64 KiB per SM
+~~~
 
 Then build the extension with its CUDA kernel, and run lesson 08's check on the GPU. The first import compiles both files:
 
@@ -549,13 +557,18 @@ Then build the extension with its CUDA kernel, and run lesson 08's check on the 
 .venv-gpu/bin/python py/check_rms.py --device cuda
 ~~~
 
-> **Not measured yet.** This step needs the L4. Lesson 13 runs it, and its output goes here.
+~~~text
+$ .venv-gpu/bin/python py/check_rms.py --device cuda
+rms_norm on cuda: float32  12 cases, largest error 1.86 ulp
+rms_norm on cuda: float16  12 cases, largest error 0.94 ulp
+rms_norm on cuda: bfloat16 12 cases, largest error 0.68 ulp
+~~~
 
 The bar is the same as on the CPU: `torch.testing.assert_close` against the float64 reference, across three dtypes, four shapes and three layouts. The errors can differ from the CPU's in the last ulp, since the GPU adds in a different order.
 
-### Step 6. On the L4: how fast
+### Step 6. On the T4: how fast
 
-Create `py/bench_cuda.py`. It times one large call, 8192 rows of 4096 bfloat16 values, about the activations of a long prompt in a model with 4096-wide layers. It compares yours with PyTorch's own `F.rms_norm`. Timing uses CUDA events, which the GPU records when it reaches them in its queue, so the time is the kernel's, not the launch's:
+Create `py/bench_cuda.py`. It times one large call, 8192 rows of 4096 bfloat16 values, about the activations of a long prompt in a model with 4096-wide layers. It compares yours with PyTorch's own `F.rms_norm`. Timing uses CUDA events, which the GPU records when it reaches them in its queue, so it doesn't matter when Python looks. It isn't the kernel's time alone, though. The GPU has nothing else to do, so it reaches the first event at once, and then waits for the launch behind it. Lesson 11's tools show how much that adds:
 
 <!-- file: py/bench_cuda.py -->
 ~~~python
@@ -606,9 +619,18 @@ for name, call in candidates.items():
 .venv-gpu/bin/python py/bench_cuda.py
 ~~~
 
-> **Not measured yet.** This step needs the L4. Lesson 13 runs it, and its output goes here.
+~~~text
+$ .venv-gpu/bin/python py/bench_cuda.py
+Tesla T4: x is 8192 x 4096 bfloat16, at least 134 MB moved per call
+  torch F.rms_norm       0.791 ms   169.8 GB/s
+  lab block per row      1.470 ms    91.3 GB/s
+  lab thread per row     9.708 ms    13.8 GB/s
+  lab triton             0.691 ms   194.2 GB/s
+~~~
 
-Compare each rate with the L4's 300 GB/s. The rate counts the least traffic RMSNorm needs, x read once and y written once. Your kernel reads each row twice, once to sum it and once to scale it. The second read can come from cache, since the block read the same 8 KB moments before. If your kernel gets near 300 GB/s, it reads memory well, and there's little left to gain. Lesson 11's profiler shows how much traffic actually reached DRAM.
+(The last row is lesson 12's kernel. The session runs your code as it is after lesson 12.)
+
+Compare each rate with the T4's 320 GB/s. The rate counts the least traffic RMSNorm needs, x read once and y written once. We'd predicted that this kernel would get past half of the peak, 160 GB/s. It didn't: 91. PyTorch's own got 170. Your kernel reads each row twice, once to sum it and once to scale it. The second read can come from cache, since the block read the same 8 KB moments before. But does it? And if it does, what else costs the time? A benchmark can't say. Lesson 11 takes this number apart.
 
 ## Break it
 
@@ -744,11 +766,11 @@ for dtype, size in (("float32", 4), ("bfloat16", 2)):
         print(f"  {name:15} {s:2} sectors, {s * SECTOR:4} bytes fetched, {used / (s * SECTOR):5.1%} of them used")
 ~~~
 
-<!-- run: python3 py/sectors.py && .cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin/nvcc -arch=sm_89 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu -->
+<!-- run: python3 py/sectors.py && .cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin/nvcc -arch=sm_75 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu -->
 
 ~~~bash
 ./tools/lab python3 py/sectors.py
-./tools/lab $NV/nvcc -arch=sm_89 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -A3 'entry.*thread_per_row' | grep -E 'entry|Used'
+./tools/lab $NV/nvcc -arch=sm_75 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -A3 'entry.*thread_per_row' | grep -E 'entry|Used'
 ~~~
 
 ~~~text
@@ -760,30 +782,43 @@ float32: one warp loads 128 bytes
 bfloat16: one warp loads 64 bytes
   block per row    2 sectors,   64 bytes fetched, 100.0% of them used
   thread per row  32 sectors, 1024 bytes fetched,  6.2% of them used
-$ ./tools/lab $NV/nvcc -arch=sm_89 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -A3 'entry.*thread_per_row' | grep -E 'entry|Used'
-ptxas info    : Compiling entry function 'void rms_norm_thread_per_row_kernel<__nv_bfloat16, float>(__nv_bfloat16 const*, __nv_bfloat16 const*, __nv_bfloat16*, int, long long, float)' for 'sm_89'
-ptxas info    : Used 40 registers, used 0 barriers, 396 bytes cmem[0]
+$ ./tools/lab $NV/nvcc -arch=sm_75 -O3 -Xptxas -v -cubin -o build-cuda/inspect.cubin csrc/inspect.cu 2>&1 | ./tools/lab c++filt | grep -A3 'entry.*thread_per_row' | grep -E 'entry|Used'
+ptxas info    : Compiling entry function 'void rms_norm_thread_per_row_kernel<__nv_bfloat16, float>(__nv_bfloat16 const*, __nv_bfloat16 const*, __nv_bfloat16*, int, long long, float)' for 'sm_75'
+ptxas info    : Used 27 registers, used 0 barriers, 396 bytes cmem[0]
 ~~~
 
 - One block per row: a warp's 32 loads are 32 neighbouring values, in 2 sectors for bfloat16. Every byte fetched is used.
 - One thread per row: the 32 loads are 8 KB apart, one per sector. The warp fetches 1024 bytes to use 64 of them. The other 30 bytes in each sector are the row's next values, which the thread needs on its next passes. They're only still there if they stay in cache until then, with every other thread's sectors competing for the same cache.
-- `ptxas` reports 40 registers and no barriers: the compiler unrolled the row loop to keep several loads in flight at once.
+- `ptxas` reports 27 registers and no barriers. The threads don't need each other here. The registers hold the results of several loads at once, because the compiler unrolled the row loop.
 
-On the L4, check that it gives the right answer, then time it:
+On the T4, check that it gives the right answer, then time it:
 
 ~~~bash
 .venv-gpu/bin/python py/check_rms.py --device cuda --op rms_norm_thread_per_row
 .venv-gpu/bin/python py/bench_cuda.py
 ~~~
 
-> **Not measured yet.** This step needs the L4. Lesson 13 runs it, and its output goes here.
+~~~text
+$ .venv-gpu/bin/python py/check_rms.py --device cuda --op rms_norm_thread_per_row
+rms_norm_thread_per_row on cuda: float32  12 cases, largest error 8.37 ulp
+rms_norm_thread_per_row on cuda: float16  12 cases, largest error 0.99 ulp
+rms_norm_thread_per_row on cuda: bfloat16 12 cases, largest error 1.00 ulp
+$ .venv-gpu/bin/python py/bench_cuda.py
+Tesla T4: x is 8192 x 4096 bfloat16, at least 134 MB moved per call
+  torch F.rms_norm       0.790 ms   170.0 GB/s
+  lab block per row      1.470 ms    91.3 GB/s
+  lab thread per row    11.175 ms    12.0 GB/s
+  lab triton             0.690 ms   194.4 GB/s
+~~~
+
+It passes, and it's more than seven times slower than one block per row. Its error on float32 is larger, 8.37 ulp against 1.86: one thread adds up a whole row, one value after the other, where the block adds in a tree. (We ran the benchmark several times, in three sessions. This kernel took between 5 and 12 ms, and the others moved by up to a fifth. So believe the large differences, and not the small ones.)
 
 A correct kernel can still be slow: a value check can't tell them apart, and only the clock can. Keep both kernels. Lesson 11's profiler shows where the thread-per-row kernel's time goes.
 
 ## Check it
 
-`csrc/inspect.cu` compiles for `sm_89`, the block kernel uses 1 barrier and 132 bytes of shared memory, and its machine code has ten `SHFL.DOWN`. `py/check_rms.py` and the gate still pass on the CPU. On the L4, in lesson 13: `py/check_rms.py --device cuda` passes for both operators, and `py/bench_cuda.py` records a rate for each.
+`csrc/inspect.cu` compiles for `sm_75`, the block kernel uses 1 barrier and 132 bytes of shared memory, and its machine code has ten `SHFL.DOWN`. `py/check_rms.py` and the gate still pass on the CPU. On the T4, in lesson 13: `py/check_rms.py --device cuda` passes for both operators, and `py/bench_cuda.py` records a rate for each.
 
 **Explain it:** What are a grid, a block, a warp and an SM? Why is RMSNorm limited by memory, not arithmetic? What is a 32-byte sector, and what makes a warp's load coalesced? How does `warp_sum` add 32 values in five steps without memory? Why does `block_sum` need two barriers, and why must every thread reach them? What do `LDG`, `SHFL.DOWN`, `STS`, `BAR.SYNC` and `LDS` do? Why is a launch with zero blocks handled before the launch? Why does the thread-per-row kernel fetch 1024 bytes to use 64? Why can't a value check catch a slow kernel?
 
-**Read.** NVIDIA's [*CUDA C++ Programming Guide*](https://docs.nvidia.com/cuda/cuda-c-programming-guide/), the chapters on the programming model, shared memory and warp shuffle functions. NVIDIA's [*CUDA C++ Best Practices Guide*](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/), on coalesced access to global memory. The [*CUDA Binary Utilities*](https://docs.nvidia.com/cuda/cuda-binary-utilities/) guide, for `nvdisasm` and the instruction set. NVIDIA's [L4 datasheet](https://www.nvidia.com/en-us/data-center/l4/), for its bandwidth.
+**Read.** NVIDIA's [*CUDA C++ Programming Guide*](https://docs.nvidia.com/cuda/cuda-c-programming-guide/), the chapters on the programming model, shared memory and warp shuffle functions. NVIDIA's [*CUDA C++ Best Practices Guide*](https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/), on coalesced access to global memory. The [*CUDA Binary Utilities*](https://docs.nvidia.com/cuda/cuda-binary-utilities/) guide, for `nvdisasm` and the instruction set. NVIDIA's [T4 page](https://www.nvidia.com/en-us/data-center/tesla-t4/), for its bandwidth.

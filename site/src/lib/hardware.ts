@@ -15,6 +15,7 @@ export type Hardware =
   | "8 GB RAM + Docker"
   | "16 GB RAM + Docker"
   | "Linux with root (VM is fine)"
+  | "Google Colab (free GPU)"
   | "NVIDIA GPU (rented)";
 
 export interface RunsOn {
@@ -28,6 +29,7 @@ export const HARDWARE_ICONS: Record<Hardware, IconName> = {
   "8 GB RAM + Docker": "box",
   "16 GB RAM + Docker": "box",
   "Linux with root (VM is fine)": "terminal",
+  "Google Colab (free GPU)": "cpu",
   "NVIDIA GPU (rented)": "cpu",
 };
 
@@ -70,7 +72,7 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "3-tracks/ai-infrastructure/07-capstone-hybrid-search-engine": docker, // the same server
   "3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda": {
     needs: "8 GB RAM + Docker", // every tool runs in one Docker image
-    optional: { needs: "NVIDIA GPU (rented)", for: "lesson 13" },
+    optional: { needs: "Google Colab (free GPU)", for: "lesson 13" },
   },
 
   "3-tracks/storage-engines/01-postgres-in-depth": docker,

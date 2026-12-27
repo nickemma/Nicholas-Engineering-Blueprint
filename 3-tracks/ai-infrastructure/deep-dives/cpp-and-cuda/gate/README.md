@@ -15,4 +15,4 @@ From your lab directory, after [lesson 08](../lessons/08-rmsnorm-as-a-pytorch-op
 | Errors | Six bad calls raise `RuntimeError`: a weight of the wrong length, a 2-D weight, mismatched dtypes, empty rows, an integer input, and a negative `eps`. |
 | Negative control | A copy of your source with `x` in place of `x.contiguous()` fails the value checks, with exit status 42. |
 
-The final `negative control` line confirms that the planted bug was caught. The GPU lessons (09–13) don't add checks here, because CI has no GPU. Their results come from one rented L4 session.
+The final `negative control` line confirms that the planted bug was caught. The GPU lessons (09–13) don't add checks here, because CI has no GPU. Their results come from one Google Colab session.

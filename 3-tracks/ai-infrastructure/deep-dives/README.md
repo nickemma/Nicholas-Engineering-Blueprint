@@ -11,7 +11,7 @@ Use these after [ML for infrastructure](../01-ml-for-infrastructure/README.md). 
 
 ## C++ and CUDA
 
-- [C++ and CUDA for reading AI infrastructure](cpp-and-cuda/README.md). Read, debug and extend the C++ under PyTorch, vLLM and llama.cpp, then write an RMSNorm operator in C++, CUDA and Triton, and measure it in one rented L4 session. About 4 weeks; recommended before Serving and scaling models lesson 13.
+- [C++ and CUDA for reading AI infrastructure](cpp-and-cuda/README.md). Read, debug and extend the C++ under PyTorch, vLLM and llama.cpp, then write an RMSNorm operator in C++, CUDA and Triton, and measure it on a free T4 in Google Colab. About 4 weeks; recommended before Serving and scaling models lesson 13.
 
 ## Rust service build
 
