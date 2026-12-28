@@ -173,6 +173,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
 | AWS and Terraform | [`terraform`](https://developer.hashicorp.com/terraform/install); optionally the AWS CLI and an account (planning is free and offline; applying costs money while it runs, and the lessons cover clean-up) |
 | AI infrastructure | PyTorch, Ray and a small model server through `uv`. A GPU is optional: the steps that need one run on a rented GPU or come with their expected output |
 | Storage engines | Java and the [TLA+ tools](https://github.com/tlaplus/tlaplus/releases), for the consensus part |
+| Data infrastructure | Java, only for the optional comparison with Spark in *Many machines* |
 | Capstones | `govulncheck`, [`trivy`](https://trivy.dev/), [`syft`](https://github.com/anchore/syft), [`cosign`](https://docs.sigstore.dev/), [`wrk2`](https://github.com/giltene/wrk2), plus whatever your capstone needs |
 
 ---

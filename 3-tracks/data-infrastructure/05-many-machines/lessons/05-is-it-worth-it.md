@@ -81,17 +81,17 @@ $ ls data/events.parquet
 data/events.parquet
 $ uv run -q python py/worth.py
 ms               1 thread      8 | 1 worker      2      4      8 | DuckDB | MB moved
-filter and add        352    129 |      373    208    149    148 |     20 |      0.0
-two small joins      1668    490 |     1810   1048    720    608 |     53 |      0.0
-many groups          3588    795 |     3995   2436   1396   1034 |    214 |     10.8
-a large join         1260    627 |     2967   1284    916    819 |    245 |     27.2
+filter and add        369    129 |      429    277    196    178 |     23 |      0.0
+two small joins      1972    592 |     1937   1183    848    717 |     61 |      0.0
+many groups          4067    917 |     5883   2890   1504   1162 |    216 |     10.8
+a large join         1373    713 |     3123   1490   1009    905 |    264 |     27.2
 ~~~
 
 Read it slowly. It isn't what we hoped for when we began this module:
 
-- **The cluster never wins against the engine on one machine.** Eight workers aren't faster than eight threads, in any of the four questions. For the large join, they need 0.82 seconds, and the threads 0.63.
-- **The COST is 2 for most questions, and 4 for one.** Two workers beat one thread for the filter, the small joins and the many groups. The large join takes 1.28 seconds with two workers, which is still no better than one thread, so it needs four.
-- **DuckDB beats all of them**, by 3 to 11 times against the cluster with eight workers. It has had ten years of work on every one of these loops.
+- **The cluster never wins against the engine on one machine.** Eight workers aren't faster than eight threads, in any of the four questions. For the large join, they need 0.91 seconds, and the threads 0.71.
+- **The COST is 2 for most questions, and 4 for one.** Two workers beat one thread for the filter, the small joins and the many groups. The large join takes 1.49 seconds with two workers, which is still no better than one thread, so it needs four.
+- **DuckDB beats all of them**, by 3 to 12 times against the cluster with eight workers. It has had ten years of work on every one of these loops.
 
 So has it been useless? No. You now know what Spark does, and what it can't do for you. But if somebody at work wants a cluster for ten million rows, you have a table to show.
 
@@ -102,6 +102,84 @@ All of this ran over `127.0.0.1`, where a byte costs almost nothing. The last co
 The large join moved 27 MB. That's 0.02 seconds more at 10 Gbit, and 0.2 at 1 Gbit. So the network isn't our problem. It's the packing and unpacking, as you saw in lesson 02 with a single worker. Many real systems have the same problem, and people are often surprised by it.
 
 Now calculate the other direction, for a table of 10 TB in a bucket. A machine with a network card of 50 Gbit reads it in 27 minutes, no matter how fast its engine is. Twenty such machines need 80 seconds. *That* is what clusters are for. Our 50 MB on a local disk will never show it.
+
+### Step 3. The real one (optional)
+
+[Apache Spark](https://spark.apache.org/) is the engine that most companies use for this. It needs Java (ours is version 21), and a download of about 460 MB. You can also skip this step and read our numbers.
+
+<!-- file: py/spark.py -->
+~~~python
+"""The same questions to Apache Spark, with eight threads. The best of five counts, because Java needs a few runs to get fast."""
+import time
+
+from pyspark.sql import SparkSession
+
+QUESTIONS = {
+    "filter and add": "SELECT count(*), sum(units) FROM events WHERE kind = 'sort' AND units > 100",
+    "two small joins": "SELECT t.country, sum(e.units * p.price) FROM events e JOIN tenants t ON e.tenant = t.tenant JOIN prices p ON e.kind = p.kind GROUP BY t.country ORDER BY 1",
+    "many groups": "SELECT job, count(*), sum(units) AS u FROM events GROUP BY job ORDER BY u DESC, job LIMIT 3",
+    "a large join": "SELECT count(*), max(f.happened - s.happened) FROM events s JOIN events f ON s.job = f.job WHERE s.type = 'submitted' AND f.type = 'finished'",
+}
+
+start = time.perf_counter()
+settings = {"spark.sql.shuffle.partitions": 8, "spark.ui.enabled": "false", "spark.ui.showConsoleProgress": "false", "spark.log.level": "ERROR"}
+spark = SparkSession.builder.master("local[8]").config(map=settings).getOrCreate()
+for name in ("events", "tenants", "prices"):
+    spark.read.parquet(f"data/{name}.parquet").createOrReplaceTempView(name)
+print(f"{'ms':16} {'first':>6} {'best':>6}\n{'to start':16} {(time.perf_counter() - start) * 1000:6.0f}")
+for name, question in QUESTIONS.items():
+    times = []
+    for _ in range(5):
+        start = time.perf_counter()
+        spark.sql(question).collect()
+        times.append((time.perf_counter() - start) * 1000)
+    print(f"{name:16} {times[0]:6.0f} {min(times):6.0f}")
+spark.sql(QUESTIONS["many groups"]).explain()
+~~~
+
+~~~bash
+SPARK_LOCAL_IP=127.0.0.1 uv run --no-project --python 3.12 --with pyspark==4.3.0 python py/spark.py
+~~~
+
+~~~text
+$ SPARK_LOCAL_IP=127.0.0.1 uv run --no-project --python 3.12 --with pyspark==4.3.0 python py/spark.py
+WARNING: Using incubator modules: jdk.incubator.vector
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/28 13:25:13 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting Spark log level to "ERROR".
+ms                first   best
+to start           9947
+filter and add     2912    384
+two small joins    2725   1221
+many groups        3193   1166
+a large join       4455   1699
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- TakeOrderedAndProject(limit=3, orderBy=[u#241L DESC NULLS LAST,job#0L ASC NULLS FIRST], output=[job#0L,count(1)#244L,u#241L])
+   +- HashAggregate(keys=[job#0L], functions=[count(1), sum(units#5L)])
+      +- Exchange hashpartitioning(job#0L, 8), ENSURE_REQUIREMENTS, [plan_id=3151]
+         +- HashAggregate(keys=[job#0L], functions=[partial_count(1), partial_sum(units#5L)])
+            +- FileScan parquet [job#0L,units#5L] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/ada/table-lab/data/events.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<job:bigint,units:bigint>
+~~~
+
+Compare the "best" column with the last two of our race:
+
+- **Spark isn't faster than your cluster here.** For the many groups, both need 1.2 seconds. For the other three questions, Spark takes about twice as long. DuckDB is 5 to 20 times as fast as Spark.
+- **Most of the wait is before the work.** It needs 10 seconds to start, and the first answers take 3 to 4.5 seconds each. Java begins slowly, and compiles the busy parts of a program while it runs. In a job of an hour, nobody notices. For a question of half a second, it's nearly everything.
+- **It isn't quite the same race.** Spark reads the Parquet copies, like DuckDB, and your cluster reads its own files. Its eight threads share one process here, so nothing goes over a network. And it can do far more than our 850 lines: hundreds of functions, dozens of sources, and joins in several ways.
+
+Now read its plan from the bottom to the top. You've built all of it:
+
+| Spark says | You called it |
+|---|---|
+| `HashAggregate` with `partial_count`, `partial_sum` | the `Group by` in stage 0: each worker counts what it has |
+| `Exchange hashpartitioning(job, 8)` | `-> 8 parts by events.job`: the shuffle, and the end of a stage |
+| `HashAggregate` with `count`, `sum` | the `Group by` in stage 1, which adds the parts up |
+| `TakeOrderedAndProject(limit=3)` | the sort and the limit, first in each part and then all together |
+
+When a Spark job at work is slow, look for the word `Exchange` first. That's where rows move.
 
 ## Break it
 
@@ -119,14 +197,14 @@ question="SELECT count(*), sum(units) FROM events WHERE kind = 'sort' AND units 
 ~~~text
 $ question="SELECT count(*), sum(units) FROM events WHERE kind = 'sort' AND units > 100"
 $ /usr/bin/time -f "one machine: %e s" target/release/engine data/shop "$question" --rows --as-written > /dev/null
-one machine: 2.61 s
+one machine: 2.79 s
 $ /usr/bin/time -f "our new cluster: %e s" target/release/cluster data/shop "$question" --local=8 > /dev/null
-our new cluster: 0.13 s
+our new cluster: 0.19 s
 $ /usr/bin/time -f "one machine that does its best: %e s" target/release/engine data/shop "$question" > /dev/null
-one machine that does its best: 0.11 s
+one machine that does its best: 0.14 s
 ~~~
 
-The first two lines are true, and they'd look good on a slide. A cluster that's 20 times as fast! When you read something like that, ask first: than what?
+The first two lines are true, and they'd look good on a slide. A cluster that's 15 times as fast! When you read something like that, ask first: than what?
 
 ## Check it
 
