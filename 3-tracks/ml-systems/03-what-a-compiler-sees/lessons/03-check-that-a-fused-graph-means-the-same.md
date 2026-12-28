@@ -36,6 +36,8 @@ import torch
 from fuse import Fused
 from graph import MAPS, record
 
+dev = "cuda" if torch.cuda.is_available() else "cpu"
+
 
 def program(seed):
     """A function of four tensors that does something different for every seed."""
@@ -56,7 +58,7 @@ def program(seed):
 def tensors(seed, rows=5, cols=7):
     """Two tables, a row and a column."""
     make = torch.Generator().manual_seed(seed)
-    return [torch.randn(shape, generator=make) for shape in ((rows, cols), (rows, cols), (1, cols), (rows, 1))]
+    return [torch.randn(shape, generator=make).to(dev) for shape in ((rows, cols), (rows, cols), (1, cols), (rows, 1))]
 
 
 def difference(seed):
@@ -241,6 +243,8 @@ from fuse import Fused
 from graph import record, run
 from model import block, tensors
 
+dev = "cuda" if torch.cuda.is_available() else "cpu"
+
 
 def compare(name, function, x):
     graph = record(function, *x)
@@ -253,8 +257,8 @@ def loud(x):
     return x * x * 0.001
 
 
-compare("the block", block, tensors(512, 64, 192, dtype=torch.float16))
-compare("x * x / 1000", loud, [torch.tensor([[300.0, 200.0, 1.0]], dtype=torch.float16)])
+compare("the block", block, tensors(512, 64, 192, dtype=torch.float16, device=dev))
+compare("x * x / 1000", loud, [torch.tensor([[300.0, 200.0, 1.0]], dtype=torch.float16, device=dev)])
 ~~~
 
 <!-- run: .venv/bin/python py/halves.py -->
@@ -291,7 +295,7 @@ So "the same" can't mean "the same bits", at least not in halves. A useful rule:
 
 <!-- edit: py/fuzz.py -->
 ~~~python
-    return [torch.randn(shape, generator=make) for shape
+    return [torch.randn(shape, generator=make).to(dev) for shape
 ~~~
 ~~~python
     return [torch.ones(shape) for shape
@@ -315,7 +319,7 @@ Two hundred different programs, all green, and every kernel that reads a row rea
     return [torch.ones(shape) for shape
 ~~~
 ~~~python
-    return [torch.randn(shape, generator=make) for shape
+    return [torch.randn(shape, generator=make).to(dev) for shape
 ~~~
 
 <!-- run: ! .venv/bin/python py/fuzz.py -->

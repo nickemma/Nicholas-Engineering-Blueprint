@@ -464,12 +464,12 @@ The third line comes from tile and bytes, as before. The 4,270 is a guess: if th
 
 | | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Float sums, *n* = 2,048 | Faster than the 32-bit kernel, but not twice: up to 4,270 GFLOP/s. We'd say 2,800 | |
-| Half sums, *n* = 2,048 | The fastest so far. We'd say 4,000 | |
-| Error of the float sums | At most 4.9e-04 at every size: one rounding | |
-| Error of the half sums | About 1% at 1,000, and a few percent at 2,048 | |
+| Float sums, *n* = 2,048 | Faster than the 32-bit kernel, but not twice: up to 4,270 GFLOP/s. We'd say 2,800 | 2,450 GFLOP/s |
+| Half sums, *n* = 2,048 | The fastest so far. We'd say 4,000 | 3,293 GFLOP/s |
+| Error of the float sums | At most 4.9e-04 at every size: one rounding | 4.9e-04 at every size |
+| Error of the half sums | About 1% at 1,000, and a few percent at 2,048 | 2.0% at 1,000, and 4.2% at 2,048 |
 
-> **Not measured yet.** This step needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** The order was right, and both speeds were lower than we'd said. The clock explains it: it fell to 765 MHz for the float sums and 975 for the half sums, and we'd counted on 1,250. For each cycle, both kernels did *more* than we'd predicted.
 
 ## Break it
 

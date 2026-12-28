@@ -1,12 +1,12 @@
 # 06 Capstone: your own inference engine
 
-> ML systems track · Time 3 weeks at 12–15 hours a week · Builds on [Inside an inference engine](../05-inside-an-inference-engine/README.md) · Status ready, T4 measurements pending · The track's capstone
+> ML systems track · Time 3 weeks at 12–15 hours a week · Builds on [Inside an inference engine](../05-inside-an-inference-engine/README.md) · Status ready · The track's capstone
 
 ## What you'll build
 
-Turn the engine from module 05 into a server that any OpenAI client can talk to. It streams words as they're written, says no to what it can't do, notices when somebody hangs up, and comes back when it's killed. Then you put it next to llama.cpp, find out why it's slower, and win back half of the gap. A script for a T4 does the same with vLLM and a model of 1.1 billion weights.
+Turn the engine from module 05 into a server that any OpenAI client can talk to. It streams words as they're written, says no to what it can't do, notices when somebody hangs up, and comes back when it's killed. Then you put it next to llama.cpp, find out why it's slower, and cut its lead almost in half. A script for a T4 does the same with vLLM and a model of 1.1 billion weights.
 
-**You don't need a GPU to finish it.** The server and the gate run on the CPU, with the small model. Colab had no T4 for us yet, so the comparison with vLLM has no numbers so far.
+**You don't need a GPU to finish it.** The server and the gate run on the CPU, with the small model. The comparison with vLLM needs a T4 and is optional. On ours, vLLM wrote about 2.4 times as many tokens a second.
 
 Start with [Before you start](lessons/00-before-you-start.md).
 

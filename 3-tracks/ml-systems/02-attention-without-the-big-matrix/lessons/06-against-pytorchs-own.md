@@ -219,16 +219,30 @@ Not all of that comes from the table. `whole_matrix` also works on the future ha
 
 | On the T4, float16, 8 heads of 64, causal | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Flash refuses, efficient and math run | Yes, from the source | |
-| Ours at 4,096 tokens | 9 to 17 ms | |
-| Ours at 32,768 tokens | 64 times as long: 0.6 to 1.1 s | |
-| Whole matrix at 4,096 tokens | 18 ms | |
-| Whole matrix at 32,768 tokens | Out of memory | |
-| Ours, extra memory at 32,768 tokens | The result, 32 MiB, and nothing else | |
-| PyTorch's kernel against ours | Within a factor of 2. We don't know which way | |
-| Bytes read from memory by ours, at 4,096 tokens | About 13 MB, the inputs once. The other loads, over 500 MB, come from the L2 cache | |
+| Flash refuses, efficient and math run | Yes, from the source | Yes |
+| Ours at 4,096 tokens | 9 to 17 ms | 22.6 ms |
+| Ours at 32,768 tokens | 64 times as long: 0.6 to 1.1 s | 1.41 s, 62 times as long |
+| Whole matrix at 4,096 tokens | 18 ms | 16.0 ms |
+| Whole matrix at 32,768 tokens | Out of memory | Out of memory |
+| Ours, extra memory at 32,768 tokens | The result, 32 MiB, and nothing else | 32 MiB |
+| PyTorch's kernel against ours | Within a factor of 2. We don't know which way | PyTorch's is 14 times as fast: 1.62 ms at 4,096 tokens |
+| Bytes read from memory by ours, at 4,096 tokens | About 13 MB, the inputs once. The other loads, over 500 MB, come from the L2 cache | 14.4 MB |
 
-> **Not measured yet.** This needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** The memory is what we'd promised, and the speed isn't. PyTorch's kernel is 14 times as fast. Even the whole matrix beats ours, as long as it fits.
+
+So what is ours waiting for? Not for global memory: it used 0.3% of the bandwidth. We asked Nsight Compute for its reasons, with `--section WarpStateStats --section SchedulerStats`:
+
+| | At 4,096 tokens |
+|---|---:|
+| Cycles in which a scheduler had nothing it could start | 92% |
+| Cycles between two instructions of a warp | 25.4 |
+| Of those, waiting for a place in the queue for shared memory and special functions | 19.4 |
+| How busy the L1 cache was. Shared memory is a part of it | 95% |
+| Warps for each scheduler, of at most 8 | 2 |
+
+It's the limit from the first module again: shared memory. `tl.dot` keeps both tiles there, and only one block fits on an SM, so nobody else can work in the meantime.
+
+PyTorch does 17.2 GFLOP in 1.62 ms, which is 10.6 TFLOP/s. No kernel can do that in float32 on this chip, where 8.1 is the most. So it must work in halves, and we suspect the tensor cores, as with cuBLAS. Ours keeps its scores in 32 bits. That's worth a few digits, and here you can see what they cost.
 
 ## Break it
 

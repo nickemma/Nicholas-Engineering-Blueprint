@@ -222,18 +222,18 @@ for n in 1 4 16; do python3 py/fire.py 8081 $n 200; done
 
 ~~~text
 $ for n in 1 4 16; do python3 py/fire.py 8080 $n 200; done
-   1 people: 200 of 200 answered,    335 tokens/s, first token     7 ms (p95    33), between two   2.7 ms (p99     4)
-   4 people: 200 of 200 answered,    646 tokens/s, first token    21 ms (p95    66), between two   5.1 ms (p99    18)
-  16 people: 200 of 200 answered,    545 tokens/s, first token   136 ms (p95   319), between two  23.3 ms (p99    55)
+   1 people: 200 of 200 answered,    349 tokens/s, first token     8 ms (p95    30), between two   2.6 ms (p99     4)
+   4 people: 200 of 200 answered,    682 tokens/s, first token    18 ms (p95    61), between two   4.9 ms (p99    17)
+  16 people: 200 of 200 answered,    527 tokens/s, first token   127 ms (p95   305), between two  25.0 ms (p99    62)
 $ for n in 1 4 16; do python3 py/fire.py 8081 $n 200; done
-   1 people: 200 of 200 answered,   1613 tokens/s, first token     5 ms (p95     9), between two   0.5 ms (p99     1)
-   4 people: 200 of 200 answered,   1712 tokens/s, first token     8 ms (p95    15), between two   2.1 ms (p99     7)
-  16 people: 200 of 200 answered,   2147 tokens/s, first token    20 ms (p95    50), between two   6.5 ms (p99    16)
+   1 people: 200 of 200 answered,   1650 tokens/s, first token     5 ms (p95     9), between two   0.5 ms (p99     1)
+   4 people: 200 of 200 answered,   1691 tokens/s, first token     9 ms (p95    17), between two   2.1 ms (p99     8)
+  16 people: 200 of 200 answered,   1779 tokens/s, first token    24 ms (p95    44), between two   7.8 ms (p99    21)
 ~~~
 
-> These timings come from a laptop on battery, which is slower than on mains power. Both servers had the same handicap, so compare the rows, and don't take the numbers for more than that.
+> We took every timing in this lesson twice, on a laptop that runs the clients, too. Most rows came within 15% of each other, and a few moved by about a quarter. This is the second run. Trust the big gaps, and not the last digits.
 
-llama.cpp writes 4.8 times as fast for one person, and 3.9 times for 16. Something else is odd: with 16 people, your server writes *less* in total than with 4. That's what batches are supposed to prevent.
+llama.cpp writes 4.7 times as fast for one person, and 3.4 times for 16. Something else is odd: with 16 people, your server writes *less* in total than with 4. That's what batches are supposed to prevent.
 
 ### Step 3. Real weights
 
@@ -522,12 +522,16 @@ import torch
 from batch import Many
 from hf import load
 from model import stories
+from paged import InPlace
 from pages import Pool, Table
 from torch.utils._python_dispatch import TorchDispatchMode
 
 torch.set_grad_enabled(False)
 torch.set_num_threads(2)
-model = load(sys.argv[1])[0] if len(sys.argv) > 1 else stories()
+gpu = torch.cuda.is_available() and len(sys.argv) > 1
+place = {"device": "cuda", "dtype": torch.float16} if gpu else {"device": "cpu", "dtype": torch.float32}
+model = load(sys.argv[1], **place)[0] if len(sys.argv) > 1 else stories()
+attention = InPlace if gpu else Many
 sums = 2 * sum(w.numel() for name, w in model.w.items() if w.dim() == 2 and name != "token_embd.weight")
 
 
@@ -545,24 +549,27 @@ def fastest(call, runs=20):
     for _ in range(runs):
         begin = time.perf_counter()
         call()
+        if gpu:
+            torch.cuda.synchronize()  # PyTorch doesn't wait for a GPU
         took.append(time.perf_counter() - begin)
     return min(took)
 
 
-square, long = torch.randn(1000, 1000), torch.ones(50_000_000)
-speed, reading = 2e9 / fastest(lambda: square @ square), 200e6 / fastest(long.sum)
+side = 4000 if gpu else 1000
+square, long = torch.randn(side, side, **place), torch.ones(50_000_000, **place)
+speed, reading = 2 * side ** 3 / fastest(lambda: square @ square), long.nbytes / fastest(long.sum)
 size = sum(w.numel() * w.element_size() for name, w in model.w.items() if name != "token_embd.weight")
-print(f"this CPU does {speed / 1e9:.0f} GFLOP/s and reads {reading / 1e9:.0f} GB/s: {size / reading * 1e3:.2f} ms for {size / 1e6:.0f} MB of weights")
+print(f"this {'GPU' if gpu else 'CPU'} does {speed / 1e9:.0f} GFLOP/s and reads {reading / 1e9:.0f} GB/s: {size / reading * 1e3:.2f} ms for {size / 1e6:.0f} MB of weights")
 print("requests   operations   one step   per token   its sums alone")
 for requests in (1, 4, 16, 32):
     pool = Pool(model, requests * 8)
     tables = [Table(pool) for _ in range(requests)]
     for table in tables:
         table.grow(100)
-    tokens, positions = torch.zeros(requests, dtype=torch.long), torch.full((requests,), 99)
+    tokens, positions = (torch.full((requests,), n, device=model.device) for n in (0, 99))
 
     def step():
-        model(tokens, positions, Many(tables, [1] * requests)).cpu()
+        model(tokens, positions, attention(tables, [1] * requests)).cpu()
 
     with Count() as count:
         step()
@@ -583,17 +590,17 @@ for requests in (1, 4, 16, 32):
 
 ~~~text
 $ ./tools/lab .venv/bin/python py/where.py
-this CPU does 115 GFLOP/s and reads 16 GB/s: 0.07 ms for 1 MB of weights
+this CPU does 141 GFLOP/s and reads 18 GB/s: 0.06 ms for 1 MB of weights
 requests   operations   one step   per token   its sums alone
-       1          480    2.85 ms     2.85 ms      0.005 ms
-       4          526    4.26 ms     1.06 ms      0.018 ms
-      16          778    6.37 ms     0.40 ms      0.072 ms
-      32         1114   10.61 ms     0.33 ms      0.144 ms
+       1          480    1.91 ms     1.91 ms      0.004 ms
+       4          526    2.73 ms     0.68 ms      0.015 ms
+      16          778    4.27 ms     0.27 ms      0.059 ms
+      32         1114    6.71 ms     0.21 ms      0.118 ms
 ~~~
 
 <!-- run: .venv/bin/python py/where.py | grep -E "^ +1 +4[0-9][0-9] " -->
 
-Look at the first row. The sums of a step need 0.005 ms and reading the weights 0.07 ms. The step takes 2.85 ms. The rest, 97 parts of 100, is 480 calls at about 6 millionths of a second each. llama.cpp doesn't have that cost: it's C++, works out once which operations a step has, and uses that list again. Nothing in your kernels would help here.
+Look at the first row. The sums of a step need 0.004 ms and reading the weights 0.06 ms. The step takes 1.91 ms. The rest, 97 parts of 100, is 480 calls at about 4 millionths of a second each. llama.cpp doesn't have that cost: it's C++, works out once which operations a step has, and uses that list again. Nothing in your kernels would help here.
 
 It's also why batches pay so well. 32 requests need only 2.3 times as many calls as one, so a token costs a ninth.
 
@@ -604,19 +611,19 @@ It's also why batches pay so well. 32 requests need only 2.3 times as many calls
 
 ~~~text
 $ ./tools/lab .venv/bin/python py/where.py models/stories15M
-this CPU does 157 GFLOP/s and reads 16 GB/s: 3.88 ms for 61 MB of weights
+this CPU does 138 GFLOP/s and reads 17 GB/s: 3.64 ms for 61 MB of weights
 requests   operations   one step   per token   its sums alone
-       1          568    9.30 ms     9.30 ms      0.194 ms
-       4          611   18.24 ms     4.56 ms      0.776 ms
-      16          863   33.95 ms     2.12 ms      3.103 ms
-      32         1199   54.85 ms     1.71 ms      6.207 ms
+       1          568    9.79 ms     9.79 ms      0.220 ms
+       4          611   19.01 ms     4.75 ms      0.879 ms
+      16          863   31.53 ms     1.97 ms      3.514 ms
+      32         1199   52.55 ms     1.64 ms      7.028 ms
 ~~~
 
-This model is over 50 times as large, and a step takes only three times as long. Reading the weights needs at least 3.9 of the 9.3 ms, and calls are a good part of the rest. With every step up in size, the calls matter less. So on a model of 1.1 billion weights, will they matter at all? Keep the question for Step 6.
+This model is over 50 times as large, and a step takes only five times as long. Reading the weights needs at least 3.6 of the 9.8 ms, and calls are a good part of the rest. With every step up in size, the calls matter less. So on a model of 1.1 billion weights, will they matter at all? Keep the question for Step 6.
 
 ### Step 5. Take back what you can
 
-One thing in your table doesn't fit. According to `where.py`, a step for 16 people takes about 6 ms. In the server, 16 people wait over 20 ms for each token. Start your server again, and look at one crowd only:
+One thing in your table doesn't fit. According to `where.py`, a step for 16 people takes about 4 ms. In the server, 16 people wait over 20 ms for each token. Start your server again, and look at one crowd only:
 
 ~~~bash
 python3 py/fire.py 8080 16 200
@@ -625,12 +632,12 @@ curl -s localhost:8080/stats | python3 -c 'import json, sys; s = json.load(sys.s
 
 ~~~text
 $ python3 py/fire.py 8080 16 200
-  16 people: 200 of 200 answered,    519 tokens/s, first token   132 ms (p95   350), between two  25.8 ms (p99    60)
+  16 people: 200 of 200 answered,    584 tokens/s, first token   115 ms (p95   309), between two  21.5 ms (p99    51)
 $ curl -s localhost:8080/stats | python3 -c 'import json, sys; s = json.load(sys.stdin); print(round(s["busy_s"] / s["steps"] * 1e3), "ms and", round(s["tokens_read"] / s["steps"]), "tokens a step")'
-26 ms and 32 tokens a step
+23 ms and 32 tokens a step
 ~~~
 
-The engine is busy for 26 ms in each step. So the time goes into the steps themselves, and not between them.
+The engine is busy for 23 ms in each step. So the time goes into the steps themselves, and not between them.
 
 An obvious suspect is Python. It lets only one thread run at a time, and here are 16 for the clients and one for the engine. If that's it, the same requests have to be fast without a server. That's an experiment that can prove you wrong, so do it before you change anything.
 
@@ -737,20 +744,20 @@ python3 py/compare.py build/crowd-Many.json build/crowd-Apart.json
 
 ~~~text
 $ for way in Many Apart; do ./tools/lab .venv/bin/python py/crowd.py $way; done
-Many   20.5 ms a step,   673 tokens/s, 8.3 places for each token,  2896 page faults a step
-Apart  14.2 ms a step,   975 tokens/s, 1.0 places for each token,  2488 page faults a step
+Many   16.9 ms a step,   818 tokens/s, 8.3 places for each token,  2898 page faults a step
+Apart  11.2 ms a step,  1230 tokens/s, 1.0 places for each token,  2484 page faults a step
 $ keep="env MALLOC_MMAP_THRESHOLD_=33554432 MALLOC_TRIM_THRESHOLD_=1000000000"
 $ for way in Many Apart; do ./tools/lab $keep .venv/bin/python py/crowd.py $way; done
-Many   14.8 ms a step,   934 tokens/s, 8.3 places for each token,     2 page faults a step
-Apart   8.2 ms a step,  1686 tokens/s, 1.0 places for each token,     1 page faults a step
+Many   11.4 ms a step,  1209 tokens/s, 8.3 places for each token,     1 page faults a step
+Apart   6.6 ms a step,  2081 tokens/s, 1.0 places for each token,     1 page faults a step
 $ python3 py/compare.py build/crowd-Many.json build/crowd-Apart.json
 200 of 200 answers are the same
 ~~~
 
-Read the first row first. Without a server and without threads, a step still takes 20 of the 26 ms. So the threads cost something, but they're not the big thing. The suspect was innocent, mostly.
+Read the first row first. Without a server and without threads, a step still takes 17 of the 23 ms. So the threads cost something, but they're not the big thing. The suspect was innocent, mostly.
 
 - **Filling up** made 8.3 places for each real token. Without it, a step takes 6 ms less.
-- **Page faults** were the other big thing, and nobody had suspected them. Each step makes a few big tensors and lets them go. `malloc` gives large blocks straight back to the kernel, and in the next step asks for them again. The kernel hands them out in pages of 4 KiB, each filled with zeros first, and each a trip into the kernel. The two settings say: keep what you have. That's another 6 ms.
+- **Page faults** were the other big thing, and nobody had suspected them. Each step makes a few big tensors and lets them go. `malloc` gives large blocks straight back to the kernel, and in the next step asks for them again. The kernel hands them out in pages of 4 KiB, each filled with zeros first, and each a trip into the kernel. The two settings say: keep what you have. That's another 5 ms.
 
 The answers are the same with both batches. Nothing about the arithmetic has changed.
 
@@ -805,7 +812,7 @@ Whatever you change in an engine, the words come first. Chaos uses the real serv
 
 ~~~text
 $ ./tools/lab .venv/bin/python py/chaos.py 12 1 | tail -n 3
-at the end 22 of 22 pages are free, and 0 people are counted as inside; 13 evictions on the way
+at the end 22 of 22 pages are free, and 0 people are counted as inside; 25 evictions on the way
 the last client is reading while the server is told to stop: it gets everything
 0 promises broken
 ~~~
@@ -818,14 +825,14 @@ for n in 1 4 16; do python3 py/fire.py 8080 $n 200; done
 
 ~~~text
 $ for n in 1 4 16; do python3 py/fire.py 8080 $n 200; done
-   1 people: 200 of 200 answered,    340 tokens/s, first token     7 ms (p95    31), between two   2.6 ms (p99     4)
-   4 people: 200 of 200 answered,    691 tokens/s, first token    17 ms (p95    53), between two   5.0 ms (p99    18)
-  16 people: 200 of 200 answered,   1028 tokens/s, first token    62 ms (p95   210), between two  12.8 ms (p99    31)
+   1 people: 200 of 200 answered,    360 tokens/s, first token     7 ms (p95    28), between two   2.5 ms (p99     4)
+   4 people: 200 of 200 answered,    702 tokens/s, first token    15 ms (p95    52), between two   4.9 ms (p99    17)
+  16 people: 200 of 200 answered,    975 tokens/s, first token    64 ms (p95   189), between two  13.7 ms (p99    33)
 ~~~
 
-With 16 people, that's 1,028 tokens a second where it was 545, and llama.cpp is ahead by 2.1 times and not by 3.9. With one person, nothing has changed, because nothing was filled up. There it's the 480 calls, and they're still there.
+With 16 people, that's 975 tokens a second where it was 527, and llama.cpp is ahead by 1.8 times and not by 3.4. With one person, nothing has changed, because nothing was filled up. There it's the 480 calls, and they're still there.
 
-A step now takes 8 ms alone, and in the server 16 people wait about 13 ms for each token. *Now* the threads are the largest thing left, and it would be worth doing something about them. Before this step it would have been wasted work. The first exercise is about that.
+A step now takes 7 ms alone, and in the server 16 people wait about 14 ms for each token. *Now* the threads are the largest thing left, and it would be worth doing something about them. Before this step it would have been wasted work. The first exercise is about that.
 
 ### Step 6. The duel on a T4
 
@@ -881,7 +888,7 @@ else
     out=results py=.venv-gpu/bin/python model=models/tinyllama crowds="1 8 32" requests=96 pages=3000
 fi
 mkdir -p $out
-server=""
+server="" failed=""
 trap '[ -z "$server" ] || kill $server 2> /dev/null || true' EXIT
 
 fetch() { # TinyLlama 1.1B Chat, Apache-2.0, 2.2 GB
@@ -918,17 +925,19 @@ if [ $out = results ]; then
     nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader | tee $out/env.txt
     fetch
 fi
-duel ours 8080 healthz $py py/serve.py --model $model --pages $pages --line 200 --budget 512
-$py py/where.py $model | tee $out/where.txt
+# Other ports than before: Colab uses 8080 itself.
+duel ours 18080 healthz $py py/serve.py --port 18080 --model $model --pages $pages --line 200 --budget 512 || failed+=" ours"
+$py py/where.py $model | tee $out/where.txt || failed+=" where"
 if [ $out = results ]; then
     [ -d .venv-vllm ] || uv venv -q --python 3.12 .venv-vllm
     uv pip install -q --python .venv-vllm vllm==0.36.0
     # The same rules for both: float16, 32 requests at once, and no prompt is remembered.
-    duel vllm 8081 health .venv-vllm/bin/vllm serve $model --served-model-name engine --port 8081 --host 127.0.0.1 --dtype half \
-        --max-model-len 2048 --max-num-seqs 32 --gpu-memory-utilization 0.85 --no-enable-prefix-caching --generation-config vllm
-    for people in $crowds; do python3 py/compare.py $out/ours-$people.json $out/vllm-$people.json; done | tee $out/compare.txt
+    duel vllm 18081 health .venv-vllm/bin/vllm serve $model --served-model-name engine --port 18081 --host 127.0.0.1 --dtype half \
+        --max-model-len 2048 --max-num-seqs 32 --gpu-memory-utilization 0.85 --no-enable-prefix-caching --generation-config vllm || failed+=" vllm"
+    for people in $crowds; do python3 py/compare.py $out/ours-$people.json $out/vllm-$people.json; done | tee $out/compare.txt || failed+=" compare"
 fi
 [ -f $out/DUEL.md ] || cp gpu/DUEL.md $out/
+[ -z "$failed" ] || { echo "failed:$failed" >&2; exit 1; }
 echo "done in $SECONDS s"
 ~~~
 
@@ -951,9 +960,35 @@ tar -czf build/engine-server.tar.gz --exclude=__pycache__ py tools gpu requireme
 
 On Colab it's the same two cells as in [Part 02's session](../../02-attention-without-the-big-matrix/lessons/07-one-session-on-the-t4.md), with `engine-server` in place of `attention-lab` and `tools/duel.sh` in place of `tools/gpu-session.sh`.
 
-> **Not measured yet.** Colab had no T4 for us so far, so we can't show you our table, and nobody has started vLLM 0.36.0 with this script yet. If a step fails, `results/vllm.log` says why. The rehearsal has been run.
+**Measured on Colab's T4, 2026-12-27.** Both servers answered every request:
 
-Float16 has only three digits. Two engines add up the same numbers in another order, so two tokens that are nearly equally good can come out the other way round, and from there on the texts differ. Expect most answers to be the same, and not all. If almost none are, something is wrong with yours.
+| | Tokens/s | First token, median | Between two, median |
+|---|---:|---:|---:|
+| Our server, 1 person | 38 | 37 ms | 24.2 ms |
+| Our server, 8 people | 229 | 70 ms | 28.4 ms |
+| Our server, 32 people | 514 | 152 ms | 40.4 ms |
+| vLLM, 1 person | 90 | 29 ms | 10.1 ms |
+| vLLM, 8 people | 562 | 49 ms | 11.8 ms |
+| vLLM, 32 people | 1,204 | 146 ms | 16.7 ms |
+
+vLLM writes 2.3 to 2.5 times as many tokens. With 32 people, the first one comes about as soon from either. And of 96 answers, 92 to 94 are the same, so your engine and `hf.py` read a real model the way vLLM does.
+
+**Why is it faster?** `where.py` ran on the same GPU:
+
+~~~text
+this GPU does 20494 GFLOP/s and reads 230 GB/s: 8.99 ms for 2069 MB of weights
+requests   operations   one step   per token   its sums alone
+       1         1506   20.39 ms    20.39 ms      0.101 ms
+       4         1487   23.54 ms     5.88 ms      0.404 ms
+      16         1595   25.19 ms     1.57 ms      1.615 ms
+      32         1739   25.13 ms     0.79 ms      3.230 ms
+~~~
+
+Reading the weights takes 9 ms. vLLM needs 10.1 ms for a token, so it's almost at that limit. Your engine needs 20 ms, for one person and nearly the same for 32. The GPU isn't what holds it up. It's the 1,500 calls, at about 14 millionths of a second each on Colab's slow CPU. The GPU finishes, and waits for Python.
+
+So the calls that were 97% of the step on your laptop are still the limit with 1.1 billion weights, for one person and for 32. In the server, the threads come on top: 40 ms between two tokens, where a step alone takes 25.
+
+Float16 has only three digits. Two engines add up the same numbers in another order, so two tokens that are nearly equally good can come out the other way round, and from there on the texts differ. That's why most answers are the same, and not all. If almost none are, something is wrong with yours.
 
 ### Step 7. The report
 

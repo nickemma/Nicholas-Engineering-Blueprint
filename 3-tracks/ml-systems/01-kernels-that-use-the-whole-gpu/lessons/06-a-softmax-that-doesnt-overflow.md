@@ -264,12 +264,14 @@ The scores are 134 MB, and so are the results. If each float moves to or from me
 
 | | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Naive, scores to 5 and to 100 | Right, then infinite error | |
-| Safe, scores to 5 and to 100 | Right for both | |
-| Time of the safe kernel | At least 1.1 ms. We'd say 1.5 | |
-| Safe against naive | At most 20% slower: one more read from cache, and no more bytes from memory | |
+| Naive, scores to 5 and to 100 | Right, then infinite error | 6.2e-10, then infinite |
+| Safe, scores to 5 and to 100 | Right for both | 5.5e-10 and 9.0e-09 |
+| Time of the safe kernel | At least 1.1 ms. We'd say 1.5 | 1.73 ms for scores to 5, and 2.48 ms for scores to 100 |
+| Safe against naive | At most 20% slower: one more read from cache, and no more bytes from memory | 6% slower, and 47% slower |
 
-> **Not measured yet.** This step needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** The last row is only right for small scores. With scores to 100, the same kernel moves the same bytes at the same clock, and takes 0.75 ms longer. Only the values have changed.
+
+Our suspect is `exp`. With scores that far apart, most shares are too small for a normal float. We haven't tested that. You could: scores to 20 are still harmless, and if the time jumps somewhere above that, you've found it.
 
 ## Break it
 

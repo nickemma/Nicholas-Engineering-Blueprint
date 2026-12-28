@@ -313,7 +313,9 @@ Unpack `results.tar.gz` in your lab directory, look through `results/`, and only
 
 **If Colab says "You cannot currently connect to a GPU due to usage limits"**, close the message and try again another day. It happened to us with this very module. Close your other Colab notebooks, and don't use a second account to get around the limit: Colab's [rules](https://research.google.com/colaboratory/faq.html) forbid that. No other lesson waits for it.
 
-> **Not measured yet.** Colab had no T4 for us when we wrote this module. Our own results go here, and into the tables of lessons 01 to 07.
+**Measured on Colab's T4, 2026-12-27.** The session took about four minutes, setup not included. Of the 21 predictions, 12 held, 3 held in part, and 6 were wrong: the peak, the slow 2,048, tiles of 16, the cost of the safe softmax, loading ahead, and cuBLAS in float. The numbers are in the tables of lessons 01 to 07.
+
+Most of the wrong speeds have one cause. We'd counted on one clock, 1,250 MHz, and it was anywhere between 630 and 1,590. A T4 has 70 W, and every kernel spends them differently. So write the clock down beside each speed, and compare operations per cycle when you want to know which kernel is better built.
 
 ### Step 6. Read the results
 
@@ -321,7 +323,7 @@ Fill in `results/REPORT.md`, one row at a time. Then give your models the measur
 
 1. In `py/limits.py` and `py/budget.py`, replace `GLOBAL` with the bandwidth from `01-roofline.txt`, and `CLOCK` with the clock beside your matmul's time.
 2. In `02-matmul.txt`, compare tiles of 32 with the two candidates from lesson 03, 800 and 1,280. If it's the second, the units count loads and not bytes, and `UNITS` in both models is wrong.
-3. Run both again. If the 64, 4 kernel now falls between the two lines of the budget, the model has earned some trust. If it doesn't, something is missing, and finding it is worth more than another "confirmed".
+3. Run both again. If the 64, 4 kernel now falls between the two lines of the budget, the model has earned some trust. If it doesn't, something is missing, and finding it is worth more than another "confirmed". With our numbers, 245 GB/s and 1,080 MHz, the budget says 1,621 and 2,765 GFLOP/s, and we measured 2,142.
 
 ## Break it
 

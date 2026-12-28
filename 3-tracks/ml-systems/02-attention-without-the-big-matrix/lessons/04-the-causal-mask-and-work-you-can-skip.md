@@ -215,10 +215,10 @@ For 4,096 tokens and tiles of 64, 98.5% of the causal kernel's work is needed. T
 
 | On the T4, 8 heads of 64, in 32 bits | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Causal against full, at 4,096 tokens | 0.51 of the time | |
-| Causal against full, at 512 tokens | Between 0.56 and 1. There are only 64 blocks for 40 SMs, and the longest one decides | |
+| Causal against full, at 4,096 tokens | 0.51 of the time | 0.51 |
+| Causal against full, at 512 tokens | Between 0.56 and 1. There are only 64 blocks for 40 SMs, and the longest one decides | 0.71 |
 
-> **Not measured yet.** This needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** Both held.
 
 ## Break it
 

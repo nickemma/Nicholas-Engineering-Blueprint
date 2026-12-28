@@ -1,6 +1,6 @@
 # 01 Kernels that use the whole GPU
 
-> ML systems track · Time 4 weeks at 12–15 hours a week · Builds on the [C++ and CUDA deep dive](../../ai-infrastructure/deep-dives/cpp-and-cuda/README.md) · Status ready, T4 measurements pending
+> ML systems track · Time 4 weeks at 12–15 hours a week · Builds on the [C++ and CUDA deep dive](../../ai-infrastructure/deep-dives/cpp-and-cuda/README.md) · Status ready
 
 ## What you'll build
 

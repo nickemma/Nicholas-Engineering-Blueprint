@@ -427,15 +427,19 @@ int main(int argc, char** argv) {
 
 | | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Loading ahead, against 64, 4 | Faster: from about 2,000 to 2,700 GFLOP/s, and never above 3,200 | |
-| cuBLAS, float | About 5,000 GFLOP/s, near the peak that the 70 W allow | |
-| So we reach | About half of it | |
-| cuBLAS, half | Faster than its float version, but not twice | |
-| What the gap is | Shared memory. At 64 bytes per cycle it feeds only 32 of an SM's 64 multiply-adds, so cuBLAS must use each float that it loads more often | |
+| Loading ahead, against 64, 4 | Faster: from about 2,000 to 2,700 GFLOP/s, and never above 3,200 | Slower: 1,738 against 1,990 GFLOP/s |
+| cuBLAS, float | About 5,000 GFLOP/s, near the peak that the 70 W allow | 3,210 GFLOP/s, and 3,369 at *n* = 4,096 |
+| So we reach | About half of it | 62% |
+| cuBLAS, half | Faster than its float version, but not twice | 19,052 GFLOP/s: six times its float version |
+| What the gap is | Shared memory. At 64 bytes per cycle it feeds only 32 of an SM's 64 multiply-adds, so cuBLAS must use each float that it loads more often | It fits: cuBLAS keeps the SMs 95% busy, and we keep them 39% busy |
 
 When the counters are in, you'll see how busy the SMs and global memory were in both, and whether that last row survives.
 
-> **Not measured yet.** This step needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** Three of the five rows are wrong, and each one teaches something:
+
+- **cuBLAS in float is held up by power.** At *n* = 4,096 its clock fell to 690 MHz. That sounds bad, but it did 122 of the 128 operations that an SM can do in a cycle. It hardly ever waits, so it burns the 70 W at a low clock. Under the profiler, where each launch starts at a high clock, it was 2.3 times as fast as our kernel, and not 1.6.
+- **cuBLAS in halves uses other hardware.** `HFMA2` could reach 16.3 TFLOP/s at the T4's highest clock. cuBLAS did 23.6 at 660 MHz. That only works on the **tensor cores**, units that multiply small matrices in one instruction. The profiler shows a different kernel for it, too. We've ignored them in this module, and for a product in halves, no kernel without them can keep up.
+- **Loading ahead gained nothing.** At nearly the same clock it took 5.84 ms, against 5.51 without it. The budget says there was something to win, so the budget leaves something out. We don't know what.
 
 ## Break it
 

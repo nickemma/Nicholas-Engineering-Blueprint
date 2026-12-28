@@ -249,6 +249,7 @@ Create `tools/gpu-session.sh`. The function `step` is the one from last time:
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="/opt/nvidia/nsight-compute/2026.3.1:$PATH"
+export TRITON_DEFAULT_FP_FUSION=1  # what Triton 3.9 does anyway, but without a warning in every file
 if [ "${1:-}" = --rehearse ]; then
     rehearse=yes results=rehearsal
     export PY=.venv/bin/python SIZES=64 SMALL=--small ENOUGH=20
@@ -364,7 +365,29 @@ done in 35 s
 
 On Colab it's the same two cells as in [the last module's session](../../02-attention-without-the-big-matrix/lessons/07-one-session-on-the-t4.md), with `graph-lab` in place of `attention-lab`. If Colab has no GPU for you, go on with lesson 06.
 
-> **Not measured yet.** Colab had no T4 for us when we wrote this module. Our own results go here, and into Step 4's table.
+**Measured on Colab's T4, 2026-12-27.** All 40 random programs agree on the GPU. In halves, the block is off by 0.0123 when it's fused, and by 0.0222 one by one. The speeds:
+
+| Gated product | One by one | Ours | Inductor |
+|---|---:|---:|---:|
+| 4,096 × 4,096, float32 | 2.28 ms | 0.90 ms | 0.97 ms |
+| 4,096 × 4,096, float16 | 1.13 ms | 0.46 ms | 0.57 ms |
+| 1,024 × 1,024, float32 | 0.163 ms | 0.114 ms | 0.124 ms |
+| 256 × 256, float32 | 0.037 ms | 0.056 ms | 0.140 ms |
+
+For big tensors, counting bytes was enough: we'd said 2.2 and 0.84 ms. The counters show 606 MB one by one and 228 MB fused, both 13% more than the tensors hold. We haven't looked into the rest.
+
+**The last row is wrong.** We'd said that one launch beats three. But PyTorch's three launches come from C++, and take 37 µs together. Ours goes through Python and Triton, and takes 56 µs for one. We'd counted launches, and should have asked what one costs.
+
+| `05-pays` | Eager | Compiled | First call | Pays after |
+|---|---:|---:|---:|---:|
+| Long chain, big | 2.22 ms | 0.26 ms | 1.0 s | 518 calls |
+| The same, cut | 2.23 ms | 0.44 ms | 0.6 s | 329 calls |
+| Long chain, small | 0.15 ms | 0.09 ms | 0.7 s | 11,407 calls |
+| One product | 4.15 ms | 4.07 ms | 0.2 s | Never |
+| Block, big | 1.44 ms | 1.30 ms | 0.7 s | 5,220 calls |
+| Block, small | 0.21 ms | 0.22 ms | 0.8 s | Never |
+
+The big chain is almost nine times as fast, the product gains nothing, and the block gains 10%.
 
 ## Break it
 

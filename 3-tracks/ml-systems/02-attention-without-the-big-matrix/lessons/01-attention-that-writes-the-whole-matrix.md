@@ -226,10 +226,10 @@ Now the T4, which you haven't got. It has 14.6 GiB, and halves take two bytes in
 
 | On the T4, in 16 bits, 8 heads | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Longest prompt that fits | About 21,800 tokens. 16,384 work, and 32,768 don't | |
-| Extra memory at 8,192 tokens | 2.1 GiB, for inputs of 24 MiB | |
+| Longest prompt that fits | About 21,800 tokens. 16,384 work, and 32,768 don't | 16,384 fit, and 32,768 ran out of memory |
+| Extra memory at 8,192 tokens | 2.1 GiB, for inputs of 24 MiB | 2,128 MiB, so 2.1 GiB |
 
-> **Not measured yet.** This needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** Both held.
 
 Halves bought us only a factor of 1.4 in length. More memory won't save you either: for twice the prompt, you need four times as much.
 

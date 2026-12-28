@@ -570,7 +570,29 @@ tar -czf build/engine-lab.tar.gz --exclude=__pycache__ py tools gpu requirements
 
 On Colab it's the same two cells as in [Part 02's session](../../02-attention-without-the-big-matrix/lessons/07-one-session-on-the-t4.md), with `engine-lab` in place of `attention-lab`. If Colab has no GPU for you, go on with the gate, and try again another day.
 
-> **Not measured yet.** Colab had no T4 for us when we wrote this module. Our own results go here, and into Step 4's table.
+**Measured on Colab's T4, 2026-12-27.** The kernel agrees with the copy, and the memory is what we'd worked out: 2.20 GB of weights, 22 KiB for a token, and room for 582,740 tokens. The time for one step:
+
+| | Prediction | Copying | In place |
+|---|---:|---:|---:|
+| One request | 9 to 14 ms | 31.9 ms | **21.5 ms** |
+| 32 requests, 512 tokens | 11 to 20 ms in place | 65.5 ms | **24.4 ms** |
+| 32 requests, 2,048 tokens | Over 100 ms more for the copy | 229.8 ms | **65.4 ms** |
+| Extra memory in the last row | Over 500 MB, and under 20 MB | 605 MB | 11.5 MB |
+
+The copy costs what we'd feared. **But one request takes 21.5 ms, about twice what we'd said, and 32 requests take hardly longer.** If the time went into reading weights or into arithmetic, that would make no sense. Something costs about 20 ms however much work there is. The capstone's lesson 04 finds out what.
+
+With 2 warps, the kernel is within 10% of the best at 512 tokens. At 2,048 tokens it isn't: one warp takes 45.2 ms, and two take 65.4. So for long requests, `WARPS=1` is better.
+
+And the reason for all this work, 64 requests:
+
+| At once | Way | Tokens/s | First token, median | Between two, median |
+|---:|---|---:|---:|---:|
+| 1 | In place | 36 | 72.0 s | 25 ms |
+| 8 | In place | 223 | 8.9 s | 28 ms |
+| 32 | Copying | 277 | 2.1 s | 77 ms |
+| 32 | In place | 513 | 1.4 s | 35 ms |
+
+On the same GPU, that's 14 times as many tokens a second, and the median first token comes 51 times sooner.
 
 ## Break it
 

@@ -431,12 +431,14 @@ if they count loads: 20 loads for 16 multiply-adds, by 32 threads
 
 | | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Tiles of 16 | 800 to 960 GFLOP/s: either limit could come first | |
-| Tiles of 32 | 800 if the units count bytes, 1,280 if they count loads. Not 1,920 | |
-| *n* = 2,048 against 2,000 | About the same. A tile is loaded once, so it matters little which cache lines survive | |
-| All of them | Under a quarter of the T4's peak | |
+| Tiles of 16 | 800 to 960 GFLOP/s: either limit could come first | 670 GFLOP/s |
+| Tiles of 32 | 800 if the units count bytes, 1,280 if they count loads. Not 1,920 | 837 GFLOP/s |
+| *n* = 2,048 against 2,000 | About the same. A tile is loaded once, so it matters little which cache lines survive | 653 against 670, and 865 against 837 |
+| All of them | Under a quarter of the T4's peak | At most 12% |
 
-> **Not measured yet.** This step needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** The units count bytes. Under the profiler, tiles of 32 did about 16 operations per cycle on each SM, and that's the first of our two limits. The second would have allowed 25.6.
+
+Tiles of 16 hit the same limit at a lower clock. It fell to 1,020 MHz, and 16 × 40 × 1.02 GHz is 653 GFLOP/s. They move more than twice as many bytes from global memory. We think that's where the power went.
 
 ## Break it
 

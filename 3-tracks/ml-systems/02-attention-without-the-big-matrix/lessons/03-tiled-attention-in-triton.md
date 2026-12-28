@@ -235,11 +235,13 @@ def attention(q, k, v, tile=None, warps=8):
 
 | On the T4, 8 heads of 64, 32,768 tokens | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Fastest in float32 | Tiles of 64 with 8 warps | |
-| Fastest in float16 | Tiles of 32 with 8 warps | |
-| Tiles of 64 in float16, 4 warps against 8 | 8 is clearly faster, because 4 spills fifteen times as much | |
+| Fastest in float32 | Tiles of 64 with 8 warps | Tiles of 64 with 8 warps: 796 ms |
+| Fastest in float16 | Tiles of 32 with 8 warps | Tiles of 32 with 4 warps: 908 ms. With 8 warps it was 1,413 |
+| Tiles of 64 in float16, 4 warps against 8 | 8 is clearly faster, because 4 spills fifteen times as much | 7,597 ms against 1,060 |
 
-> **Not measured yet.** This needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** The second row is wrong, and the table above could have told us. For halves in tiles of 32, both settings put 8 warps on an SM. With 4 warps for each block, though, *two* blocks fit, so the SM works on two tiles at a time and not on one. We'd only looked at the spilled bytes, and neither setting spills. On a T4, pass `warps=4` for halves.
+
+And spilling is as bad as it looked: 3,576 bytes for each thread made the kernel seven times slower.
 
 ## Break it
 

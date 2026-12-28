@@ -1,12 +1,12 @@
 # 05 Inside an inference engine
 
-> ML systems track · Time 5 weeks at 12–15 hours a week · Builds on [Attention without the big matrix](../02-attention-without-the-big-matrix/README.md) · Status ready, T4 measurements pending
+> ML systems track · Time 5 weeks at 12–15 hours a week · Builds on [Attention without the big matrix](../02-attention-without-the-big-matrix/README.md) · Status ready
 
 ## What you'll build
 
 The program around a language model that decides who gets memory and whose turn it is. You start with a plain loop that writes the same story as llama.cpp, and every later version has to write the same tokens. You cut the memory into pages, mix requests in batches that change at every step, and take pages away when they run out. You make the weights four times smaller and measure what that does to the model's opinions. You let a cheap guesser run ahead, and prove that it can't change a word. At the end, Part 02's attention kernel reads your pages where they are.
 
-**You don't need a GPU to finish the module.** The model has 292,800 weights and runs on any CPU. The gate runs the kernel in Triton's interpreter. One optional Colab session measures it on a T4 with the shape of a real model. Colab had no T4 for us yet, so our own numbers are still missing.
+**You don't need a GPU to finish the module.** The model has 292,800 weights and runs on any CPU. The gate runs the kernel in Triton's interpreter. One optional Colab session measures it on a T4 with the shape of a real model. Our own numbers are in lesson 07.
 
 Start with [Before you start](lessons/00-before-you-start.md).
 

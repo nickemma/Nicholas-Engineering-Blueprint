@@ -1,6 +1,6 @@
 # 03 What a compiler sees
 
-> ML systems track · Time 3 weeks at 12–15 hours a week · Builds on [Attention without the big matrix](../02-attention-without-the-big-matrix/README.md) · Status ready, T4 measurements pending
+> ML systems track · Time 3 weeks at 12–15 hours a week · Builds on [Attention without the big matrix](../02-attention-without-the-big-matrix/README.md) · Status ready
 
 ## What you'll build
 

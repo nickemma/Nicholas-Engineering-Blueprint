@@ -260,7 +260,22 @@ files.download('results.tar.gz')
 
 If Colab has no GPU for you, close the notebook and try again another day. No other lesson waits for it.
 
-> **Not measured yet.** Colab had no T4 for us when we wrote this module. Our own results go here, and into the tables of lessons 01 to 06.
+**Measured on Colab's T4, 2026-12-27.** The session took under four minutes, setup not included. Of the 14 predictions, 10 held. The numbers are in the tables of lessons 01 to 06. Wrong were the best setting for halves, our kernel's speed, PyTorch's lead, and this one:
+
+~~~text
+FAIL float32, 2 heads, T 200, D 48, size 60, causal: ours 4.2e-06, PyTorch in float 7.6e-07
+1 of 42 failed on cuda
+~~~
+
+Is the kernel wrong, or was PyTorch lucky with this input? One input can't say. So we ran 200 random inputs of the same shape and size:
+
+| 200 inputs | Ours | PyTorch |
+|---|---:|---:|
+| Median error | 1.1e-04 | 9.9e-05 |
+| Largest error | 1.4e-03 | 1.5e-03 |
+| More than 4 times the other's | 3 times | 3 times |
+
+The two are equally good, and each is lucky now and then. So the kernel is fine, and the limit from lesson 05 is too strict for a single input. We've left it as it is: if `05-check` fails for you by a little, do what we did before you touch the limit. Raising it until the test is green would also have hidden a real mistake.
 
 ### Step 5. Read the results
 

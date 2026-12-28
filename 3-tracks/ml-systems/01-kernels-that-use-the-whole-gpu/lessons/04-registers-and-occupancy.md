@@ -427,13 +427,13 @@ static std::vector<float> random_matrix(int n, unsigned seed) {
 
 | | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Warps that keep the arithmetic busy | 8, at 128 operations per cycle for each SM. If the guide's 16 is right for `FFMA`, 8 warps give only half of the most we see | |
-| Fastest setting | 64, 4 | |
-| Its speed | Below its roof of 3,200 GFLOP/s, because the threads also wait at barriers. We'd say 2,000 | |
-| 32, 8 against 32, 4 | Slower, though it makes half as many loads | |
-| 64, 8 against 64, 4 | Slower, with only 4 warps on each SM | |
+| Warps that keep the arithmetic busy | 8, at 128 operations per cycle for each SM. If the guide's 16 is right for `FFMA`, 8 warps give only half of the most we see | 8, at 126 operations per cycle. More warps added nothing |
+| Fastest setting | 64, 4 | 64, 4 |
+| Its speed | Below its roof of 3,200 GFLOP/s, because the threads also wait at barriers. We'd say 2,000 | 1,963 GFLOP/s at *n* = 2,000, and 2,142 at 2,048 |
+| 32, 8 against 32, 4 | Slower, though it makes half as many loads | 1,008 against 1,277 |
+| 64, 8 against 64, 4 | Slower, with only 4 warps on each SM | 1,562 against 1,963 |
 
-> **Not measured yet.** This step needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** All five held. The table didn't ask about one odd thing: 32, 2 and 32, 4 are equally fast, 1,256 and 1,277 GFLOP/s, although the second has twice the roof for shared memory. So something else holds it up, and the roofs don't say what.
 
 ## Break it
 

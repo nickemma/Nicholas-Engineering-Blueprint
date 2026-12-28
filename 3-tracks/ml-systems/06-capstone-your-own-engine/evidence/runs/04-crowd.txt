@@ -1,9 +1,9 @@
 $ for way in Many Apart; do ./tools/lab .venv/bin/python py/crowd.py $way; done
-Many   20.5 ms a step,   673 tokens/s, 8.3 places for each token,  2896 page faults a step
-Apart  14.2 ms a step,   975 tokens/s, 1.0 places for each token,  2488 page faults a step
+Many   16.9 ms a step,   818 tokens/s, 8.3 places for each token,  2898 page faults a step
+Apart  11.2 ms a step,  1230 tokens/s, 1.0 places for each token,  2484 page faults a step
 $ keep="env MALLOC_MMAP_THRESHOLD_=33554432 MALLOC_TRIM_THRESHOLD_=1000000000"
 $ for way in Many Apart; do ./tools/lab $keep .venv/bin/python py/crowd.py $way; done
-Many   14.8 ms a step,   934 tokens/s, 8.3 places for each token,     2 page faults a step
-Apart   8.2 ms a step,  1686 tokens/s, 1.0 places for each token,     1 page faults a step
+Many   11.4 ms a step,  1209 tokens/s, 8.3 places for each token,     1 page faults a step
+Apart   6.6 ms a step,  2081 tokens/s, 1.0 places for each token,     1 page faults a step
 $ python3 py/compare.py build/crowd-Many.json build/crowd-Apart.json
 200 of 200 answers are the same

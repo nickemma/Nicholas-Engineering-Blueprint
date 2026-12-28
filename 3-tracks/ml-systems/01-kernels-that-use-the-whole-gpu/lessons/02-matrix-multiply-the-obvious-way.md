@@ -535,14 +535,16 @@ Lesson 01 predicted 240 GB/s, so the two cases give roofs of 116 and 768 GFLOP/s
 
 | | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Sectors per load request | 2.50 | |
-| Speed at *n* = 2,000 | Between 116 and 768 GFLOP/s. We'd say 300 | |
-| Speed at *n* = 2,048 | Slower than 2,000: rows 8 KB apart share few sets, as on the CPU | |
-| Share of the T4's peak | Under 10% | |
+| Sectors per load request | 2.50 | 2.46 at 2,000 and 2.50 at 2,048 |
+| Speed at *n* = 2,000 | Between 116 and 768 GFLOP/s. We'd say 300 | 442 GFLOP/s |
+| Speed at *n* = 2,048 | Slower than 2,000: rows 8 KB apart share few sets, as on the CPU | 459 GFLOP/s, so not slower |
+| Share of the T4's peak | Under 10% | 6% |
 
 The third row tests something that the deep dive had to leave open. In its lesson 11, one thread per row read every sector six or seven times, and we guessed that rows exactly 8 KB apart compete for the same places in the cache.
 
-> **Not measured yet.** This step needs a T4. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** The third row is wrong. Rows 8 KB apart cost this kernel nothing: for each multiply-add, it even read a little less from memory at 2,048 than at 2,000. So this test doesn't support our guess about the deep dive's kernel, and that question stays open.
+
+The profiler also counted 6.2 GB read from memory for 16 GFLOP, so 2.6 operations per byte. That's close to our 3.2, and far from 0.48. The warps of a block do share what they load.
 
 ## Break it
 

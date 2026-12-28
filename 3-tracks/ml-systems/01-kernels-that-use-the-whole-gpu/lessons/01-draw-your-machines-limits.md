@@ -525,12 +525,14 @@ peak = 40 SMs x 64 x 2 operations x clock
 
 | | Our prediction, 2026-12-27 | Measured |
 |---|---|---|
-| Bandwidth at `K` = 1 | About 240 GB/s, 75% of the 320 on the datasheet. The deep dive's best kernel got 195 | |
-| Peak | 5 to 6.4 TFLOP/s, because the 70 W limit holds the clock down | |
-| Ridge point | 21 to 27 operations per byte, so between `K` = 64 and `K` = 128 | |
-| SM clock | Lower at `K` = 512 than at `K` = 1 | |
+| Bandwidth at `K` = 1 | About 240 GB/s, 75% of the 320 on the datasheet. The deep dive's best kernel got 195 | 245 GB/s |
+| Peak | 5 to 6.4 TFLOP/s, because the 70 W limit holds the clock down | 7.05 TFLOP/s |
+| Ridge point | 21 to 27 operations per byte, so between `K` = 64 and `K` = 128 | 28.8, between `K` = 64 and 128 |
+| SM clock | Lower at `K` = 512 than at `K` = 1 | 1,590 MHz at `K` = 1, 1,500 at 512. The lowest was 1,425, at 64 and 128 |
 
-> **Not measured yet.** This step needs a T4, and Colab had none for us on the day we wrote it. The module's last lesson runs it, and the results go here.
+**Measured on Colab's T4, 2026-12-27.** The bandwidth was right, and the peak was too low. We'd taken the clock from kernels that move a lot of data. This one hardly moves any at `K` = 512, and the clock stayed at 1,500 MHz. At that clock, 40 SMs could do 7.68 TFLOP/s, so the kernel reached 92% of what's possible.
+
+So the T4 has no fixed peak. How high it gets depends on what else the kernel spends its 70 W on. Keep that in mind for lesson 07.
 
 ## Break it
 

@@ -4,7 +4,7 @@ Two separate projects, without solutions. They're optional: the capstone is done
 
 ## Exercise 1: an engine with its own process
 
-After lesson 04, a step takes 8 ms alone and about 12 ms in the server. All threads of a Python process share one lock, so each client that's being written to can hold up the engine. Put the door and the desk's engine into two processes.
+After lesson 04, a step takes 7 ms alone and about 14 ms in the server. All threads of a Python process share one lock, so each client that's being written to can hold up the engine. Put the door and the desk's engine into two processes.
 
 ### What you hand in
 

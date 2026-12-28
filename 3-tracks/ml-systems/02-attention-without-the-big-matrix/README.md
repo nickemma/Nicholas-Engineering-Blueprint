@@ -1,6 +1,6 @@
 # 02 Attention without the big matrix
 
-> ML systems track · Time 4 weeks at 12–15 hours a week · Builds on [Kernels that use the whole GPU](../01-kernels-that-use-the-whole-gpu/README.md) · Status ready, T4 measurements pending
+> ML systems track · Time 4 weeks at 12–15 hours a week · Builds on [Kernels that use the whole GPU](../01-kernels-that-use-the-whole-gpu/README.md) · Status ready
 
 ## What you'll build
 
