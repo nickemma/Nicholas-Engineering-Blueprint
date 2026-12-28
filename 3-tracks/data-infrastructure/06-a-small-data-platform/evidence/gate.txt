@@ -1,0 +1,16 @@
+== your platform, with events from seed 8
+PASS  fourteen nights in which every step dies somewhere, and the bill in the lake is right
+PASS  the health check notices four kinds of damage, and when it can't look
+PASS  a new rule for old days reaches the lake
+PASS  who asks while a day is replaced sees it whole, and a worker may die
+PASS  a customer is forgotten everywhere, stays forgotten, and no invoice changes
+== planted bugs
+caught: days are crossed off too early (after each night, the health check finds the promise kept)
+caught: the build tells nobody (after each night, the health check finds the promise kept)
+caught: a silent backfill (a backfill reaches the lake)
+caught: blind and happy (a check that can't look doesn't say that all is well)
+caught: only looks at the lake (the health check notices when something's wrong)
+caught: the rest of the file is lost (after 4 nights with accidents, the lake has the right bill)
+caught: old rows stay (after each night, the health check finds the promise kept)
+caught: unknown becomes zero (after 4 nights with accidents, the lake has the right bill)
+platform gate: pass

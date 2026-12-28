@@ -1,0 +1,70 @@
+$ cd pipeline
+$ size() { du -sk lake/tables | cut -f1; }
+$ echo "$(size) kB, $(find lake/tables -type f | wc -l) objects"
+9488 kB, 218 objects
+$ ../target/release/lake lake/tables sql "SELECT count(*), sum(amount) FROM usage"
+count(*)	sum(amount)
+26788	162893300
+42 requests to plan, 12 to answer, 84 kB
+$ uv run -q python -m usage.tidy 3 0
+events compact 12 files to 1, 83655 rows | 46 objects deleted with old versions | 0 objects deleted that nobody knew
+usage compact 12 files to 1, 26788 rows | 46 objects deleted with old versions | 0 objects deleted that nobody knew
+days compact 12 files to 1, 14 rows | 43 objects deleted with old versions | 0 objects deleted that nobody knew
+$ echo "$(size) kB, $(find lake/tables -type f | wc -l) objects"
+4932 kB, 92 objects
+$ ../target/release/lake lake/tables sql "SELECT count(*), sum(amount) FROM usage"
+count(*)	sum(amount)
+26788	162893300
+10 requests to plan, 1 to answer, 54 kB
+$ uv run -q python -m usage.health --now 2026-11-15 && echo "still kept"
+still kept
+
+$ rm -rf data/platform
+$ target/release/lake data/platform create events job:int tenant:text kind:text type:text happened:int units:int > /dev/null
+$ target/release/lake data/platform append events data/shop/events.col
+version 2: append 1 files, 10000000 rows
+$ export LAG=30
+$ for question in "SELECT count(*), sum(units) FROM events WHERE kind = 'sort' AND units > 100" "SELECT tenant, count(*), sum(units) FROM events GROUP BY tenant ORDER BY 3 DESC LIMIT 1" "SELECT count(*) FROM events WHERE job = 1234567"; do
+  echo "$question" | cut -c1-80
+  for count in 1 4 8; do /usr/bin/time -f "  $count workers: %e s" target/release/cluster --lake data/platform "$question" --local=$count > /dev/null; done
+  /usr/bin/time -f "  one machine, 8 threads: %e s" target/release/lake data/platform sql "$question" --threads=8 2>&1 > /dev/null | sed 's/^\([0-9]\)/  \1/'
+done
+SELECT count(*), sum(units) FROM events WHERE kind = 'sort' AND units > 100
+  1 workers: 6.77 s
+  4 workers: 1.83 s
+  8 workers: 1.06 s
+  4 requests to plan, 200 to answer, 6528 kB
+  one machine, 8 threads: 0.99 s
+SELECT tenant, count(*), sum(units) FROM events GROUP BY tenant ORDER BY 3 DESC
+  1 workers: 6.88 s
+  4 workers: 1.89 s
+  8 workers: 1.11 s
+  4 requests to plan, 200 to answer, 9728 kB
+  one machine, 8 threads: 1.01 s
+SELECT count(*) FROM events WHERE job = 1234567
+  1 workers: 0.20 s
+  4 workers: 0.20 s
+  8 workers: 0.21 s
+  4 requests to plan, 1 to answer, 82 kB
+  one machine, 8 threads: 0.16 s
+$ unset LAG
+
+$ cd pipeline
+$ time uv run -q python -c "import duckdb; duckdb.connect('warehouse.duckdb', read_only=True).execute(\"copy fact_usage to 'tmp-usage.parquet'; copy events to 'tmp-events.parquet'\")"
+
+real	0m0.231s
+user	0m0.154s
+sys	0m0.084s
+$ ls -l tmp-*.parquet warehouse.duckdb | awk '{ print $5, $9 }'
+1927337 tmp-events.parquet
+191734 tmp-usage.parquet
+6041600 warehouse.duckdb
+$ time uv run -q python -c "import duckdb; print(duckdb.sql(\"select count(*), sum(amount) from 'tmp-usage.parquet'\").fetchall())"
+[(26788, 162893300)]
+
+real	0m0.179s
+user	0m0.127s
+sys	0m0.058s
+$ rm tmp-*.parquet
+$ cat ../lake/src/*.rs ../cluster/src/*.rs ../engine/src/*.rs ../colfile/src/*.rs usage/ship.py usage/lake.py | wc -l
+5288

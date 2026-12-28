@@ -97,6 +97,13 @@ export const RUNS_ON: Record<string, RunsOn> = {
     optional: { needs: "Google Colab (free GPU)", for: "lesson 04" },
   },
 
+  "3-tracks/data-infrastructure/01-a-pipeline-that-people-rely-on": docker, // Kafka
+  "3-tracks/data-infrastructure/02-columnar-storage": laptop,
+  "3-tracks/data-infrastructure/03-a-query-engine": laptop,
+  "3-tracks/data-infrastructure/04-tables-on-object-storage": docker, // an S3 store
+  "3-tracks/data-infrastructure/05-many-machines": docker, // the lab's bucket from part 04; the workers are processes
+  "3-tracks/data-infrastructure/06-a-small-data-platform": docker, // an S3 store for one check
+
   "3-tracks/storage-engines/01-postgres-in-depth": docker,
   "3-tracks/storage-engines/02-consensus-in-depth": laptop,
   "3-tracks/storage-engines/03-rust-storage-engine": laptop,

@@ -1,0 +1,96 @@
+$ cd pipeline
+$ rm -rf lake warehouse.duckdb mornings.jsonl
+$ uv run -q python -m usage.rehearse 5
+2026-11-02 good
+2026-11-03 good
+2026-11-04 good collect died at written | build died at taken
+2026-11-05 good build died at taken | ship died at shipped-usage
+2026-11-06 BAD  collect died at written | collect died at half | collect died at renamed | collect gave up | WAKE SOMEBODY: the bill of 2026-11-05 isn't there | this week: 1984 records of partition 1 haven't been collected | this week: 1827 records of partition 2 haven't been collected
+2026-11-07 good build died at taken | build died at taken | ship died at shipped-usage | ship died at shipped-usage
+2026-11-08 good build died at taken
+2026-11-09 good collect died at written | ship died at shipped-days | ship died at shipped-events
+2026-11-10 good build died at deleted
+2026-11-11 good collect died at written | build died at deleted | ship died at shipped-days
+2026-11-12 good collect died at written | collect died at renamed
+2026-11-13 good ship died at shipped-usage
+2026-11-14 good build died at deleted
+2026-11-15 BAD  collect died at renamed | build died at deleted | build died at taken | build died at deleted | build gave up | WAKE SOMEBODY: the bill of 2026-11-14 isn't there
+$ uv run -q python -m usage.health --report
+12 of 14 mornings were good, 2 bad ones used 200% of this month's budget
+  2026-11-06: the bill of 2026-11-05 isn't there
+  2026-11-15: the bill of 2026-11-14 isn't there
+looking took 0.2 s at most
+
+$ cd pipeline
+$ rm -rf lake warehouse.duckdb mornings.jsonl
+$ uv run -q python -m usage.rehearse 5 0.4 6 | cut -c1-150
+2026-11-02 good
+2026-11-03 good
+2026-11-04 good collect died at written | build died at taken
+2026-11-05 good build died at taken | ship died at shipped-usage
+2026-11-06 good collect died at written | collect died at half | collect died at renamed | build died at taken | build died at taken | ship died at sh
+2026-11-07 good build died at taken
+2026-11-08 good collect died at written | ship died at shipped-days | ship died at shipped-events
+2026-11-09 good build died at deleted
+2026-11-10 good collect died at written | build died at deleted | ship died at shipped-days
+2026-11-11 good collect died at written | collect died at renamed
+2026-11-12 good ship died at shipped-usage
+2026-11-13 good build died at deleted
+2026-11-14 good collect died at renamed | build died at deleted | build died at taken | build died at deleted | ship died at shipped-events | ship die
+2026-11-15 good build died at deleted | build died at taken | build died at deleted | build died at deleted
+$ uv run -q python -m usage.health --report
+14 of 14 mornings were good, 0 bad ones used 0% of this month's budget
+looking took 0.2 s at most
+
+$ cd pipeline
+$ cp usage/ship.py /tmp/ship.py
+$ python3 - <<'E'
+path = "usage/ship.py"
+text = open(path).read()
+line = '    db.execute("delete from to_ship where number <= ?", [last])\n'
+text = text.replace(line, "").replace("    days.sort()\n", "    days.sort()\n" + line)
+open(path, "w").write(text)
+E
+$ rm -rf lake warehouse.duckdb mornings.jsonl
+$ uv run -q python -m usage.rehearse 5 0.4 6 | cut -c1-150
+2026-11-02 good
+2026-11-03 good
+2026-11-04 good collect died at written | build died at taken
+2026-11-05 BAD  build died at taken | ship died at shipped-usage | WAKE SOMEBODY: the bill of 2026-11-04 isn't there | WAKE SOMEBODY: 2026-11-02: the
+2026-11-06 BAD  collect died at written | collect died at half | collect died at renamed | build died at taken | build died at taken | ship died at sh
+2026-11-07 BAD  ship died at shipped-usage | WAKE SOMEBODY: the bill of 2026-11-06 isn't there | WAKE SOMEBODY: 2026-11-02: the lines and the total do
+2026-11-08 BAD  build died at deleted | WAKE SOMEBODY: 2026-11-02: the lines and the total don't agree | WAKE SOMEBODY: 2026-11-03: the lines and the
+2026-11-09 BAD  collect died at written | collect died at renamed | WAKE SOMEBODY: 2026-11-02: the lines and the total don't agree | WAKE SOMEBODY: 20
+2026-11-10 BAD  collect died at written | WAKE SOMEBODY: 2026-11-02: the lines and the total don't agree | WAKE SOMEBODY: 2026-11-03: the lines and th
+2026-11-11 BAD  build died at deleted | ship died at shipped-days | WAKE SOMEBODY: 2026-11-02: the lines and the total don't agree | WAKE SOMEBODY: 20
+2026-11-12 BAD  collect died at written | collect died at renamed | WAKE SOMEBODY: 2026-11-02: the lines and the total don't agree | WAKE SOMEBODY: 20
+2026-11-13 BAD  ship died at shipped-usage | WAKE SOMEBODY: the bill of 2026-11-12 isn't there | WAKE SOMEBODY: 2026-11-02: the lines and the total do
+2026-11-14 BAD  build died at deleted | WAKE SOMEBODY: 2026-11-02: the lines and the total don't agree | WAKE SOMEBODY: 2026-11-03: the lines and the
+2026-11-15 BAD  collect died at renamed | build died at deleted | build died at taken | build died at deleted | ship died at shipped-events | WAKE SOM
+$ uv run -q python -m usage.health --report | head -1
+3 of 14 mornings were good, 11 bad ones used 1100% of this month's budget
+$ cp /tmp/ship.py usage/ship.py
+
+$ cd pipeline
+$ rm -rf lake warehouse.duckdb mornings.jsonl
+$ uv run -q python -m usage.rehearse 11 0.4 6 > /tmp/nights.txt
+$ uv run -q python -m usage.health --report
+14 of 14 mornings were good, 0 bad ones used 0% of this month's budget
+looking took 0.2 s at most
+$ uv run -q python - <<'E'
+import json
+from usage.generate import PRICES
+from usage.lake import ask
+
+seen, bill = set(), {}
+for line in open("data/events.jsonl"):
+    e = json.loads(line)
+    if e["sent"] < "2026-11-15" and e["type"] == "finished" and e["event"] not in seen:
+        seen.add(e["event"])
+        price = [micros for kind, since, micros in PRICES if kind == e["kind"] and since <= e["happened"][:10]][-1]
+        units = max(e["units"], 5) if e["happened"] >= "2026-11-08" else e["units"]
+        bill[e["tenant"]] = bill.get(e["tenant"], 0) + units * price
+theirs = {tenant: int(amount) for tenant, amount in ask("SELECT tenant, sum(amount) FROM usage GROUP BY tenant")}
+print(len(bill), "customers,", sum(bill.values()), "millionths of a dollar, and the lake says the same" if bill == theirs else theirs)
+E
+8 customers, 162893300 millionths of a dollar, and the lake says the same
