@@ -146,6 +146,8 @@ def compiled():
     try:
         fast = torch.compile(step.step, backend=backend, fullgraph=True)
         weights = [tensors(d=16, hidden=40, seed=seed + n)[1:] for n in range(3)]
+        for *_, down in weights:
+            down *= 0.1  # with any seed, small inputs stay below the limit
         for rows in random.Random(seed).sample(range(2, 60), 10):
             for size in (0.1, 9.0):
                 x = normal(rows, 16) * size
