@@ -573,7 +573,7 @@ Put the right line back:
 
 ## Check it
 
-<!-- run: cargo test -q 2>&1 | grep -E 'test result: ok. [23]' -->
+<!-- run: set -o pipefail && cargo test -q 2>&1 | grep -E 'test result: ok. [23]' -->
 
 ~~~bash
 cargo test -q 2>&1 | grep -E 'test result: ok. [23]'

@@ -257,7 +257,7 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; 
 
 ## Check it
 
-<!-- run: cargo test -q 2>&1 | grep -E 'test result: ok. [23]' -->
+<!-- run: set -o pipefail && cargo test -q 2>&1 | grep -E 'test result: ok. [23]' -->
 
 ~~~bash
 cargo test -q 2>&1 | grep -E 'test result: ok. [23]'

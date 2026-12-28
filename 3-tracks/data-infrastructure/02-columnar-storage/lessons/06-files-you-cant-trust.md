@@ -620,7 +620,7 @@ use colfile::file::{Reader, Writer};
 
 The last line of the test matters. A fuzz test whose files are all refused at the door is green, and tests nothing.
 
-<!-- run: cargo test -q --test hostile 2>&1 | grep 'test result' -->
+<!-- run: set -o pipefail && cargo test -q --test hostile 2>&1 | grep 'test result' -->
 
 ~~~bash
 cargo test -q --test hostile 2>&1 | grep 'test result'
@@ -708,7 +708,7 @@ There's one lie that no check at reading finds: **the statistics**. If the foote
 
 ## Check it
 
-<!-- run: cargo test -q 2>&1 | grep -E 'test result: ok. [23]' && uv run -q python py/ask.py data/events.col "SELECT count(*) FROM events" | grep 10000000 -->
+<!-- run: set -o pipefail && cargo test -q 2>&1 | grep -E 'test result: ok. [23]' && uv run -q python py/ask.py data/events.col "SELECT count(*) FROM events" | grep 10000000 -->
 
 ~~~bash
 cargo test -q 2>&1 | grep -E 'test result: ok. [23]'

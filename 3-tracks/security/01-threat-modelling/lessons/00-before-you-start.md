@@ -74,7 +74,7 @@ ENV
 echo "the lab is ready: . ./.lab.env"
 ~~~
 
-<!-- run: chmod +x ops/lab.sh && ops/lab.sh start && . ./.lab.env && go test -count=1 ./... 2>&1 | grep -v 'no test files' && ls -l .lab.env clients.json | cut -c1-10 -->
+<!-- run: set -o pipefail && chmod +x ops/lab.sh && ops/lab.sh start && . ./.lab.env && go test -count=1 ./... 2>&1 | grep -v 'no test files' && ls -l .lab.env clients.json | cut -c1-10 -->
 
 ~~~bash
 chmod +x ops/lab.sh

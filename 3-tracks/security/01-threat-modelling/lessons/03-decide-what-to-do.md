@@ -743,7 +743,7 @@ Three decisions in there are worth a discussion:
 
 ### Step 5. The same attacks again
 
-<!-- run: ops/lab.sh start && . ./.lab.env && go vet ./... && go test -count=1 ./... 2>&1 | grep -v 'no test files' && go build -o bin/tenant-lab ./cmd/tenant-lab && { (bin/tenant-lab 2> bin/server.log & echo $! > bin/pid); sleep 1; } && python3 ops/attack.py && kill $(cat bin/pid) && cut -c21- bin/server.log -->
+<!-- run: set -o pipefail && ops/lab.sh start && . ./.lab.env && go vet ./... && go test -count=1 ./... 2>&1 | grep -v 'no test files' && go build -o bin/tenant-lab ./cmd/tenant-lab && { (bin/tenant-lab 2> bin/server.log & echo $! > bin/pid); sleep 1; } && python3 ops/attack.py && kill $(cat bin/pid) && cut -c21- bin/server.log -->
 
 ~~~bash
 ops/lab.sh start && . ./.lab.env

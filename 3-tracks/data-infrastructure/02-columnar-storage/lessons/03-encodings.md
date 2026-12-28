@@ -458,7 +458,7 @@ fn every_way_keeps_every_number() {
 }
 ~~~
 
-<!-- run: cargo test -q 2>&1 | grep -E 'test result: ok. [23]' -->
+<!-- run: set -o pipefail && cargo test -q 2>&1 | grep -E 'test result: ok. [23]' -->
 
 ~~~bash
 cargo test -q 2>&1 | grep -E 'test result: ok. [23]'

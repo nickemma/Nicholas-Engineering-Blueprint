@@ -428,7 +428,7 @@ Your job, before the gate: **make floats with few decimals small.** Four rules:
 
 ## Check it
 
-<!-- run: cargo test -q 2>&1 | grep -E 'test result: ok. [23]' && cargo clippy -q --all-targets -- -D warnings -->
+<!-- run: set -o pipefail && cargo test -q 2>&1 | grep -E 'test result: ok. [23]' && cargo clippy -q --all-targets -- -D warnings -->
 
 ~~~bash
 cargo test -q 2>&1 | grep -E 'test result: ok. [23]'
