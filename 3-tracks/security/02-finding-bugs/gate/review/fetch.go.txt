@@ -1,0 +1,109 @@
+package main
+
+import (
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	fetchLimit = 1 << 20          // bytes in a file
+	fetchHold  = 16 << 20         // bytes in all files that are held in memory
+	fetchKeep  = 10 * time.Minute // a file that was fetched is new enough for that long
+)
+
+type fetched struct {
+	data  []byte
+	until time.Time
+}
+
+var fetchCache = struct {
+	sync.Mutex
+	files map[string]fetched
+	bytes int
+}{files: map[string]fetched{}}
+
+// fetch gets a file from an address, and keeps it with the customer's results.
+func (d *desk) fetch(w http.ResponseWriter, r *http.Request, who string) {
+	from, err := url.Parse(r.FormValue("url"))
+	if err != nil || from.Scheme != "http" && from.Scheme != "https" {
+		http.Error(w, "that's no address", http.StatusBadRequest)
+		return
+	}
+	name := r.FormValue("file")
+	if name == "" {
+		name = path.Base(from.Path)
+	}
+	data, err := d.download(who, from)
+	if err != nil {
+		slog.Info("fetch", "customer", who, "err", err) // for us, and not for the customer
+		http.Error(w, "that didn't work", http.StatusBadGateway)
+		return
+	}
+	if err := d.keep(who, name, data); err != nil {
+		http.Error(w, "can't keep it", http.StatusBadRequest)
+		return
+	}
+	fmt.Fprintf(w, "%d bytes\n", len(data))
+}
+
+func (d *desk) download(who string, from *url.URL) ([]byte, error) {
+	// The whole address: what's after the "?" may be the key to the file. And never one customer's file for another.
+	key := who + " " + from.String()
+	fetchCache.Lock()
+	known, ok := fetchCache.files[key]
+	fetchCache.Unlock()
+	if ok && time.Now().Before(known.until) {
+		return known.data, nil
+	}
+
+	answer, err := d.client.Get(from.String()) // the desk's own: it doesn't knock at our doors
+	if err != nil {
+		return nil, err
+	}
+	defer answer.Body.Close()
+	if answer.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("the other side says %s", answer.Status)
+	}
+	data, err := io.ReadAll(io.LimitReader(answer.Body, fetchLimit+1)) // Content-Length is only what they say
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > fetchLimit {
+		return nil, errors.New("too large")
+	}
+	fetchCache.Lock()
+	defer fetchCache.Unlock()
+	if fetchCache.bytes+len(data) > fetchHold { // rare, and simple: begin again
+		clear(fetchCache.files)
+		fetchCache.bytes = 0
+	}
+	fetchCache.bytes += len(data) - len(fetchCache.files[key].data)
+	fetchCache.files[key] = fetched{data, time.Now().Add(fetchKeep)}
+	return data, nil
+}
+
+// keep writes the file under another name first, so that nobody sees half of one. All of it happens inside of the customer's root.
+func (d *desk) keep(who, name string, data []byte) error {
+	if strings.HasPrefix(name, ".") || strings.ContainsAny(name, "/\\\x00") {
+		return errors.New("not a name for a file")
+	}
+	own, err := os.OpenRoot(filepath.Join(d.results, who))
+	if err != nil {
+		return err
+	}
+	defer own.Close()
+	half := ".half-" + rand.Text()
+	defer own.Remove(half)
+	return errors.Join(own.WriteFile(half, data, 0o600), own.Rename(half, name))
+}

@@ -1,0 +1,16 @@
+[
+  {"what": "a field may come twice", "part": "rust", "file": "intake/src/lib.rs", "now": "seen & kind != 0", "then": "seen & kind > 99"},
+  {"what": "a length may be longer than the rest", "part": "rust", "file": "intake/src/lib.rs", "now": "length > input.len() - *at", "then": "length > input.len()"},
+  {"what": "a squeezed payload may be 1 GB", "part": "rust", "file": "intake/src/lib.rs", "now": "LARGEST: usize = 1024 * 1024", "then": "LARGEST: usize = 1024 * 1024 * 1024"},
+  {"what": "a job needs no name", "part": "rust", "file": "intake/src/lib.rs", "now": "if job.name.is_empty()", "then": "if job.name.is_empty() && job.priority > 0"},
+  {"what": "the gateway lets a field come twice", "part": "gateway", "file": "gateway/main.go", "now": " || seen[kind]", "then": ""},
+  {"what": "a name of 16 letters has no place for its end", "part": "recent", "file": "recent/recent.c", "now": "strlen(name) >= sizeof", "then": "strlen(name) > sizeof"},
+  {"what": "the pin points to memory that was given back", "part": "recent", "file": "recent/recent.c", "now": "        r->pinned = NULL;\n    free", "then": "        r->count += 0;\n    free"},
+  {"what": "the pin stays when its job goes", "part": "rust", "file": "pins/src/lib.rs", "now": "|&pin| pin != at", "then": "|&pin| pin != at + 99"},
+  {"what": "anybody gets in without a key", "part": "desk", "file": "desk/server.go", "now": "who, ok := d.keys[r.Header.Get(\"Key\")]\n\t\tif !ok {", "then": "who, ok := d.keys[r.Header.Get(\"Key\")]\n\t\tif !ok && r.Header.Get(\"Key\") != \"\" {"},
+  {"what": "credits can be spent twice at once", "part": "desk", "file": "desk/server.go", "now": "\tif enough {\n\t\td.credits[who] -= price\n\t}\n\tleft := d.credits[who]", "then": "\told := d.credits[who]\n\td.mu.Unlock()\n\ttime.Sleep(time.Millisecond)\n\td.mu.Lock()\n\tif enough {\n\t\td.credits[who] = old - price\n\t}\n\tleft := d.credits[who]"},
+  {"what": "the provider's network is called public when it's written as IPv6", "part": "desk", "file": "desk/client.go", "now": "ip = ip.Unmap()", "then": "_ = ip.Unmap()"},
+  {"what": "a neighbour in the provider's network is called public", "part": "desk", "file": "desk/client.go", "now": "netip.MustParsePrefix(\"100.64.0.0/10\")", "then": "netip.MustParsePrefix(\"100.64.0.0/32\")"},
+  {"what": "Bob sees all of a webhook's answer, and not 200 bytes", "part": "desk", "file": "desk/server.go", "now": "io.LimitReader(answer.Body, 200)", "then": "io.LimitReader(answer.Body, 200<<20)"},
+  {"what": "a webhook that never answers keeps the desk waiting", "part": "desk", "file": "desk/client.go", "now": "http.Client{Timeout: 3 * time.Second, ", "then": "http.Client{"}
+]
