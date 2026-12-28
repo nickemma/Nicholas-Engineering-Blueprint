@@ -464,7 +464,7 @@ if subprocess.run(["./check.sh"], cwd=LAB, stdout=subprocess.DEVNULL).returncode
 finds = [f for f in
 ~~~
 
-<!-- run: python3 undo.py private-networks && cp undo.py /tmp/sick/ && python3 /tmp/sick/undo.py private-networks || echo "exit $?" -->
+<!-- run: python3 undo.py private-networks && cp undo.py /tmp/sick/ && { python3 /tmp/sick/undo.py private-networks || echo "exit $?"; } -->
 
 ~~~bash
 python3 undo.py private-networks

@@ -379,7 +379,7 @@ Our service passes all of its tests. None of these is a bug in the usual sense. 
 
 Your own thinking has holes, too. Take three threats out of the model, as if you'd forgotten them:
 
-<!-- run: cp threats/model.json /tmp/model.json && sed -i -E '/"id": "(T2|T8|T12)"/d' threats/model.json && go run ./cmd/threats check || true && cp /tmp/model.json threats/model.json -->
+<!-- run: cp threats/model.json /tmp/model.json && sed -i -E '/"id": "(T2|T8|T12)"/d' threats/model.json && { go run ./cmd/threats check || true; } && cp /tmp/model.json threats/model.json -->
 
 ~~~bash
 cp threats/model.json /tmp/model.json

@@ -793,7 +793,7 @@ And the log has the whole story in four lines: who, what, and since when it's bl
 
 What if we had trusted the caller for the name? It's the kind of repair that looks finished:
 
-<!-- run: cp internal/api/api.go /tmp/api.go && sed -i 's|p.Tenant, p.Subject, job)|p.Tenant, r.Header.Get("X-User"), job)|' internal/api/api.go && go test -count=1 -run 'TestCreatorIsRecorded' ./internal/api 2>&1 | grep -v '^FAIL' || true && cp /tmp/api.go internal/api/api.go -->
+<!-- run: cp internal/api/api.go /tmp/api.go && sed -i 's|p.Tenant, p.Subject, job)|p.Tenant, r.Header.Get("X-User"), job)|' internal/api/api.go && { go test -count=1 -run 'TestCreatorIsRecorded' ./internal/api 2>&1 | grep -v '^FAIL' || true; } && cp /tmp/api.go internal/api/api.go -->
 
 ~~~bash
 cp internal/api/api.go /tmp/api.go
@@ -815,7 +815,7 @@ The column is filled, every job has a creator, and the report looks good. But ev
 
 ## Check it
 
-<!-- run: . ./.lab.env && go run ./cmd/threats check && sed -i 's/"owner": "Ada", "until": "2027-12-31"}/"owner": "Ada", "until": "2026-06-30"}/' threats/model.json && go run ./cmd/threats check | head -3 || true && sed -i 's/"until": "2026-06-30"}/"until": "2027-12-31"}/' threats/model.json -->
+<!-- run: . ./.lab.env && go run ./cmd/threats check && sed -i 's/"owner": "Ada", "until": "2027-12-31"}/"owner": "Ada", "until": "2026-06-30"}/' threats/model.json && { go run ./cmd/threats check | head -3 || true; } && sed -i 's/"until": "2026-06-30"}/"until": "2027-12-31"}/' threats/model.json -->
 
 ~~~bash
 . ./.lab.env

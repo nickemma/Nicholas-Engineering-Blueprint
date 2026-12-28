@@ -210,7 +210,7 @@ One command. Put it into your CI as it is. It brings its own database, and leave
 
 `TestLive` needs a database. Without one, it skips itself. See what Go says about that, and what we say:
 
-<!-- run: ops/lab.sh start > /dev/null && . ./.lab.env && unset TENANT_TEST_LIVE && go test -count=1 ./internal/api && go run ./cmd/threats check || true -->
+<!-- run: ops/lab.sh start > /dev/null && . ./.lab.env && unset TENANT_TEST_LIVE && go test -count=1 ./internal/api && { go run ./cmd/threats check || true; } -->
 
 ~~~bash
 ops/lab.sh start > /dev/null && . ./.lab.env
@@ -299,7 +299,7 @@ So the file isn't finished when the check is green. Read it with a colleague eve
 
 **Read.** Izar Tarandach and others, the [*Threat Modeling Manifesto*](https://www.threatmodelingmanifesto.org/). It's one page. Which of its values does a file in the repository help with, and which one can no file replace?
 
-<!-- run: ops/lab.sh stop && docker ps -a --format '{{.Names}}' | grep -c '^security-' || true -->
+<!-- run: ops/lab.sh stop && { docker ps -a --format '{{.Names}}' | grep -c '^security-' || true; } -->
 
 ~~~bash
 ops/lab.sh stop

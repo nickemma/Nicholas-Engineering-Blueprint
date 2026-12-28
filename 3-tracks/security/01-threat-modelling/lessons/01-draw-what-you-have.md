@@ -430,7 +430,7 @@ Compare it with your own drawing. Did you have the log? Nobody attacks a log, yo
 
 A colleague adds a small thing. "Only for debugging, I'll take it out again":
 
-<!-- run: cp internal/api/api.go /tmp/api.go && sed -i 's|^\treturn mux$|\tmux.HandleFunc("GET /debug/jobs", func(w http.ResponseWriter, r *http.Request) {})\n&|' internal/api/api.go && go run ./cmd/threats check || true && cp /tmp/api.go internal/api/api.go && go run ./cmd/threats check -->
+<!-- run: cp internal/api/api.go /tmp/api.go && sed -i 's|^\treturn mux$|\tmux.HandleFunc("GET /debug/jobs", func(w http.ResponseWriter, r *http.Request) {})\n&|' internal/api/api.go && { go run ./cmd/threats check || true; } && cp /tmp/api.go internal/api/api.go && go run ./cmd/threats check -->
 
 ~~~bash
 cp internal/api/api.go /tmp/api.go
