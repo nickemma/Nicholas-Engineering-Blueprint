@@ -296,7 +296,7 @@ Nobody's machine dies in 40 percent of all steps, of course. But the calculation
 
 The nights are safe. What about the days? Take one of the workers away while a question is running:
 
-<!-- run: cd pipeline && question="SELECT e.tenant, count(*), sum(u.amount) FROM events e JOIN usage u ON e.job = u.job WHERE e.type = 'submitted' GROUP BY e.tenant ORDER BY 2 DESC LIMIT 3" && ../target/release/cluster --lake lake/tables "$question" --local=3 > /tmp/right.txt && workers="" && { for i in 1 2 3; do LAG=60 ../target/release/worker 127.0.0.1:713$i > /dev/null & workers+=,127.0.0.1:713$i; done; sleep 0.3; } && { (sleep 0.35; kill -9 $!) & } && ../target/release/cluster --lake lake/tables "$question" --workers=${workers:1} | diff - /tmp/right.txt && cat /tmp/right.txt && kill $(jobs -p) 2> /dev/null || true -->
+<!-- run: cd pipeline && question="SELECT e.tenant, count(*), sum(u.amount) FROM events e JOIN usage u ON e.job = u.job WHERE e.type = 'submitted' GROUP BY e.tenant ORDER BY 2 DESC LIMIT 3" && ../target/release/cluster --lake lake/tables "$question" --local=3 > /tmp/right.txt && workers="" && { for i in 1 2 3; do LAG=60 ../target/release/worker 127.0.0.1:713$i > /dev/null & workers+=,127.0.0.1:713$i; done; sleep 0.3; } && { (sleep 0.35; kill -9 $!) & } && ../target/release/cluster --lake lake/tables "$question" --workers=${workers:1} | diff - /tmp/right.txt && cat /tmp/right.txt && { kill $(jobs -p) 2> /dev/null || true; } -->
 
 ~~~bash
 cd pipeline

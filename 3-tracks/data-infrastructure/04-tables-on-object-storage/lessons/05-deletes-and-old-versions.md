@@ -405,7 +405,7 @@ Only after `expire` can you say yes. And at work, not even then: the bucket may 
 
 A loader needs a while: with a second for each request, it takes seven until its commit. In the middle, somebody runs the clean-up, and thinks that one second is old enough:
 
-<!-- run: lake() { target/release/lake data/lake "$@"; } && { LAG=1000 target/release/lake data/lake append events data/new/00000.col data/new/00001.col & sleep 4.6; } && lake clean events 1 && wait && lake sql "SELECT count(*) FROM events" && lake sql "SELECT kind, count(*) FROM events GROUP BY kind" 2>&1 | grep -v requests | cut -c1-110 || true -->
+<!-- run: lake() { target/release/lake data/lake "$@"; } && { LAG=1000 target/release/lake data/lake append events data/new/00000.col data/new/00001.col & sleep 4.6; } && lake clean events 1 && wait && lake sql "SELECT count(*) FROM events" && { lake sql "SELECT kind, count(*) FROM events GROUP BY kind" 2>&1 | grep -v requests | cut -c1-110 || true; } -->
 
 ~~~bash
 lake() { target/release/lake data/lake "$@"; }

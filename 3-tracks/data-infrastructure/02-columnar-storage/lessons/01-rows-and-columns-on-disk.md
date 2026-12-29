@@ -441,7 +441,7 @@ mod tests {
 }
 ~~~
 
-<!-- run: cargo test -q 2>&1 | grep 'test result: ok. 2' -->
+<!-- run: set -o pipefail && cargo test -q 2>&1 | grep 'test result: ok. 2' -->
 
 ~~~bash
 cargo test -q 2>&1 | grep 'test result: ok. 2'

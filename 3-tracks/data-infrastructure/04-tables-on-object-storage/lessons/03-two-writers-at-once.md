@@ -351,7 +351,7 @@ $ cp /tmp/table.rs lake/src/table.rs && cargo build -q --release
 
 The same race on the real store, with fewer writers:
 
-<!-- run: . ./store.env && url=s3://lake/race-$RANDOM && target/release/lake $url create events job:int tenant:text kind:text type:text happened:int units:int && target/release/lake $url create events job:int 2>&1 | cut -c1-90 || true && { for loader in 1 2 3; do (for i in 1 2 3; do target/release/lake $url append events data/new/00000.col --batch=loader$loader:$i > /dev/null; done) & done; wait; } && target/release/lake $url sql "SELECT count(*) FROM events" && rm -r data/race -->
+<!-- run: . ./store.env && url=s3://lake/race-$RANDOM && target/release/lake $url create events job:int tenant:text kind:text type:text happened:int units:int && { target/release/lake $url create events job:int 2>&1 | cut -c1-90 || true; } && { for loader in 1 2 3; do (for i in 1 2 3; do target/release/lake $url append events data/new/00000.col --batch=loader$loader:$i > /dev/null; done) & done; wait; } && target/release/lake $url sql "SELECT count(*) FROM events" && rm -r data/race -->
 
 ~~~bash
 . ./store.env

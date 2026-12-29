@@ -520,7 +520,7 @@ count(*)
 
 Let a loader die halfway, first with a folder as the table, and then with yours. `timeout` stands for the power cut:
 
-<!-- run: mkdir -p data/folder/events && { (for file in data/new/000[2-3]*.col; do cp $file data/folder/events/; sleep 0.03; done) & sleep 0.3; kill $!; wait $! 2> /dev/null || true; } && target/release/engine data/folder "SELECT count(*) FROM events" && LAG=100 timeout 0.25 target/release/lake data/lake append events data/new/000[2-3]*.col || echo "killed" && find data/lake/events/data -type f | wc -l && target/release/lake data/lake sql "SELECT count(*) FROM events" && rm -r data/folder -->
+<!-- run: mkdir -p data/folder/events && { (for file in data/new/000[2-3]*.col; do cp $file data/folder/events/; sleep 0.03; done) & sleep 0.3; kill $!; wait $! 2> /dev/null || true; } && target/release/engine data/folder "SELECT count(*) FROM events" && { LAG=100 timeout 0.25 target/release/lake data/lake append events data/new/000[2-3]*.col || echo "killed"; } && find data/lake/events/data -type f | wc -l && target/release/lake data/lake sql "SELECT count(*) FROM events" && rm -r data/folder -->
 
 ~~~bash
 mkdir -p data/folder/events

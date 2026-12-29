@@ -231,7 +231,7 @@ const USAGE: &str = "usage: lake STORE create TABLE NAME:TYPE... | append TABLE 
         "log" => all(&table.versions()?, |&version| table.snapshot(Some(version)))?.into_iter().for_each(done),
 ~~~
 
-<!-- run: cargo build -q --release && rm -r data/lake && lake() { target/release/lake data/lake "$@"; } && lake create events job:int tenant:text kind:text type:text happened:int units:int && lake append events data/new/00000.col && lake rename events units seconds && lake append events data/new/00001.col 2>&1 | cut -c1-120 || true && lake add events units:int && lake append events data/new/00001.col && lake sql "SELECT count(*), count(seconds), count(units) FROM events" && ls data/lake/events/data | wc -l -->
+<!-- run: cargo build -q --release && rm -r data/lake && lake() { target/release/lake data/lake "$@"; } && lake create events job:int tenant:text kind:text type:text happened:int units:int && lake append events data/new/00000.col && lake rename events units seconds && { lake append events data/new/00001.col 2>&1 | cut -c1-120 || true; } && lake add events units:int && lake append events data/new/00001.col && lake sql "SELECT count(*), count(seconds), count(units) FROM events" && ls data/lake/events/data | wc -l -->
 
 ~~~bash
 cargo build -q --release
@@ -327,7 +327,7 @@ Would a test have found this? Only one that drops the *last* column and adds ano
 
 What does an old version say about a column that has another name today?
 
-<!-- run: lake() { target/release/lake data/lake "$@"; } && lake log events && lake sql "SELECT sum(units) FROM events" --version=2 && lake sql "SELECT sum(units) FROM events" --version=3 2>&1 | cut -c1-90 || true && lake sql "SELECT sum(seconds) FROM events" --version=3 && LAG=30 lake sql "SELECT discount, count(*) FROM events GROUP BY discount" -->
+<!-- run: lake() { target/release/lake data/lake "$@"; } && lake log events && lake sql "SELECT sum(units) FROM events" --version=2 && { lake sql "SELECT sum(units) FROM events" --version=3 2>&1 | cut -c1-90 || true; } && lake sql "SELECT sum(seconds) FROM events" --version=3 && LAG=30 lake sql "SELECT discount, count(*) FROM events GROUP BY discount" -->
 
 ~~~bash
 lake() { target/release/lake data/lake "$@"; }

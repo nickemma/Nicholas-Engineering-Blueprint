@@ -284,7 +284,7 @@ The fact table has the job, on its true day and at the price of that day. The in
 
 `fact_usage` disappears for a moment in `backfill.py`. What if the process dies exactly there?
 
-<!-- run: uv run duckdb warehouse.duckdb -f sql/fingerprint.sql && FAULT=dropped uv run python -m usage.backfill --publish || true && uv run duckdb warehouse.duckdb -f sql/fingerprint.sql -->
+<!-- run: uv run duckdb warehouse.duckdb -f sql/fingerprint.sql && { FAULT=dropped uv run python -m usage.backfill --publish || true; } && uv run duckdb warehouse.duckdb -f sql/fingerprint.sql -->
 
 ~~~bash
 uv run duckdb warehouse.duckdb -f sql/fingerprint.sql

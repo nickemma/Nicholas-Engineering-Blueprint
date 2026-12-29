@@ -331,7 +331,7 @@ Nothing was published. Not the good lines, not the quarantine, not the note that
 
 You call the other team. They fix their release and send the day again, with the same event ids. That's all that you have to ask of them:
 
-<!-- run: uv run python -m usage.produce 2026-11-06 2026-11-07 > /dev/null && uv run python -m usage.collect && uv run python -m usage.build --now 2026-11-07 || true && uv run python -m usage.build --now 2026-11-07 --accept && uv run duckdb warehouse.duckdb -c "select reason, count(*) as lines from quarantine group by reason" -->
+<!-- run: uv run python -m usage.produce 2026-11-06 2026-11-07 > /dev/null && uv run python -m usage.collect && { uv run python -m usage.build --now 2026-11-07 || true; } && uv run python -m usage.build --now 2026-11-07 --accept && uv run duckdb warehouse.duckdb -c "select reason, count(*) as lines from quarantine group by reason" -->
 
 ~~~bash
 uv run python -m usage.produce 2026-11-06 2026-11-07 > /dev/null && uv run python -m usage.collect
@@ -364,7 +364,7 @@ The bad lines are still in the raw files, so the audit objects again. This time 
 
 One more. At ten in the morning of the 7th, a network link breaks. Every event that arrived is perfect:
 
-<!-- run: uv run python -m usage.produce 2026-11-07 2026-11-07T10 > /dev/null && uv run python -m usage.collect && uv run python -m usage.build --now 2026-11-08 || true && uv run python -m usage.produce 2026-11-07T10 2026-11-08 > /dev/null && uv run python -m usage.collect && uv run python -m usage.build --now 2026-11-08 -->
+<!-- run: uv run python -m usage.produce 2026-11-07 2026-11-07T10 > /dev/null && uv run python -m usage.collect && { uv run python -m usage.build --now 2026-11-08 || true; } && uv run python -m usage.produce 2026-11-07T10 2026-11-08 > /dev/null && uv run python -m usage.collect && uv run python -m usage.build --now 2026-11-08 -->
 
 ~~~bash
 uv run python -m usage.produce 2026-11-07 2026-11-07T10 > /dev/null && uv run python -m usage.collect

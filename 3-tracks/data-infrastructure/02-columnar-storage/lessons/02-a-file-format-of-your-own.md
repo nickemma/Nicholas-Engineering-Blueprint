@@ -481,7 +481,7 @@ One read at the end for the footer, and then one for each group. Out of 673 MB, 
 
 **Cut it off.** What a crash leaves behind:
 
-<!-- run: head -c 200000000 data/events.col > data/cut.col && target/release/col sum data/cut.col units || true -->
+<!-- run: head -c 200000000 data/events.col > data/cut.col && { target/release/col sum data/cut.col units || true; } -->
 
 ~~~bash
 head -c 200000000 data/events.col > data/cut.col
@@ -496,7 +496,7 @@ Error: Custom { kind: InvalidData, error: "no COL1 at the end: not a finished fi
 
 **Flip one bit** in the middle of a chunk:
 
-<!-- run: cp data/events.col data/flipped.col && printf '\377' | dd of=data/flipped.col bs=1 seek=6600000 conv=notrunc status=none && target/release/col sum data/flipped.col units || true && target/release/col sum data/flipped.col job -->
+<!-- run: cp data/events.col data/flipped.col && printf '\377' | dd of=data/flipped.col bs=1 seek=6600000 conv=notrunc status=none && { target/release/col sum data/flipped.col units || true; } && target/release/col sum data/flipped.col job -->
 
 ~~~bash
 cp data/events.col data/flipped.col
@@ -595,7 +595,7 @@ fn every_flipped_byte_is_noticed() {
 }
 ~~~
 
-<!-- run: cargo test -q 2>&1 | grep 'test result: ok. 2' -->
+<!-- run: set -o pipefail && cargo test -q 2>&1 | grep 'test result: ok. 2' -->
 
 ~~~bash
 cargo test -q 2>&1 | grep 'test result: ok. 2'

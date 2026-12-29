@@ -6,7 +6,7 @@ If a machine breaks once in three years, then one of a thousand breaks every day
 
 At the moment, any of these ends the question, or lets it wait forever:
 
-<!-- run: question="SELECT job, count(*), sum(units) FROM events GROUP BY job ORDER BY 3 DESC, job LIMIT 3" && { for i in 1 2 3; do target/release/worker 127.0.0.1:710$i > /dev/null & done; sleep 0.5; } && { (sleep 0.4; kill -9 $!) & } && target/release/cluster data/shop "$question" --workers=127.0.0.1:7101,127.0.0.1:7102,127.0.0.1:7103 || true && kill $(jobs -p) 2> /dev/null || true -->
+<!-- run: question="SELECT job, count(*), sum(units) FROM events GROUP BY job ORDER BY 3 DESC, job LIMIT 3" && { for i in 1 2 3; do target/release/worker 127.0.0.1:710$i > /dev/null & done; sleep 0.5; } && { (sleep 0.4; kill -9 $!) & } && { target/release/cluster data/shop "$question" --workers=127.0.0.1:7101,127.0.0.1:7102,127.0.0.1:7103 || true; } && { kill $(jobs -p) 2> /dev/null || true; } -->
 
 ~~~bash
 question="SELECT job, count(*), sum(units) FROM events GROUP BY job ORDER BY 3 DESC, job LIMIT 3"
@@ -606,7 +606,7 @@ Right again, but three seconds later. That's the time in which we weren't sure.
 
 Three seconds are long. Why not a third of a second?
 
-<!-- run: cp cluster/src/shelf.rs /tmp/shelf.rs && sed -i 's/Duration::from_secs(3)/Duration::from_millis(300)/' cluster/src/shelf.rs && cargo build -q --release && bash /tmp/accident.sh CONT 0 || true && cp /tmp/shelf.rs cluster/src/shelf.rs && cargo build -q --release -->
+<!-- run: cp cluster/src/shelf.rs /tmp/shelf.rs && sed -i 's/Duration::from_secs(3)/Duration::from_millis(300)/' cluster/src/shelf.rs && cargo build -q --release && { bash /tmp/accident.sh CONT 0 || true; } && cp /tmp/shelf.rs cluster/src/shelf.rs && cargo build -q --release -->
 
 ~~~bash
 cp cluster/src/shelf.rs /tmp/shelf.rs

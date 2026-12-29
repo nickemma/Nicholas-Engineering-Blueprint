@@ -553,7 +553,7 @@ shipped 4 days: 11-01 11-02 11-03 11-04
 
 The same total, four times. Now do it the wrong way round. Cross the days off first, and ship them after that:
 
-<!-- run: cd pipeline && cp usage/ship.py /tmp/ship.py && printf '%s\n' 'path = "usage/ship.py"' 'text = open(path).read()' 'line = '\''    db.execute("delete from to_ship where number <= ?", [last])\n'\''' 'assert text.count(line) == 1' 'text = text.replace(line, "").replace("    days.sort()\n", "    days.sort()\n" + line)' 'open(path, "w").write(text)' | (python3 -) && uv run -q python -m usage.produce 2026-11-05 2026-11-06 && uv run -q python -m usage.collect && uv run -q python -m usage.build --now 2026-11-06 && FAULT=shipped-events uv run -q python -m usage.ship || echo "died" && uv run -q python -m usage.ship && ../target/release/lake lake/tables sql "SELECT day FROM days" 2> /dev/null | tail -1 && cp /tmp/ship.py usage/ship.py -->
+<!-- run: cd pipeline && cp usage/ship.py /tmp/ship.py && printf '%s\n' 'path = "usage/ship.py"' 'text = open(path).read()' 'line = '\''    db.execute("delete from to_ship where number <= ?", [last])\n'\''' 'assert text.count(line) == 1' 'text = text.replace(line, "").replace("    days.sort()\n", "    days.sort()\n" + line)' 'open(path, "w").write(text)' | (python3 -) && uv run -q python -m usage.produce 2026-11-05 2026-11-06 && uv run -q python -m usage.collect && uv run -q python -m usage.build --now 2026-11-06 && { FAULT=shipped-events uv run -q python -m usage.ship || echo "died"; } && uv run -q python -m usage.ship && ../target/release/lake lake/tables sql "SELECT day FROM days" 2> /dev/null | tail -1 && cp /tmp/ship.py usage/ship.py -->
 
 ~~~bash
 cd pipeline
