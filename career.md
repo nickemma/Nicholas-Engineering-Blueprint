@@ -24,6 +24,7 @@ Each track then adds a shipped system, published with reproducible benchmarks, b
 | Data infrastructure and engineering | A small data platform: a pipeline, a file format, a query engine and tables on object storage, on several workers | SQL and dimensional tables, late events and backfills, dbt, Airflow, columnar formats, query plans, vectorised execution, shuffles and skew, Iceberg, data quality, cost |
 | Storage engines | A distributed key-value store on your own LSM-tree engine | Write-ahead logs, compaction, MVCC, isolation levels, replication, sharding, crash recovery, linearizability |
 | Cloud and network | A programmable edge proxy with its own control plane | L4/L7 proxying, HTTP/2 and HTTP/3, congestion control, Kubernetes, Terraform on AWS, mTLS rotation, eBPF |
+| Defensive security engineering | A runtime security agent: a guard in the kernel, and a control plane that isn't trusted | Threat models, fuzzing and triage, workload identity, policy engines, passkeys, eBPF sensors, detection rules, incident reports, signed builds, agent security, model checking |
 
 ## 2. Roles to target
 
@@ -46,6 +47,9 @@ Search for each of these titles. The **level** to aim for depends on you:
 | Data engineering | Data Engineer; Analytics Engineer; Data Platform Engineer | Data infrastructure track, part 01; event streams |
 | Data infrastructure and query engines | Data Infrastructure Engineer; Database Engineer (query engines); Software Engineer, Data | Data infrastructure track |
 | Networking | Network Software Engineer; Edge Engineer | Cloud and network track |
+| Security | Security Engineer; Infrastructure or Cloud Security Engineer; Application Security Engineer; Product Security Engineer; Detection and Response Engineer | Security track |
+| AI security | AI Security Engineer; Security Engineer, AI or ML | Security track, part 05; AI infrastructure track (securing the AI layer) |
+| High assurance | Software Engineer in defence, aerospace, rail, medical devices or energy; Formal Methods Engineer | Security track, part 06 and the guard capstone; the core's Rust modules |
 | DevOps | DevOps Engineer | Cloud and network track. Prefer roles that build systems over ticket-driven operations |
 
 ## 3. Where: Canada and the USA
@@ -53,6 +57,17 @@ Search for each of these titles. The **level** to aim for depends on you:
 - Search both countries, and remote roles in each.
 - **Check work authorisation first.** For every posting, note whether the role sponsors a visa or work permit, or needs existing authorisation. Many "remote" roles are remote within one country only, so read the location line before tailoring anything.
 - Both countries have public wage data by occupation: Canada's [Job Bank](https://www.jobbank.gc.ca/) and the US [Bureau of Labor Statistics](https://www.bls.gov/ooh/).
+
+### Defence and government roles
+
+The security track, Rust and distributed systems lead to these roles, too: secure gateways, communication, embedded and high-assurance software. Before you prepare for one, check whether you can be hired for it.
+
+- **USA, cleared work:** a clearance [requires US citizenship](https://www.rand.org/pubs/research_reports/RRA3461-2.html), by birth or naturalisation. You can't apply for one alone: an employer or an agency has to sponsor you.
+- **USA, export-controlled work:** many postings ask for a "US person". By [the rule's definition](https://www.law.cornell.edu/cfr/text/22/120.62) that covers more than citizens: permanent residents and some protected people, such as refugees, count as well.
+- **Canada:** the employer [asks for your screening](https://www.canada.ca/en/public-services-procurement/services/industrial-security/security-requirements-contracting/personnel-security-screening/overview.html), and how deep it goes depends on the contract. Read what the posting asks for, and ask the recruiter who's eligible.
+- **Elsewhere,** the rules differ from country to country and change. Look them up at the source, and don't rely on a forum.
+
+If you can't or don't want to work there, the same skills are wanted in aerospace, cars, rail, energy, medical devices, banks and anything else that must not fail quietly.
 
 ## 4. Target companies
 
@@ -169,6 +184,7 @@ Then the design problems (an LRU cache, a rate limiter, consistent hashing). Str
 | Model serving, KV caches, batching, GPU memory, distributed training, agent security | AI infrastructure track |
 | GPU kernels, model compilers, collective operations, paged KV caches, quantisation, speculative decoding | ML systems track |
 | SQL, data modelling, pipelines, columnar formats, query execution, shuffles, table formats | Data infrastructure track |
+| Threat modelling, secure code review, authentication, detection, incident response, supply chain | Security track |
 | Queueing theory, tail latency, capacity planning | [math/](math/README.md) |
 
 "Design a system for 10 million requests a second" is a system-design question: estimate first, find the crux, then partition, cache and balance.

@@ -39,6 +39,7 @@ export const AREA_ICONS: Record<string, IconName> = {
   "data-infrastructure": "chart",
   "storage-engines": "database",
   "cloud-and-network": "cloud",
+  security: "shield",
   "deep-dives": "wrench",
   dsa: "code",
   "system-design": "network",

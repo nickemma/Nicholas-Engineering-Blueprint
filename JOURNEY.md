@@ -88,6 +88,8 @@ Each track ends with the system the track ships. It's built on Switchyard's core
 | Storage engines | [A stream processor](3-tracks/storage-engines/09-capstone-stream-processor/README.md) | Records per second on three disks against real Kafka, pause after a dead leader, with a bill checked through chaos |
 | Cloud and network | [A programmable edge proxy](3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy/README.md) | Requests per second, memory, zero-downtime reloads |
 | Cloud and network | [A container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) | Requests lost in rollouts, time to replace a dead node, how full each strategy fills a cluster, time to place 3,000 replicas, with promises checked through chaos |
+| Defensive security engineering | [A runtime security agent](3-tracks/security/07-capstone-runtime-agent/README.md) | Cost of a question in the kernel, a visitor's delay with and without it, time until you hear of a refusal, ways around it that are left |
+| Defensive security engineering | [A guard between two networks](3-tracks/security/08-capstone-guard/README.md) | Bits that can still leak in a frame, messages per second, the same delay in a quiet and a loud factory |
 
 ### Engineering rules the code follows
 
@@ -174,6 +176,7 @@ Each module's lessons say exactly what to install, with a command to check it wo
 | AI infrastructure | PyTorch, Ray and a small model server through `uv`. A GPU is optional: the steps that need one run on a rented GPU or come with their expected output |
 | Storage engines | Java and the [TLA+ tools](https://github.com/tlaplus/tlaplus/releases), for the consensus part |
 | Data infrastructure | Java, only for the optional comparison with Spark in *Many machines* |
+| Security | Docker with `/dev/kvm`, so that a small virtual machine starts in seconds. It works without, more slowly |
 | Capstones | `govulncheck`, [`trivy`](https://trivy.dev/), [`syft`](https://github.com/anchore/syft), [`cosign`](https://docs.sigstore.dev/), [`wrk2`](https://github.com/giltene/wrk2), plus whatever your capstone needs |
 
 ---
@@ -186,11 +189,14 @@ Each module's lessons say exactly what to install, with a command to check it wo
                 ▼
 2 CORE (everyone, 35 wk): Switchyard, a Go control plane running a Rust data plane
                 │
-     ┌──────────┼──────────────┐
-     ▼          ▼              ▼
- AI INFRA    STORAGE       CLOUD & NETWORK
- (~37–41 wk) (~29–33 wk)   (~27–33 wk)
-     └──── each pulls the SHARED UNITS it needs ────┘
+                ▼
+  AI INFRASTRUCTURE      ~37–41 wk
+  ML SYSTEMS             ~27 wk
+  DATA INFRASTRUCTURE    ~33 wk
+  STORAGE ENGINES        ~29–33 wk
+  CLOUD AND NETWORK      ~27–33 wk
+  SECURITY               ~36.5 wk
+  Pick one. Each pulls the SHARED UNITS it needs
 ```
 
 ### Milestones: when you can start applying
@@ -202,7 +208,7 @@ You don't have to finish everything before you apply. These are the points where
 | Core 03 | 20 | Junior backend roles | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
 | Core 07 | 41 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
 | Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
-| Your track | 69–83 | Roles in your track's domain: AI infrastructure, storage and databases, or platform, cloud and networking | Your track's capstone, the project you lead with in applications |
+| Your track | 69–83 | Roles in your track's domain: AI infrastructure, ML systems, data, storage and databases, platform, cloud and networking, or security | Your track's capstone, the project you lead with in applications |
 
 **Status** says how far each module is written: **Ready** (lessons, exercises and self-check written and checked), **In progress** (some lessons are in place), or **Planned** (includes outlines awaiting review). A gate marked "set at outline" is defined when that module is outlined.
 
@@ -257,7 +263,7 @@ Written once, and pulled by the tracks that need them. If you take a second trac
 | [Messaging and resilience](3-tracks/shared-units/messaging-and-resilience/README.md) | A versioned RabbitMQ producer and worker with PostgreSQL idempotency and dependency circuit breakers | Crash after commit, recover the completion from a redelivery, and prove that premature acknowledgment loses the delivery | 2 | Ready |
 | [Event streams](3-tracks/shared-units/event-streams/README.md) | A Kafka job history and read model backed by a PostgreSQL outbox and inbox | Crash the relay and projector, resume from committed offsets, and rebuild the same model from the retained log | 2 | Ready |
 | [Caching](3-tracks/shared-units/caching/README.md) | Redis cache-aside for PostgreSQL job status, with TTLs, invalidation, and singleflight | Measure one PostgreSQL read for 32 concurrent readers in one process and verify database fallback during a Redis pause | 1 | Ready |
-| [Tenancy and abuse control](3-tracks/shared-units/tenancy-and-abuse-control/README.md) | A token issuer, explicit route policy, PostgreSQL row-level security, and a shared Redis quota | Verify key overlap and tenant isolation, then enforce one tenant budget across two API instances | 3 | Ready |
+| [Tenancy and abuse control](3-tracks/shared-units/tenancy-and-abuse-control/README.md) | A token issuer, explicit route policy, PostgreSQL row-level security, and a shared Redis quota | Verify key overlap and tenant isolation, then enforce one tenant budget across two API instances | 4 | Ready |
 
 ### The tracks
 
@@ -326,7 +332,20 @@ If you're after data engineering jobs, part 01 alone covers most of the daily wo
 | [05 Containers from the kernel up](3-tracks/cloud-and-network/05-containers-from-the-kernel-up/README.md) | `rb`, a rootless container runtime in Rust: namespaces, `pivot_root`, cgroups, layers pulled by digest and stacked with overlayfs, a network, and a hand-written seccomp filter. Only if you pick the container orchestrator | Run real images without root, refuse six hostile archives, leave nothing behind after `kill -9`, and catch ten deliberate bugs, from an open file handed on to a group that outlives its container | 5 | Ready |
 | [06 Capstone: a container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) | A Rust agent on each node, a Go control plane that places, repairs and rolls out, and a door that follows the replicas. The nodes are processes on your laptop. Instead of 04 | Replace a dead node's replicas, move nothing when the control plane restarts, roll out under load without a lost request, keep every promise through random faults, and catch twelve deliberate bugs, from impatience after a restart to stopping a replica that's still answering | 2.5 | Ready |
 
-Track parts' weeks are estimates until each part is outlined. **Coming later:** a security engineering track ([coming-soon.md](3-tracks/coming-soon.md)).
+**[Defensive security engineering](3-tracks/security/README.md)** (~36.5 weeks with units). Needs: Kubernetes and delivery; Tenancy and abuse control.
+
+This track is about defence. You show what a hole does, in your own lab, and then you close it. It doesn't teach exploit writing.
+
+| Module | You build | Gate | Weeks | Status |
+|---|---|---|---|---|
+| [01 Threat modelling](3-tracks/security/01-threat-modelling/README.md) | A threat model of your own jobs API, five attacks that work and their repairs, and a tool that compares the model with the code | Think a webhook through before anybody builds it, withstand an attack on your running server, and notice sixteen changes, from a new route to a skipped test | 2 | Ready |
+| [02 Finding bugs](3-tracks/security/02-finding-bugs/README.md) | A fuzzer, a triage tool that turns 24,000 crashes into three bugs, a table of who notices which memory bug, and rules for holes that don't crash | Build an upload for strangers, withstand the gate's attack on it, and notice fourteen mistakes. Plus a required [review lab](3-tracks/security/02-finding-bugs/review-lab.md): review a change that fetches a customer's file from an address | 4.5 | Ready |
+| [03 Identity and access](3-tracks/security/03-identity-and-access/README.md) | Programs without passwords, a policy engine, a search for who can become whom, a cluster whose Pods stay Pods, keys that can be ended, and passkeys | Build a way into the database for the worst night of the year, where one asks, another agrees and it ends by itself, and notice fourteen mistakes | 4 | Ready |
+| [04 Detection and response](3-tracks/security/04-detection-and-response/README.md) | A Rust eBPF sensor, a record that shows when it's been changed, rules in SQL with tests, and an incident from the alarm to a report that a program checks | See what the kernel has refused, survive a night with six unknown attacks without a false call, and notice twelve mistakes. Plus a required [review lab](3-tracks/security/04-detection-and-response/review-lab.md): review a change that promises fewer calls at night | 6 | Ready |
+| [05 Supply chain and AI security](3-tracks/security/05-supply-chain-and-ai-security/README.md) | A list of what's in your software, builds that give the same bytes twice, signed papers, a small CI under attack, and a guard around an AI agent | Take back a release that went out with good papers, stop tricks that your agent hasn't seen, and notice thirteen mistakes | 4.5 | Ready |
+| [06 High assurance](3-tracks/security/06-high-assurance/README.md) | A hundred lines that turn a stolen key off everywhere, with an exact promise, a TLA+ model, code compared with it, and an assurance case | Teach the model and the code about machines that come and go, notice twelve mistakes, also in the promise itself, and argue with one assumption less | 2.5 | Ready |
+| [07 Capstone: a runtime security agent](3-tracks/security/07-capstone-runtime-agent/README.md) | A guard inside the kernel that refuses what a service may not do, a Rust agent, and a Go desk that hands out signed policies, tries them on one machine first, and can't write one itself | Give policies exceptions that end by themselves, withstand 28 ways around them and an attacker with root, and notice fifteen mistakes | 3 | Ready |
+| [08 Capstone: a guard between two networks](3-tracks/security/08-capstone-guard/README.md) | A program that lets a factory's readings out, nothing else out and nothing in, built from two halves with a one-way wire between them. Instead of 07 | Teach it alarms, withstand the gate's judge, factory, office and low side, and notice seventeen mistakes | 3 | Ready |
 
 ---
 
@@ -401,6 +420,6 @@ Each lesson tells you exactly which chapter or paper to read, at the step where 
 | *Database Internals* (Petrov) | No | Core 03; storage engines |
 | *Kubernetes in Action* (Lukša) | No | Kubernetes and delivery |
 | *Systems Performance* (Gregg, 2nd ed.) | No | Core 06 |
-| *Security Engineering* (Anderson, 3rd ed.) | Partly | Core 08; tenancy and abuse control |
+| *Security Engineering* (Anderson, 3rd ed.) | Partly | Core 08; tenancy and abuse control; security |
 | *Designing Machine Learning Systems* (Huyen) | No | AI infrastructure |
 | *The Linux Command Line* (Shotts) | [Yes](https://linuxcommand.org/tlcl.php) | Foundations 02; reference |

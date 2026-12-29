@@ -120,6 +120,15 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "3-tracks/cloud-and-network/04-capstone-programmable-edge-proxy": docker, // the Envoy comparison
   "3-tracks/cloud-and-network/05-containers-from-the-kernel-up": laptop, // rootless, with systemd and cgroups v2
   "3-tracks/cloud-and-network/06-capstone-container-orchestrator": laptop, // the same
+
+  "3-tracks/security/01-threat-modelling": docker, // Postgres and Redis
+  "3-tracks/security/02-finding-bugs": laptop,
+  "3-tracks/security/03-identity-and-access": docker, // Postgres, kind
+  "3-tracks/security/04-detection-and-response": docker, // a small virtual machine in a container
+  "3-tracks/security/05-supply-chain-and-ai-security": docker,
+  "3-tracks/security/06-high-assurance": laptop,
+  "3-tracks/security/07-capstone-runtime-agent": docker, // the same virtual machine
+  "3-tracks/security/08-capstone-guard": docker, // two container networks
 };
 
 // Practice areas are reading, drills and small scripts: any laptop, for the

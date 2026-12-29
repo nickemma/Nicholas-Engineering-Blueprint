@@ -28,8 +28,11 @@ flowchart LR
     F["Foundations<br/>your first command"] --> C["Core<br/>Switchyard: Go + Rust"]
     T["Test-out<br/>already a developer"] --> C
     C --> A["AI infrastructure"]
+    C --> M["ML systems"]
+    C --> D["Data infrastructure"]
     C --> S["Storage engines"]
     C --> N["Cloud and network"]
+    C --> X["Security"]
 ~~~
 
 ## Pick your track
@@ -43,8 +46,7 @@ Each track ends with a capstone. Pick one:
 | [**Data infrastructure and engineering**](3-tracks/data-infrastructure/README.md) | A small data platform: your own pipeline, file format, query engine and tables on object storage, on several workers, compared with DuckDB |
 | [**Storage engines**](3-tracks/storage-engines/README.md) | A distributed key-value store on your own LSM-tree engine, **or** a reservation engine that sells seats through Raft, **or** a stream processor measured against Kafka |
 | [**Cloud and network**](3-tracks/cloud-and-network/README.md) | A programmable edge proxy measured against Envoy, **or** a container orchestrator on a runtime you wrote yourself |
-
-**Coming soon:** security engineering. [See what's planned](3-tracks/coming-soon.md).
+| [**Defensive security engineering**](3-tracks/security/README.md) | A runtime security agent whose guard sits in the kernel and says no before something happens, **or** a guard between two networks that mustn't trust each other |
 
 ## Why you can trust it
 
@@ -76,7 +78,7 @@ Do these alongside the modules:
 |---|---|
 | [1-foundations/](1-foundations) | For beginners: your machine, how computers work, Go, Python and the internet from zero |
 | [2-core/](2-core) | For everyone: eight modules that build Switchyard, plus optional deep dives |
-| [3-tracks/](3-tracks) | Five tracks, their capstones, and the units they share |
+| [3-tracks/](3-tracks) | Six tracks, their capstones, and the units they share |
 | [site/](site) | The source of [systemsblueprint.tech](https://www.systemsblueprint.tech) |
 | [scripts/](scripts) | The checks CI runs, which you can run too |
 

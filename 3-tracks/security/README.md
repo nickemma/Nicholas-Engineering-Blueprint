@@ -1,6 +1,6 @@
 # Track: Defensive security engineering
 
-> About 36.5 weeks: 26.5 of its own, plus 10 in shared units · Builds on: the end of the core · Status: being built, parts 01 to 06 and one of two capstones are ready
+> About 36.5 weeks: 26.5 of its own, plus 10 in shared units · Builds on: the end of the core · Status: ready
 
 ## Who it's for
 
@@ -12,7 +12,7 @@ This track is about defence. You'll show what a hole does, in your own lab and o
 
 ## Roles it targets
 
-Security Engineer; Infrastructure or Cloud Security Engineer; Application Security Engineer; Detection and Response Engineer; Product Security Engineer. See [career.md](../../career.md).
+Security Engineer; Infrastructure or Cloud Security Engineer; Application Security Engineer; Detection and Response Engineer; Product Security Engineer; AI Security Engineer. See [career.md](../../career.md), also for [what defence and government roles ask for](../../career.md#defence-and-government-roles).
 
 ## Shared units it needs
 
@@ -31,5 +31,5 @@ Skip any you've already done on another track. [AWS and Terraform](../shared-uni
 | [04 Detection and response](04-detection-and-response/README.md) | A sensor in the kernel with eBPF, a measure of what it misses, rules with tests, and an incident from the first alarm to the postmortem |
 | [05 Supply chain and AI security](05-supply-chain-and-ai-security/README.md) | What's in your software, builds that can be repeated, CI as a target, and an AI agent with tests for what it must never do |
 | [06 High assurance](06-high-assurance/README.md) | One small piece that must never be wrong: an exact promise, a model checker, code compared with the model, and an argument that a stranger can attack |
-| 07 Capstone, pick one | A runtime security agent: a sensor in the kernel, and a control plane that gives it its rules. *Planned* |
+| [07 Capstone, pick one](07-capstone-runtime-agent/README.md) | A runtime security agent: a guard in the kernel that says no, and a desk that gives it its rules and isn't trusted |
 | [08 Capstone, pick one](08-capstone-guard/README.md) | A guard between a factory and its office: readings get out, nothing gets in, and it stops when it's confused |
