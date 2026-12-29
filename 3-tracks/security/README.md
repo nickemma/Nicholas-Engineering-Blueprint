@@ -19,7 +19,7 @@ Security Engineer; Infrastructure or Cloud Security Engineer; Application Securi
 Skip any you've already done on another track. [AWS and Terraform](../shared-units/aws-and-terraform/README.md) (2 weeks) is recommended, not needed.
 
 - [Tenancy and abuse control](../shared-units/tenancy-and-abuse-control/README.md) (4 weeks). Part 01 attacks what you build there.
-- [Kubernetes and delivery](../shared-units/kubernetes-and-delivery/README.md) (6 weeks)
+- [Kubernetes and delivery](../shared-units/kubernetes-and-delivery/README.md) (6 weeks). After Part 05, come back for [Across an air gap](../shared-units/kubernetes-and-delivery/deep-dives/across-an-air-gap.md).
 
 ## Parts
 

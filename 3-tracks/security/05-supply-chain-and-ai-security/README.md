@@ -48,4 +48,5 @@ What this module's skills look like at three levels of experience. The gate chec
 
 - Build something of your own on top. [Exercises](exercises.md)
 - Answer the questions from memory before you look. [Self-check](self-check.md)
+- Bring all of this to a place without a network. [Across an air gap](../../shared-units/kubernetes-and-delivery/deep-dives/across-an-air-gap.md)
 - The longer way into the last two lessons, with a real model: [Securing the AI layer](../../ai-infrastructure/04-securing-the-ai-layer/README.md)
