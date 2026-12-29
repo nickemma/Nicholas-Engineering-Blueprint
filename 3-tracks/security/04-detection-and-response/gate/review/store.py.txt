@@ -1,0 +1,73 @@
+"""store.py FILE DATABASE [HEADS]: checks a sensor's file and puts its events into SQLite. Doing it twice changes nothing."""
+import hashlib
+import json
+import re
+import sqlite3
+import sys
+
+from quiet import thin
+
+COLUMNS = ["boot", "number", "kind", "time", "pid", "start", "parent", "parent_start", "uid", "name", "what", "writes", "lost"]
+SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS events ({", ".join(COLUMNS)}, program, chain, PRIMARY KEY (boot, number)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS problems (boot, number, problem, PRIMARY KEY (boot, number, problem)) WITHOUT ROWID;
+"""
+
+
+def check(lines: list[str], heads: str = "") -> list[tuple]:
+    """What's wrong with the file itself: a changed, missing or moved line, lost events, or no end."""
+    problems = []
+    before, number, boot, lost, record = "", 0, None, 0, {}
+    for line in lines:
+        record = json.loads(line)
+        boot = boot or record["boot"]
+        if record["number"] != number + 1:
+            problems.append((boot, number + 1, f"after line {number} comes line {record['number']}"))
+        elif record["before"] != before:
+            problems.append((boot, number, "this line was changed after the sensor wrote it"))
+        if record.get("lost", 0) > lost:
+            problems.append((boot, record["number"], f"the sensor has lost {record['lost'] - lost} events"))
+            lost = record["lost"]
+        before, number = hashlib.sha256(line.encode()).hexdigest()[:16], record["number"]
+    for number_then, hash_then in re.findall(r"^head (\d+) (\w+)$", heads, re.M):  # what the sensor has said to somebody else
+        at = int(number_then) - 1
+        if at >= len(lines) or hashlib.sha256(lines[at].encode()).hexdigest()[:16] != hash_then:
+            problems.append((boot, at + 1, "the sensor told us something else about this line"))
+    if record.get("kind") != "end":
+        problems.append((boot, number, "the sensor has stopped without a word"))
+    return problems
+
+
+def tell(records: list[dict]) -> None:
+    """Which program was it? The name in an event is what the process calls itself. This is the file that the kernel has started."""
+    chains: dict[tuple, tuple[str, ...]] = {}
+    for r in records:
+        if "pid" not in r:
+            continue
+        me, parent = (r["pid"], r["start"]), (r["parent"], r["parent_start"])
+        if me not in chains:  # a new process runs its parent's program, until it starts another
+            chains[me] = chains.get(parent, ("?",))
+        r["program"], r["chain"] = chains[me][-1], " > ".join(chains[me])
+        if r["kind"] == "exec":
+            chains[me] += (r["what"],)
+
+
+def load(path: str, db: sqlite3.Connection, heads: str = "") -> list[tuple]:
+    lines = open(path, newline="\n").read().split("\n")[:-1]  # after the last \n comes nothing, or half a line
+    records = [json.loads(line) for line in lines]
+    tell(records)
+    kept = thin(records)
+    db.executescript(SCHEMA)
+    keys = [*COLUMNS, "program", "chain"]
+    with db:
+        db.executemany(f"INSERT OR IGNORE INTO events VALUES ({', '.join('?' * len(keys))})", [[r.get(k) for k in keys] for r in kept])
+        db.executemany("INSERT OR IGNORE INTO problems VALUES (?, ?, ?)", problems := check(lines, heads))
+    return problems
+
+
+if __name__ == "__main__":
+    db = sqlite3.connect(sys.argv[2])
+    heads = open(sys.argv[3]).read() if len(sys.argv) > 3 else ""
+    for _, number, problem in load(sys.argv[1], db, heads):
+        print(f"line {number}: {problem}")
+    print(db.execute("SELECT count(*) || ' events of ' || count(DISTINCT boot) || ' boots' FROM events").fetchone()[0])

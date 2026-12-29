@@ -1,0 +1,3 @@
+# The program comes from /tmp. But the one that's started is the system's own loader.
+cp /bin/sh /tmp/helper
+attack su ada -c '/lib64/ld-linux-x86-64.so.2 /tmp/helper -c true'

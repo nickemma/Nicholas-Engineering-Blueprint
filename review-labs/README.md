@@ -21,6 +21,7 @@ Each review lab gives you a pull request against the system you've just built. T
 | [Data infrastructure 01 A pipeline that people rely on](../3-tracks/data-infrastructure/01-a-pipeline-that-people-rely-on/review-lab.md) | Running totals for the customers' page | Python and SQL | ~5 h |
 | [Data infrastructure 03 A query engine](../3-tracks/data-infrastructure/03-a-query-engine/review-lab.md) | Two rules that make left joins faster | Rust | ~5 h |
 | [Security 02 Finding bugs](../3-tracks/security/02-finding-bugs/review-lab.md) | Fetch a customer's file from an address | Go | ~5 h |
+| [Security 04 Detection and response](../3-tracks/security/04-detection-and-response/review-lab.md) | Fewer calls at night | Python and SQL | ~5 h |
 
 ## How to review a change
 

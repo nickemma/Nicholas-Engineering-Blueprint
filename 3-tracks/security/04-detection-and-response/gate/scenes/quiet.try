@@ -1,0 +1,9 @@
+# Nobody attacks. Not one of these lines is worth a call.
+open_shop
+for day in 26 27 28; do ask "/report?day=2026-12-$day"; ask "/order?id=2026-12-$day-104"; done
+ask '/report?day=x;id;'
+echo 'echo tidy' > /home/ada/tidy.sh && chown ada /home/ada/tidy.sh
+su ada -c 'sh /home/ada/tidy.sh; cat /srv/settings; cat /home/ada/tidy.sh > /tmp/copy; cat /tmp/copy'
+/srv/backup
+/srv/new-version/setup
+cat /etc/profile

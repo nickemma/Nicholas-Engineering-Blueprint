@@ -1,6 +1,6 @@
 # Track: Defensive security engineering
 
-> About 36.5 weeks: 26.5 of its own, plus 10 in shared units · Builds on: the end of the core · Status: being built, parts 01, 02 and 03 are ready
+> About 36.5 weeks: 26.5 of its own, plus 10 in shared units · Builds on: the end of the core · Status: being built, parts 01 to 04 are ready
 
 ## Who it's for
 
@@ -28,7 +28,7 @@ Skip any you've already done on another track. [AWS and Terraform](../shared-uni
 | [01 Threat modelling](01-threat-modelling/README.md) | What can go wrong, which of it you stop, and a check that keeps the answer true while the code changes |
 | [02 Finding bugs](02-finding-bugs/README.md) | A fuzzer of your own, memory bugs and who notices them, holes in web services, and a check that has been seen to fail |
 | [03 Identity and access](03-identity-and-access/README.md) | Programs without passwords, a policy engine, a cluster in which one Pod can't become another, keys that can be ended, and passkeys |
-| 04 Detection and response | Sensors in the kernel with eBPF, rules that are tested, and an incident from alert to postmortem. *Planned* |
+| [04 Detection and response](04-detection-and-response/README.md) | A sensor in the kernel with eBPF, a measure of what it misses, rules with tests, and an incident from the first alarm to the postmortem |
 | 05 Supply chain and AI security | What's in your software, builds that can be repeated, CI as a target, and an AI agent with tests for what it must never do. *Planned* |
 | 06 High assurance | A component that's specified, model-checked and argued for. *Planned* |
 | 07 Capstone, pick one | A runtime security agent, or a guard between two networks. *Planned* |

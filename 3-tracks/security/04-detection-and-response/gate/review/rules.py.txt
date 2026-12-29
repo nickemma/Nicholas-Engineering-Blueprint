@@ -1,0 +1,40 @@
+"""rules.py DATABASE: asks each rule in rules/, and prints what it finds."""
+import sqlite3
+import sys
+from pathlib import Path
+
+RULES = Path(__file__).parent / "rules"
+
+
+def alarms(db: sqlite3.Connection, rules: Path = RULES) -> list[dict]:
+    """A rule is a question. Each event in its answer is an alarm."""
+    found = []
+    for rule in sorted(rules.glob("*.sql")):
+        text = rule.read_text()
+        level, title = text.splitlines()[0].removeprefix("-- ").split(": ", 1)
+        try:
+            answer = db.execute(text).fetchall()
+        except sqlite3.Error as e:  # the others still get their turn, but this one doesn't break in silence
+            found.append({"rule": rule.stem, "level": "high", "title": f"the rule {rule.stem} is broken: {e}", "boot": "", "number": 0,
+                          "kind": "broken", "time": 0, "uid": None, "what": rule.name, "chain": None})  # fmt: skip
+            continue
+        for boot, number in answer:
+            event = db.execute("SELECT kind, time, uid, what, chain FROM events WHERE boot = ? AND number = ?", (boot, number)).fetchone()
+            kind, time, uid, what, chain = event or ("missing", 0, None, None, None)
+            found.append({"rule": rule.stem, "level": level, "title": title, "boot": boot, "number": number,
+                          "kind": kind, "time": time or 0, "uid": uid, "what": what, "chain": chain})  # fmt: skip
+    return sorted(found, key=lambda a: (a["boot"], a["number"], a["rule"]))
+
+
+def calls(found: list[dict]) -> list[list[dict]]:
+    """Alarms of the same rule about the same chain of programs are one story. Nobody has to be woken twice for it."""
+    stories: dict[tuple, list[dict]] = {}
+    for a in found:
+        stories.setdefault((a["boot"], a["rule"], a["chain"]), []).append(a)
+    return list(stories.values())
+
+
+if __name__ == "__main__":
+    for first, *more in calls(alarms(sqlite3.connect(sys.argv[1]))):
+        again = f", and {len(more)} more like it" if more else ""
+        print(f"{first['level']:<6} {first['title']}\n       event {first['number']}, user {first['uid']}, {first['kind']} {first['what'] or ''}{again}\n       {first['chain'] or ''}")

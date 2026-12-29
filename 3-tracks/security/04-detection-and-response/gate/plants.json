@@ -1,0 +1,14 @@
+[
+  {"what": "the store says nothing about lost events", "file": "store.py", "now": "if record.get(\"lost\", 0) > lost:", "then": "if record.get(\"lost\", 0) > lost + 10**9:"},
+  {"what": "the store says nothing about a changed line", "file": "store.py", "now": "elif record[\"before\"] != before:", "then": "elif not record[\"before\"] and before:"},
+  {"what": "the store says nothing about a missing line", "file": "store.py", "now": "if record[\"number\"] != number + 1:", "then": "if record[\"number\"] < number + 1:"},
+  {"what": "the store reads the heads and does nothing with them", "file": "store.py", "now": "if at >= len(lines) or ", "then": "if at < 0 and "},
+  {"what": "a pid is taken for a name", "file": "store.py", "now": "(r[\"pid\"], r[\"start\"]), (r[\"parent\"], r[\"parent_start\"])", "then": "(r[\"pid\"], 0), (r[\"parent\"], 0)"},
+  {"what": "a strange letter in a file name breaks the store", "file": "store.py", "now": ".read().split(\"\\n\")[:-1]", "then": ".read().splitlines()"},
+  {"what": "calls about different programs become one", "file": "rules.py", "now": "(a[\"boot\"], a[\"rule\"], a[\"chain\"])", "then": "(a[\"boot\"], a[\"rule\"])"},
+  {"what": "writes are left out, too", "file": "kernel/src/main.rs", "now": "if mode & 2 == 0 && again(", "then": "if again("},
+  {"what": "a datagram isn't reported", "file": "kernel/src/main.rs", "now": "report(CONNECT, 0, |what| address(to, 28, what))", "then": "0"},
+  {"what": "a process in quarantine keeps its old connections", "file": "kernel/src/main.rs", "now": "return if locked() { NO } else { 0 }; // this also ends", "then": "return 0; // this also ends"},
+  {"what": "a process in quarantine may have children", "file": "kernel/src/main.rs", "now": "    if locked() { NO } else { 0 }\n}", "then": "    0\n}"},
+  {"what": "a process in quarantine may write", "file": "kernel/src/main.rs", "now": "if locked() && (kind != OPEN || mode & 2 != 0)", "then": "if locked() && kind != OPEN"}
+]
