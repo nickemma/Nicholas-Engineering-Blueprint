@@ -1485,6 +1485,11 @@ def main() -> None:
         cluster.wait_until_up(COPY, running[COPY])
         while files(folder / str(LEADER)) != files(folder / str(COPY)):
             time.sleep(0.2)
+        # A copy writes a change to its file first and to its memory afterwards. So wait until it has
+        # looked at the leader once more, from beginning to end, since the files were the same.
+        same = time.monotonic()
+        while (behind := call(COPY, "/health")["behind_ms"]) is None or behind > (time.monotonic() - same) * 1000:
+            time.sleep(0.02)
         for post in range(POSTS):
             title = writer.titles.get(post)
             query = {"tenant": "ada", "text": title or "change", "vector": None}

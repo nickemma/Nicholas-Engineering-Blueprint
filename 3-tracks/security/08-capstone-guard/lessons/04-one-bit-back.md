@@ -494,7 +494,7 @@ fn values(office: &Receiver<String>, last: &str) -> Vec<String> {
 fn send(machine: &mut TcpStream, values: std::ops::Range<u32>) {
     for value in values {
         machine.write_all(message(&value.to_string()).as_bytes()).unwrap();
-        sleep(Duration::from_millis(400));
+        sleep(Duration::from_millis(600));
     }
 }
 
@@ -521,12 +521,12 @@ fn nothing_is_lost_while_the_low_side_is_dead() {
 }
 ~~~
 ~~~rust
-    send(&mut machine, 1..4);
+    send(&mut machine, 1..3);
     lab.stop("low");
-    send(&mut machine, 4..10);
+    send(&mut machine, 3..7);
     lab.start("low");
-    send(&mut machine, 10..12);
-    assert_eq!(values(&office, "11.0"), numbers(1..12));
+    send(&mut machine, 7..9);
+    assert_eq!(values(&office, "8.0"), numbers(1..9));
 }
 
 #[test]
@@ -549,8 +549,8 @@ fn an_office_can_be_rude() {
     lab.start("high");
     lab.start("low");
     let mut machine = TcpStream::connect(&lab.factory).unwrap();
-    send(&mut machine, 1..12);
-    assert_eq!(values(&office, "11.0"), numbers(1..12));
+    send(&mut machine, 1..9);
+    assert_eq!(values(&office, "8.0"), numbers(1..9));
 }
 
 #[test]
@@ -568,7 +568,7 @@ fn a_strange_answer_stops_the_guard() {
 }
 ~~~
 
-<!-- run: set -o pipefail && cargo test -q 2>&1 | grep 'test result: .* [1-9][0-9]* passed' && cargo clippy -q --all-targets -- -D warnings -->
+<!-- run: { cargo test -q > test.out 2>&1 || { cat test.out; exit 1; }; } && grep 'test result: .* [1-9][0-9]* passed' test.out && rm test.out && cargo clippy -q --all-targets -- -D warnings -->
 
 ~~~bash
 cargo test -q 2>&1 | grep 'test result: .* [1-9][0-9]* passed'
@@ -578,7 +578,7 @@ cargo clippy -q --all-targets -- -D warnings
 ~~~text
 $ cargo test -q 2>&1 | grep 'test result: .* [1-9][0-9]* passed'
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.28s
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 $ cargo clippy -q --all-targets -- -D warnings

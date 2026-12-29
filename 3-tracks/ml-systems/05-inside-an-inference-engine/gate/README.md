@@ -15,7 +15,7 @@ An answer is right if each of its tokens is the model's best one, worked out in 
 | Check | Passing result |
 |---|---|
 | The model | It writes llama.cpp's story. Text with letters that aren't in the list comes back unchanged. Both loops write the best tokens for random prompts |
-| Pages | 250 random reads, forks, cuts and goodbyes on pages of 16 and of 5 tokens: right scores, copies when needed, nothing changed by a failed `grow`, and every page comes back |
+| Pages | At least 250 random reads, forks, cuts and goodbyes on pages of 16 and of 5 tokens: right scores, copies when needed, nothing changed by a failed `grow`, and every page comes back |
 | The engine | 30 random requests, three times, with much memory and with little: all answers are right, no page is lost, no step goes over its budget. With dice, answers don't depend on who else is there. An answer ends with the stop token |
 | The order | A long request among short ones is done in about the order it came |
 | int8 | No weight is off by more than half a step, the kernels agree with the exact sum, and a step per row beats one step for all |

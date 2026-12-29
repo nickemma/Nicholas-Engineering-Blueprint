@@ -60,8 +60,10 @@ def pages():
     m = stories()
     for size in (16, 5):
         number = 400 // size
-        pool, worst, full, copies, alive = Pool(m, number, size), 0.0, 0, 0, []
-        for _ in range(250):
+        pool, worst, full, copies, alive, step = Pool(m, number, size), 0.0, 0, 0, [], 0
+        # With some seeds, 250 steps never fill the pool. Then go on until they do.
+        while step < 250 or (not (full and copies) and step < 5000):
+            step += 1
             if len(alive) < 5:
                 alive.append((Table(pool), []))
             table, its = rng.choice(alive)
@@ -93,7 +95,7 @@ def pages():
                 break
         for table, _ in alive:
             table.cut(0)
-        report(worst < 1e-3 and full and copies, f"pages of {size}: 250 random reads, forks, cuts: scores off by {worst:.1e}, {copies} copies, {full} times full")
+        report(worst < 1e-3 and full and copies, f"pages of {size}: {step} random reads, forks, cuts: scores off by {worst:.1e}, {copies} copies, {full} times full")
         report(sorted(pool.free) == list(range(number)) and not any(pool.users), f"pages of {size}: all {number} pages came back")
 
 
