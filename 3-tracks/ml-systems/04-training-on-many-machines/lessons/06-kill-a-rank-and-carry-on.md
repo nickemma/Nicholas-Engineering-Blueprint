@@ -153,7 +153,7 @@ A listener without a timeout is fine, but the constructor adds the timeout to a 
         deadline = time.monotonic() + (timeout or 1e9)
 ~~~
 
-<!-- run: FAULT="2 stop step 17" timeout -s KILL 15 .venv/bin/python py/supervise.py 4 py/train.py ckpt/forever; test $? = 137 -->
+<!-- run: FAULT="2 stop step 17" timeout -s KILL 15 .venv/bin/python py/supervise.py 4 py/train.py ckpt/forever; case $? in 124|137) ;; *) false ;; esac -->
 
 ~~~bash
 time ./tools/lab env FAULT="2 stop step 17" timeout 20 .venv/bin/python py/supervise.py 4 py/train.py ckpt/forever
