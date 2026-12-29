@@ -1,6 +1,6 @@
 # 08 Capstone: a guard between two networks
 
-> Security engineering track · Time 3 weeks at 12–15 hours a week · Builds on [Finding bugs](../02-finding-bugs/README.md) and [Rust for systems](../../../2-core/05-rust-for-systems/README.md) · Status ready · One of the track's capstones: pick this or the runtime security agent (being built)
+> Security engineering track · Time 3 weeks at 12–15 hours a week · Builds on [Finding bugs](../02-finding-bugs/README.md) and [Rust for systems](../../../2-core/05-rust-for-systems/README.md) · Status ready · One of the track's capstones: pick this or [the runtime security agent](../07-capstone-runtime-agent/README.md)
 
 ## What you'll build
 

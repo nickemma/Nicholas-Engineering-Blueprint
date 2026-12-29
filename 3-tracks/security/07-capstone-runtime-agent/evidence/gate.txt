@@ -1,0 +1,41 @@
+== your own check
+PASS  ./check.sh
+== the gate's day
+PASS  a program, before the end
+PASS  a connection, before the end
+PASS  a place, before the end
+PASS  the program, and the agent is dead
+PASS  the program, after the end
+PASS  the connection, after the end
+PASS  the place, after the end
+PASS  what's always allowed
+PASS  the program, when the agent is back
+PASS  a place inside of an allowed one, before the end
+PASS  the place inside of an allowed one, after the end
+PASS  the place that was only an exception
+PASS  a program that's always allowed, after its exception
+PASS  an exception that was over before it came
+PASS  two ends for the same, between them, with a new agent
+PASS  two ends for the same, after both
+PASS  a policy without any exception
+PASS  the desk has heard of it
+PASS  28 ways around the policy
+PASS  12 ways for a service that is root
+== mistakes that the gate has made
+PASS  no mistake at all, and your check passes
+PASS  a service that nobody knows may do everything
+PASS  a file that's cut while it's opened to read
+PASS  a file can be taken from anywhere
+PASS  a datagram may go anywhere
+PASS  a child outside of the control group
+PASS  anybody may end the agent
+PASS  the superuser's rights in a namespace
+PASS  the same version again, and again
+PASS  nobody looks at the signature
+PASS  an agent that has lost its file takes an older version
+PASS  the policy isn't kept for the next start
+PASS  what happens while the desk is away is forgotten
+PASS  nobody hears that something was left out
+PASS  a trial needs only time
+PASS  a desk that starts again forgets that it has stopped
+agent gate: pass

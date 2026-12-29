@@ -1,0 +1,17 @@
+[
+  {"what": "a service that nobody knows may do everything", "file": "kernel/src/main.rs", "now": "unwrap_or(Service { number: 0, refuse: 1 })", "then": "unwrap_or(Service { number: 0, refuse: 0 })"},
+  {"what": "a file that's cut while it's opened to read", "file": "kernel/src/main.rs", "now": "if mode & 2 == 0 && flags & O_TRUNC == 0 {", "then": "if mode & 2 == 0 {"},
+  {"what": "a file can be taken from anywhere", "file": "kernel/src/main.rs", "now": "\"path_rename\": 0 2, true;", "then": "\"path_rename\": 2, true;"},
+  {"what": "a datagram may go anywhere", "file": "kernel/src/main.rs", "now": "if to.is_null() { 0 }", "then": "if to.is_null() || POWERS != 0 { 0 }"},
+  {"what": "a child outside of the control group", "file": "kernel/src/main.rs", "now": ">> 33 & 1 != 0;", "then": ">> 34 & 1 != 0;"},
+  {"what": "anybody may end the agent", "file": "kernel/src/main.rs", "now": "if to_the_agent {", "then": "if to_the_agent && POWERS == 0 {"},
+  {"what": "the superuser's rights in a namespace", "file": "kernel/src/main.rs", "now": "1 << 18 |", "then": ""},
+  {"what": "the same version again, and again", "file": "agent/src/desk.rs", "now": "if policy.version <= have {", "then": "if policy.version < have {"},
+  {"what": "nobody looks at the signature", "file": "agent/src/desk.rs", "now": "map_err(|_| \"the signature is wrong\")?;", "then": "map_err(|_| \"the signature is wrong\").ok();"},
+  {"what": "an agent that has lost its file takes an older version", "file": "agent/src/main.rs", "now": "self.kernel.version().saturating_sub(1)", "then": "self.kernel.version().saturating_sub(u32::MAX)"},
+  {"what": "the policy isn't kept for the next start", "file": "agent/src/main.rs", "now": "        self.keep(signed)?;\n", "then": "        if self.state.as_os_str().is_empty() { self.keep(signed)?; }\n"},
+  {"what": "what happens while the desk is away is forgotten", "file": "agent/src/main.rs", "now": "            Err(error) => format!(\"trouble with the desk: {error}\"),", "then": "            Err(error) => {\n                report.lines.clear();\n                format!(\"trouble with the desk: {error}\")\n            }"},
+  {"what": "nobody hears that something was left out", "file": "agent/src/report.rs", "now": "self.dropped += 1;", "then": "self.dropped += 0;"},
+  {"what": "a trial needs only time", "file": "desk/rollout.go", "now": "f.trial.time && r.Asked-f.asked >= f.trial.questions", "then": "f.trial.time && f.trial.questions > 0"},
+  {"what": "a desk that starts again forgets that it has stopped", "file": "desk/rollout.go", "now": "line.Service, line.Wish)\n\t\t\treturn f.save()", "then": "line.Service, line.Wish)\n\t\t\treturn nil"}
+]
