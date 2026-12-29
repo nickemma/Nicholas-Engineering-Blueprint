@@ -227,9 +227,10 @@ if ! out=$(cd "$gate/delay-fixture" && go build -o "$work/target" . 2>&1); then
   exit 1
 fi
 start_target() { # DELAY LOG: start the server, set $url
+  rm -f "$work/target.out" # or the loop below could read the port of the server before this one
   "$work/target" -addr 127.0.0.1:0 -delay "$1" -log "$2" > "$work/target.out" 2>&1 &
   target_pid=$!
-  for _ in $(seq 50); do grep -q listening "$work/target.out" && break; sleep 0.1; done
+  for _ in $(seq 50); do grep -qs listening "$work/target.out" && break; sleep 0.1; done
   url="http://$(sed -n 's/^listening on //p' "$work/target.out")"
 }
 stop_target() {

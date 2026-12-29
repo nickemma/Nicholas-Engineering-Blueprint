@@ -490,11 +490,11 @@ fn values(office: &Receiver<String>, last: &str) -> Vec<String> {
     all
 }
 
-/// Sends the values from..to, one for each frame.
+/// Sends the values from..to, one for each frame. There's a frame every 200 ms, so this leaves room for a computer that stumbles.
 fn send(machine: &mut TcpStream, values: std::ops::Range<u32>) {
     for value in values {
         machine.write_all(message(&value.to_string()).as_bytes()).unwrap();
-        sleep(Duration::from_millis(250));
+        sleep(Duration::from_millis(400));
     }
 }
 
@@ -578,7 +578,7 @@ cargo clippy -q --all-targets -- -D warnings
 ~~~text
 $ cargo test -q 2>&1 | grep 'test result: .* [1-9][0-9]* passed'
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.21s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.02s
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 $ cargo clippy -q --all-targets -- -D warnings
