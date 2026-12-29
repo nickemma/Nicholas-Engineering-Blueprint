@@ -16,7 +16,7 @@ import RaftCluster from "../islands/RaftCluster.tsx";
 import { LandingActions } from "../app/shell.tsx";
 import { catalog } from "../lib/catalog.ts";
 import { AREA_ICONS } from "../lib/icons.ts";
-import { DISCUSSIONS_URL, REPO, SITE_NAME, SITE_TAGLINE } from "../lib/site.ts";
+import { BENCHMARKS_URL, CONTRIBUTING_URL, DISCUSSIONS_URL, FIRST_ISSUES_URL, REPO, SITE_NAME, SITE_TAGLINE } from "../lib/site.ts";
 
 const c = catalog();
 const foundations = c.stages.find((s) => s.name === "Foundations")!;
@@ -39,6 +39,7 @@ const core = c.stages.find((s) => s.name === "The core")!;
         <a href="/path/">Paths</a>
         <a href="/projects/">Projects</a>
         <a href="/review-labs/">Review labs</a>
+        <a href="/internals/">Internals</a>
       </nav>
       <div class="land-actions">
         <LandingActions client:load />
@@ -189,12 +190,28 @@ const core = c.stages.find((s) => s.name === "The core")!;
           <a class="btn" href={REPO} rel="noreferrer"><Icon name="external" size={16} />Read the source</a>
         </div>
       </section>
+
+      <section class="land-section" aria-labelledby="open">
+        <h2 id="open">Open source, built in the open</h2>
+        <p class="land-sub">Every lesson, interactive failure lab, and local test harness lives in our public repository under an open-source license. Inspect the engine behind the simulations, audit the grading gates, or contribute new failure modes and benchmarks.</p>
+        <div class="grid three">
+          <div class="mode"><span class="mode-n">01</span><Icon name="search" size={26} /><h3>Inspect the internals</h3><p>Read the source code powering our browser-based Raft consensus visualizers, Go control-plane scaffolds, and Rust data-plane test harnesses. No black boxes: see exactly how the curriculum tests your code.</p><a class="link" href="/internals/">Architecture &amp; internals <Icon name="arrow-right" size={16} /></a></div>
+          <div class="mode"><span class="mode-n">02</span><Icon name="flask" size={26} /><h3>Contribute failure labs &amp; benchmarks</h3><p>Help expand the platform for engineers worldwide. Open a pull request to add new network-partition scenarios, sharpen automated test gates, or contribute benchmark adapters for AI inference and storage tracks.</p><a class="link" href={CONTRIBUTING_URL} rel="noreferrer">Contributing guide <Icon name="arrow-right" size={16} /></a></div>
+          <div class="mode"><span class="mode-n">03</span><Icon name="chart" size={26} /><h3>Submit your capstone benchmarks</h3><p>Finished a track? Open a PR with your verified Switchyard, TTFT inference, or YCSB storage benchmark results to join the public community leaderboard and showcase reproducible systems engineering.</p><a class="link" href={BENCHMARKS_URL} rel="noreferrer">How to submit yours <Icon name="arrow-right" size={16} /></a></div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn primary" href={REPO} rel="noreferrer"><Icon name="external" size={16} />Explore on GitHub</a>
+          <a class="btn" href={CONTRIBUTING_URL} rel="noreferrer">Read Contributing Guide</a>
+          <a class="btn" href={FIRST_ISSUES_URL} rel="noreferrer">View Good First Issues</a>
+        </div>
+      </section>
     </main>
 
     <footer class="land-foot">
       <span>{SITE_NAME}</span>
       <nav aria-label="Footer">
         <a href="/journey/">Roadmap</a>
+        <a href="/internals/">Architecture &amp; internals</a>
         <a href="/help/">Help</a>
         <a href={DISCUSSIONS_URL} rel="noreferrer">Discussions</a>
         <a href="/support/">Support the project</a>

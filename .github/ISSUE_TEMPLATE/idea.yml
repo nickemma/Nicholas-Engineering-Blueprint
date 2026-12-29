@@ -1,0 +1,23 @@
+name: A new failure lab, gate or lesson
+description: Something that should be taught, broken or measured here.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: failure
+    attributes:
+      label: What goes wrong in real systems?
+      description: Describe the failure first. If you've met it yourself, tell the story.
+    validations:
+      required: true
+  - type: textarea
+    id: lab
+    attributes:
+      label: How would a learner see it on their own computer?
+      description: What do they build, what do they break, and what do they look at?
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Where does it belong?
+      placeholder: Core 07, after the lesson on elections
