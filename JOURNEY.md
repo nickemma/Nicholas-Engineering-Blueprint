@@ -238,6 +238,8 @@ For everyone. Each module builds on the one before it.
 | [07 Distributed-systems fundamentals](2-core/07-distributed-systems-fundamentals/README.md) | A Go Raft core on a simulated network and three Unix-socket peers backed by Rust `klog`; leases, fencing, and consistent hashing | Kill a writer mid-append during a partition. The majority commits, and the restarted peer repairs its log and catches up. Plus a required [review lab](2-core/07-distributed-systems-fundamentals/review-lab.md): review a snapshot pull request whose tests pass, then fix it until no crash or power cut loses a save | 6 | Ready |
 | [08 Shipping safely](2-core/08-shipping-safely/README.md) | An mTLS gateway for Switchyard’s local Raft service, an external probe and alert, a recovery runbook, and an ADR | Break the upstream path, observe the alert, restore the saved configuration, and verify the original value | 3 | Ready |
 
+**Optional deep dive, after core 03:** [A help desk](2-core/deep-dives/a-help-desk/README.md) (~2 weeks, Ready). An ordinary application with accounts, lists, a search and a page, and what it does to the systems underneath. Take it if you want to build applications, or work closely with people who do.
+
 **Optional deep dive, after core 05:** [C for Rust programmers](2-core/deep-dives/c-for-rust-programmers/README.md) (~2 weeks, Ready).
 
 ### When to take the extensions

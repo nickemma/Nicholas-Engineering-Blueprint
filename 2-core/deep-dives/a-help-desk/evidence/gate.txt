@@ -1,0 +1,26 @@
+== your help desk
+PASS  26 tests
+PASS  only agents write notes
+PASS  Ada sees no difference: not in the ticket, not in its pages, not in a list, a count, an order or a search
+PASS  agents see the notes, and find them
+PASS  a note that's sent again stays a note
+PASS  what the lessons have built still holds
+PASS  every page still asks two or three questions
+== mistakes that your tests have to notice
+noticed: a session lasts forever (TestASessionEnds)
+noticed: logging out only forgets the cookie (TestLoginAndLogout)
+noticed: a new password throws nobody out (TestASessionEnds)
+noticed: an unknown address is answered faster (TestNobodyTakesAsLong)
+noticed: scripts can read the cookie (TestTheCookie)
+noticed: another site can act (TestAnotherSiteCantAct)
+noticed: a request can be endless (TestWhatTheGateMisses)
+noticed: strangers read our errors (TestWhatTheGateMisses)
+noticed: the browser keeps the answers (TestWhatTheGateMisses)
+noticed: customers can take care of tickets (TestStrangersChangeNothing)
+noticed: pages lose a ticket (TestPagesHaveEveryTicketOnce)
+noticed: the last one wins (TestTwoAgentsAtOnce)
+noticed: nobody counts the queries (TestWhatTheGateMisses)
+noticed: a request can take forever (TestSomethingTooLargeEnds)
+noticed: everybody searches at once (TestWhatTheGateMisses)
+noticed: my tickets has no index (TestNoQueryReadsHalfTheTable)
+help desk gate: pass

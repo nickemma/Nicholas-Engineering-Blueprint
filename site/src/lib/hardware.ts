@@ -51,6 +51,7 @@ export const RUNS_ON: Record<string, RunsOn> = {
   "2-core/06-linux-networking-and-profiling": root, // perf, eBPF
   "2-core/07-distributed-systems-fundamentals": laptop,
   "2-core/08-shipping-safely": docker,
+  "2-core/deep-dives/a-help-desk": docker,
   "2-core/deep-dives/c-for-rust-programmers": laptop,
 
   "3-tracks/shared-units/kubernetes-and-delivery": docker, // kind

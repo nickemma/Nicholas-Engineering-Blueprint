@@ -270,7 +270,7 @@ function build(): Catalog {
 
   // Off the route: deep dives with lessons, DSA patterns, design areas, maths
   // guides and ownership.
-  const deepDives = ["2-core/deep-dives/c-for-rust-programmers", "3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda"]
+  const deepDives = ["2-core/deep-dives/a-help-desk", "2-core/deep-dives/c-for-rust-programmers", "3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda"]
     .filter((id) => fs.existsSync(path.join(ROOT, id, "README.md")));
   for (const id of deepDives) modules[id] = moduleFrom(id, undefined, "Deep dives");
   const practice = {

@@ -35,7 +35,7 @@ Search for each of these titles. The **level** to aim for depends on you:
 
 | Family | Titles to search | Best prepared by |
 |---|---|---|
-| Backend | Backend Software Engineer; Software Engineer, Backend | The core (Go services, Docker, PostgreSQL); the storage track |
+| Backend | Backend Software Engineer; Software Engineer, Backend | The core (Go services, Docker, PostgreSQL) with the [help desk](2-core/deep-dives/a-help-desk/README.md); the storage track |
 | Platform | Platform Engineer; Developer Infrastructure / Developer Productivity Engineer | [A route of its own](#platform-engineer), or the cloud and network track |
 | Infrastructure and cloud | Infrastructure Engineer; Cloud Infrastructure Engineer; Cloud Engineer; Compute Infrastructure Engineer | Cloud and network track (Kubernetes, AWS and Terraform) |
 | Reliability | Site Reliability Engineer; Production Engineer | [A route of its own](#site-reliability-engineer), or any track |
@@ -51,6 +51,24 @@ Search for each of these titles. The **level** to aim for depends on you:
 | AI security | AI Security Engineer; Security Engineer, AI or ML | Security track, part 05; AI infrastructure track (securing the AI layer) |
 | High assurance | Software Engineer in defence, aerospace, rail, medical devices or energy; Formal Methods Engineer | Security track, part 06 and the guard capstone; the core's Rust modules |
 | DevOps | DevOps Engineer | Cloud and network track. Prefer roles that build systems over ticket-driven operations |
+
+### Application, platform or infrastructure?
+
+Job titles are a mess: the same words mean different work in different companies. It helps to ask what somebody is woken up for.
+
+| | You build | Your users are | You're woken up because | Interviews ask about |
+|---|---|---|---|---|
+| **Application** | What a customer sees and uses: accounts, orders, tickets, a search | Customers | An order is lost, or somebody sees what isn't theirs | Coding, APIs, a data model, SQL, and how you'd design a product |
+| **Platform** | What other teams ship with: pipelines, templates, clusters | Engineers in your company | Nobody can deploy | Kubernetes, delivery, permissions, and how you bring people to use it |
+| **Infrastructure** | What everything runs on: databases, networks, storage, schedulers, GPUs | Programs | A disk is full, a leader is gone, the p99 has doubled | Operating systems, networks, distributed systems, and a design at scale |
+
+Most jobs are in the first row. The Blueprint prepares you above all for the third one, and for the second. But the rows need each other. An infrastructure engineer who has never written an application builds things that nobody wants to use. And an application engineer who knows what a lock, an index and a retry do underneath is rare, and is asked first when something is slow.
+
+- **You want to build applications.** Do the core, with [the help desk](2-core/deep-dives/a-help-desk/README.md) after part 03. After that you need something that the Blueprint doesn't teach: a frontend framework like React, if the job wants full stack, and a product of your own that real people use.
+- **You want infrastructure, and have never built an application.** The help desk takes two weeks, and lesson 07 alone will change how you talk to your users.
+- **You don't know yet.** Do it after core 03, and look at which part you'd have liked to do longer: the page, or what the database did.
+
+**In a job advertisement,** look past the title. "You'll own features end to end" is application work. "You'll help our engineers move faster" is platform. "You'll own the reliability, latency or cost of…" is infrastructure. "Backend engineer" can be any of the three, so ask who the users are.
 
 ### Two routes without a track of their own
 
