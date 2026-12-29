@@ -4,9 +4,28 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  # One part for each folder in 3-tracks, and one for everything else. The list is read from the folders, so a new track can't be forgotten.
+  parts:
     runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.list.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: list
+        run: echo "parts=$( (ls 3-tracks; echo rest) | grep -v '\.md$' | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+  test:
+    needs: parts
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false # one round should show everything that's broken
+      matrix:
+        part: ${{ fromJSON(needs.parts.outputs.parts) }}
     services:
       rabbitmq:
         image: rabbitmq:4-management
@@ -92,7 +111,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.26'
+          go-version: '1.27'
       - uses: astral-sh/setup-uv@v6
       - uses: actions/setup-java@v4 # for TLA+ in Consensus in depth
         with:
@@ -113,6 +132,19 @@ jobs:
           until docker exec ${{ job.services.postgres.id }} pg_isready -U switchyard; do sleep 1; done
       - name: Install the protobuf compiler, PostgreSQL client, gdb, strace, and slirp4netns
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler postgresql-client gdb strace slirp4netns
+      - name: Get what the Rust lessons need
+        run: |
+          rustup update stable --no-self-update
+          rustup component add rust-src clippy rustfmt
+          rustup target add x86_64-unknown-linux-musl
+      - name: Make room, and let the virtual machines use the processor
+        # The images and builds of a whole track are large. The Security track boots small
+        # virtual machines in Docker. They work without KVM, only much more slowly.
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+          ls -l /dev/kvm || true
       - name: Let user namespaces have their powers
         # Containers from the kernel up starts containers without root. Ubuntu
         # allows the namespace, then refuses the mounts and the hostname in it.
@@ -143,4 +175,4 @@ jobs:
           SWITCHYARD_CAPSTONE_LIVE: '1'
           SWITCHYARD_PG_DEPTH_LIVE: '1'
           SWITCHYARD_CONSENSUS_PG_LIVE: '1'
-        run: bash scripts/check_all.sh
+        run: bash scripts/check_all.sh "${{ matrix.part }}"
