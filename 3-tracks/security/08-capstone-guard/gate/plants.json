@@ -1,0 +1,104 @@
+[
+  {
+    "what": "something after the end is fine",
+    "file": "src/lib.rs",
+    "now": "            [b'}'] => break,",
+    "then": "            [b'}', ..] => break,"
+  },
+  {
+    "what": "a field can be there twice",
+    "file": "src/lib.rs",
+    "now": "        if twice {",
+    "then": "        if twice && text.0.is_empty() {"
+  },
+  {
+    "what": "a reading can be from next week",
+    "file": "src/lib.rs",
+    "now": "now + 5)",
+    "then": "now + 500_000)"
+  },
+  {
+    "what": "the low side believes every value",
+    "file": "src/lib.rs",
+    "now": "(tenths - least) % step == 0",
+    "then": "(tenths - least) % step < step"
+  },
+  {
+    "what": "a value is rounded twice",
+    "file": "src/lib.rs",
+    "now": "    let above = value - i64::from(least) * 100;",
+    "then": "    let value = (value + 50).div_euclid(100) * 100;\n    let above = value - i64::from(least) * 100;"
+  },
+  {
+    "what": "two machines can have the same name",
+    "file": "src/lib.rs",
+    "now": "if twice ||",
+    "then": "if twice && names.len() > 200 ||"
+  },
+  {
+    "what": "the low side can write on the wire",
+    "file": "src/bin/high.rs",
+    "now": "\"wire\", 0o640",
+    "then": "\"wire\", 0o660"
+  },
+  {
+    "what": "the low side can read the way back",
+    "file": "src/bin/high.rs",
+    "now": "\"back\", 0o620",
+    "then": "\"back\", 0o660"
+  },
+  {
+    "what": "a strange answer is ignored",
+    "file": "src/turns.rs",
+    "now": "        if !answers.iter().all(",
+    "then": "        if answers.len() > 9999 && !answers.iter().all("
+  },
+  {
+    "what": "the first answer counts instead of the last",
+    "file": "src/turns.rs",
+    "now": "answers.last()",
+    "then": "answers.first()"
+  },
+  {
+    "what": "the turn stays the same",
+    "file": "src/turns.rs",
+    "now": "turn: !self.now.turn",
+    "then": "turn: self.now.turn"
+  },
+  {
+    "what": "the queue has no end",
+    "file": "src/turns.rs",
+    "now": "if self.waiting.len() == WAITING",
+    "then": "if self.waiting.len() == WAITING * 1000"
+  },
+  {
+    "what": "the low side says yes when the office has said no",
+    "file": "src/bin/low.rs",
+    "now": "                continue;\n",
+    "then": "                *delivered = Some(frame.clone());\n"
+  },
+  {
+    "what": "when the factory is silent, the guard is silent, too",
+    "file": "src/bin/high.rs",
+    "now": "            sender.add(now(), std::mem::replace(&mut *factory.newest.lock().expect(\"no panics\"), factory.machines.no_readings()));",
+    "then": "            let slots = std::mem::replace(&mut *factory.newest.lock().expect(\"no panics\"), factory.machines.no_readings());\n            if slots.iter().any(Option::is_some) {\n                sender.add(now(), slots);\n            }"
+  },
+  {
+    "what": "anybody can open as many connections as they like",
+    "file": "src/bin/high.rs",
+    "now": "> MOST_CONNECTIONS",
+    "then": "> MOST_CONNECTIONS * 1000"
+  },
+  {
+    "what": "a line has no end",
+    "file": "src/bin/high.rs",
+    "now": "take(LONGEST as u64 + 2)",
+    "then": "take(LONGEST as u64 * 1_000_000)"
+  },
+  {
+    "what": "the factory gets an answer",
+    "file": "src/bin/high.rs",
+    "now": "            Err(no) => {",
+    "then": "            Err(no) => {\n                let _ = from.get_mut().write_all(no.0.as_bytes());"
+  }
+]
