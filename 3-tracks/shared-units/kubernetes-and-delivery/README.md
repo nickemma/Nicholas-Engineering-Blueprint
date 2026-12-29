@@ -1,6 +1,6 @@
 # Kubernetes and delivery
 
-> Shared unit · Time: 6 weeks at 12–15 hours a week · Builds on [Docker and Postgres](../../../2-core/03-docker-and-postgres/README.md), [Distributed-systems fundamentals](../../../2-core/07-distributed-systems-fundamentals/README.md), and [Shipping safely](../../../2-core/08-shipping-safely/README.md) · Used by all three tracks · Status: ready
+> Shared unit · Time: 6 weeks at 12–15 hours a week · Builds on [Docker and Postgres](../../../2-core/03-docker-and-postgres/README.md), [Distributed-systems fundamentals](../../../2-core/07-distributed-systems-fundamentals/README.md), and [Shipping safely](../../../2-core/08-shipping-safely/README.md) · Used by the AI infrastructure, data, storage, cloud and security tracks · Status: ready
 
 ## What you'll build
 
@@ -56,5 +56,7 @@ What this module's skills look like at three levels of experience. The gate chec
 - [Build a Kubebuilder operator](deep-dives/report-operator.md). Reconcile one Job and verify finalizer cleanup.
 - [Recover Consul and PostgreSQL](deep-dives/stateful-recovery.md). Reuse a claim after leader loss, then verify a database writer moves and the former primary rejoins read-only.
 - [Across an air gap](deep-dives/across-an-air-gap.md). Bring the workload to a cluster without a network: pack a signed disk, check it on the other side, and carry only what's new the next time. The Security track needs this one.
+- [Let the cluster follow Git](deep-dives/let-the-cluster-follow-git.md). Write the program that keeps a cluster as Git says, take over the Git server, and then try the same on Flux. For platform and reliability work.
+- [Let other teams ship by themselves](deep-dives/let-other-teams-ship.md). Four lines from a team become everything that the cluster needs, for 30 teams, with a law that holds off the road, too. For platform work.
 - [Platform practice](exercises.md#kubernetes-platform-extensions). Extend the builds to a workload you own.
 - [Self-check](self-check.md). Explain the rollout, data, and access boundaries from memory.

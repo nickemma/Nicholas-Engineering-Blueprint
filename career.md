@@ -36,9 +36,9 @@ Search for each of these titles. The **level** to aim for depends on you:
 | Family | Titles to search | Best prepared by |
 |---|---|---|
 | Backend | Backend Software Engineer; Software Engineer, Backend | The core (Go services, Docker, PostgreSQL); the storage track |
-| Platform | Platform Engineer; Developer Infrastructure / Developer Productivity Engineer | Cloud and network track (Kubernetes and delivery) |
+| Platform | Platform Engineer; Developer Infrastructure / Developer Productivity Engineer | [A route of its own](#platform-engineer), or the cloud and network track |
 | Infrastructure and cloud | Infrastructure Engineer; Cloud Infrastructure Engineer; Cloud Engineer; Compute Infrastructure Engineer | Cloud and network track (Kubernetes, AWS and Terraform) |
-| Reliability | Site Reliability Engineer; Production Engineer | The core's last module (SLOs, runbooks, postmortems), plus Kubernetes and delivery; any track |
+| Reliability | Site Reliability Engineer; Production Engineer | [A route of its own](#site-reliability-engineer), or any track |
 | Distributed systems | Distributed Systems Engineer; Systems Software Engineer | The core (Raft, Rust for systems); the storage track |
 | Storage and databases | Storage Engineer; Database Engineer; Data Infrastructure Engineer | Storage track; event streams |
 | ML infrastructure | ML Infrastructure Engineer; ML Platform Engineer; MLOps Engineer | AI infrastructure track (ML for infrastructure, serving) |
@@ -51,6 +51,34 @@ Search for each of these titles. The **level** to aim for depends on you:
 | AI security | AI Security Engineer; Security Engineer, AI or ML | Security track, part 05; AI infrastructure track (securing the AI layer) |
 | High assurance | Software Engineer in defence, aerospace, rail, medical devices or energy; Formal Methods Engineer | Security track, part 06 and the guard capstone; the core's Rust modules |
 | DevOps | DevOps Engineer | Cloud and network track. Prefer roles that build systems over ticket-driven operations |
+
+### Two routes without a track of their own
+
+Site reliability and platform engineering have no track here, because the Blueprint teaches most of both already. What's missing isn't material but an order. These are two. Each takes a beginner about 55 to 57 weeks without a capstone, and 8 fewer with the test-out.
+
+#### Site reliability engineer
+
+You keep a service running that others have built, and you change it so that it needs you less. In interviews, expect Linux and networking in depth, a broken system to repair while somebody watches, and coding.
+
+1. **The core** (35 weeks). For this work, [Linux, networking and profiling](2-core/06-linux-networking-and-profiling/README.md) and [Shipping safely](2-core/08-shipping-safely/README.md) are the heart of it. Do all of their exercises.
+2. **[Kubernetes and delivery](3-tracks/shared-units/kubernetes-and-delivery/README.md)** (6 weeks), with these deep dives: [throttling, memory kills and preemption](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/requests-limits-and-priority.md), [recovering Consul and PostgreSQL](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/stateful-recovery.md) and [Let the cluster follow Git](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/let-the-cluster-follow-git.md).
+3. **[Messaging and resilience](3-tracks/shared-units/messaging-and-resilience/README.md)** (2 weeks) and **[AWS and Terraform](3-tracks/shared-units/aws-and-terraform/README.md)** (2 weeks).
+4. **Practice for the night:** the [triage lab](ownership/triage-lab.md), the [tabletop](ownership/README.md), and two guides from the maths: [queueing](math/01-queueing/README.md) and [capacity planning](math/04-capacity-planning/README.md).
+5. **If you want a capstone,** take the [container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) and the part before it (7.5 weeks more). It loses nodes on purpose, and has to keep its promises.
+
+**Show an employer:** the postmortem of your game day, the triage note with what you did *not* repair and why, the cluster that you lost and restored, with its RPO and RTO, and a flame graph before and after. Most applicants say "I know Prometheus". You can say what your alert missed.
+
+#### Platform engineer
+
+Other engineers are your customers. You build what they ship with, and you're good at it when they stop asking you. In interviews, expect Kubernetes in depth, a design for many teams, and the question of how you'd bring people to use it.
+
+1. **The core** (35 weeks). For this work, [Go](2-core/01-go-runtime-and-reliable-services/README.md) matters most, because most of the tools are written in it.
+2. **[Kubernetes and delivery](3-tracks/shared-units/kubernetes-and-delivery/README.md)** (6 weeks), with these deep dives: [Let the cluster follow Git](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/let-the-cluster-follow-git.md), [Let other teams ship by themselves](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/let-other-teams-ship.md) and [an operator with Kubebuilder](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/report-operator.md).
+3. **[AWS and Terraform](3-tracks/shared-units/aws-and-terraform/README.md)** (2 weeks) and **[Tenancy and abuse control](3-tracks/shared-units/tenancy-and-abuse-control/README.md)** (4 weeks): many teams on one platform are tenants, too.
+4. **Design practice:** the [platform designs](system-design/platform/README.md), above all the internal developer platform and multi-tenant Kubernetes.
+5. **If you want a capstone,** the same [container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) shows what's under Kubernetes. If your company builds a lot from other people's software, [Supply chain and AI security](3-tracks/security/05-supply-chain-and-ai-security/README.md) fits, too.
+
+**Show an employer:** a new team that ships with one line, and the bad template that stopped after two teams instead of thirty. Then your answer to "Flux or Argo CD?", with what you've tried yourself. And one thing that you left out of the platform, and why.
 
 ## 3. Where: Canada and the USA
 
