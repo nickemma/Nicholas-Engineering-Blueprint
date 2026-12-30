@@ -14,6 +14,10 @@ This track is about defence. You'll show what a hole does, in your own lab and o
 
 Security Engineer; Infrastructure or Cloud Security Engineer; Application Security Engineer; Detection and Response Engineer; Product Security Engineer; AI Security Engineer. See [career.md](../../career.md), also for [what defence and government roles ask for](../../career.md#defence-and-government-roles).
 
+## Recommended first
+
+[C for Rust programmers](../../2-core/deep-dives/c-for-rust-programmers/README.md) (2 weeks). Part 02 compares memory bugs in C and in Rust, and Parts 04 and 07 watch a kernel that's written in C. You can do the track without it, but you'll read other people's C from the first month in a security job.
+
 ## Shared units it needs
 
 Skip any you've already done on another track. [AWS and Terraform](../shared-units/aws-and-terraform/README.md) (2 weeks) is recommended, not needed.

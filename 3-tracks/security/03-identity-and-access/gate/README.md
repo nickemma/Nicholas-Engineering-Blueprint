@@ -4,7 +4,7 @@ Three jobs are left, and no lesson has shown them to you.
 
 **First, close the hole from lesson 01.** Whoever starts the worker decides where `DB_ADDRESS` points, and the worker shows its login there. From now on, the broker sends the address together with the login. The worker believes nobody else, and no variable in its environment changes that.
 
-**Second, a glass to break.** One night the invoices are wrong, billing doesn't run, and Ada has to look into the database herself. She has no right to do that, and she shouldn't have one. So she asks for it, somebody else agrees, and after a while it ends by itself. Build it into the door:
+**Second, a glass to break.** One night the invoices are wrong, billing doesn't run, and Ada has to look into the database herself. She has no right to do that, and she shouldn't have one. So she asks for it, somebody else agrees, and after a while it ends by itself. Build it into the door. In job advertisements, this is called **privileged access management**, or PAM:
 
 | Request | What it does |
 |---|---|

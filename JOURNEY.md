@@ -201,13 +201,13 @@ Each module's lessons say exactly what to install, with a command to check it wo
 
 ### Milestones: when you can start applying
 
-You don't have to finish everything before you apply. These are the points where you have enough to show for a role family. Weeks are for the beginner path at 12–15 hours a week; take off 8 if you took the test-out. Titles and what each role expects are on the [careers page](career.md).
+You don't have to finish everything before you apply. These are the points where you have enough to show for a role family. Weeks are for the beginner path at 12–15 hours a week; take off 8 if you took the test-out. Titles and what each role expects are on the [careers page](career.md). If you already work as a developer, read [You're changing specialty, not starting over](career.md#youre-changing-specialty-not-starting-over) before you aim too low.
 
 | After | About week | You can apply for | Because you've built |
 |---|---|---|---|
-| Core 03 | 20 | Junior backend roles | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
-| Core 07 | 41 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
-| Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
+| Core 03 | 20 | Junior backend roles, or backend roles on a platform or infrastructure team if you already work as a developer | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
+| Core 07 | 41 | Junior distributed-systems and systems-software roles, or mid-level ones if you already work as a backend developer | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
+| Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering), or mid-level ones if you already run services in production | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
 | Your track | 69–83 | Roles in your track's domain: AI infrastructure, ML systems, data, storage and databases, platform, cloud and networking, or security | Your track's capstone, the project you lead with in applications |
 
 **Status** says how far each module is written: **Ready** (lessons, exercises and self-check written and checked), **In progress** (some lessons are in place), or **Planned** (includes outlines awaiting review). A gate marked "set at outline" is defined when that module is outlined.
@@ -240,7 +240,7 @@ For everyone. Each module builds on the one before it.
 
 **Optional deep dive, after core 03:** [A help desk](2-core/deep-dives/a-help-desk/README.md) (~2 weeks, Ready). An ordinary application with accounts, lists, a search and a page, and what it does to the systems underneath. Take it if you want to build applications, or work closely with people who do.
 
-**Optional deep dive, after core 05:** [C for Rust programmers](2-core/deep-dives/c-for-rust-programmers/README.md) (~2 weeks, Ready).
+**Optional deep dive, after core 05:** [C for Rust programmers](2-core/deep-dives/c-for-rust-programmers/README.md) (~2 weeks, Ready). The core doesn't need it. We **strongly recommend** it before three tracks, because much of what they stand on is written in C: PostgreSQL and SQLite for storage, CUDA for ML systems (its [C++ and CUDA deep dive](3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda/README.md) requires it), and the kernel and most memory bugs for security.
 
 ### When to take the extensions
 

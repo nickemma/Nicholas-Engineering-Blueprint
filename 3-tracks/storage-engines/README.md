@@ -10,6 +10,10 @@ You want to build the systems that keep data: databases, key-value stores, logs,
 
 Storage Engineer; Database Engineer; Data Infrastructure Engineer; Distributed Systems Engineer; Systems Software Engineer. See [career.md](../../career.md).
 
+## Recommended first
+
+[C for Rust programmers](../../2-core/deep-dives/c-for-rust-programmers/README.md) (2 weeks). PostgreSQL is written in C, and so are SQLite and the system calls that every storage engine lives on. You can do the track without it. With it, you can open the source when the documentation stops.
+
 ## Shared units it needs
 
 Skip any you've already done on another track. [AWS and Terraform](../shared-units/aws-and-terraform/README.md) is optional here.
