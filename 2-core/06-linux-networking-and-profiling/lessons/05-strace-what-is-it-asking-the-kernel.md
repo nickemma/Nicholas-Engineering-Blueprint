@@ -8,6 +8,8 @@
 
 A **system call** is a program asking the kernel to do something: read a socket, write a file, sleep. Each one crosses from user space into the kernel, which costs far more than a function call. `strace` prints them.
 
+Install it if you don't have it: `sudo apt install -y strace`, and `strace --version` prints its version.
+
 `strace -p` can attach to a running process, but many systems forbid that for ordinary users:
 
 ~~~bash

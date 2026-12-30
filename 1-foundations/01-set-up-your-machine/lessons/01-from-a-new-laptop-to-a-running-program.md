@@ -62,7 +62,7 @@ xcode-select --install
 
 **Linux.** Open your terminal. You already have a shell.
 
-**On Windows (inside Ubuntu) and on Linux,** install the basic build tools. `sudo` runs one command as the administrator, so it asks for the password you just created:
+**On Windows (inside Ubuntu) and on Linux,** install the basic tools: a compiler, `curl` for downloads, **Git** for step 2, and `unzip`. `sudo` runs one command as the administrator, so it asks for the password you just created:
 
 ~~~bash
 sudo apt update && sudo apt install -y build-essential curl git unzip
@@ -84,7 +84,19 @@ On macOS it prints `Darwin`, the name of the system underneath macOS.
 
 ### Step 2: Git, configured
 
-**Git** saves versions of your work, so you can always go back, and it's how code moves between you and everyone else. Tell it who you are once; every version you save carries this name and email:
+**Git** saves versions of your work, so you can always go back, and it's how code moves between you and everyone else. You installed it in step 1: with `apt` on Windows and Linux, and with Apple's developer tools on macOS. Check that it's there:
+
+~~~bash
+git --version
+~~~
+
+~~~text
+git version 2.43.0
+~~~
+
+A newer version is fine. If it says `git: command not found`, run step 1's install command again: `sudo apt install -y git` on Windows and Linux, `xcode-select --install` on macOS.
+
+Now tell Git who you are, once. Every version you save carries this name and email:
 
 ~~~bash
 git config --global user.name "Ada Lovelace"
