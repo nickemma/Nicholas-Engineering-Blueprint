@@ -2,6 +2,7 @@ name: Lessons
 
 on:
   push:
+    branches: [main] # a branch is checked once, by its pull request
   pull_request:
 
 permissions:
