@@ -12,6 +12,7 @@ import {
   type Change,
   type LearnerState,
 } from "./learner.ts";
+import { safePath } from "./safe-path.ts";
 
 const URL_ = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
@@ -219,8 +220,7 @@ export async function finishRedirect(): Promise<string> {
   const { data, error } = await sb.auth.getSession();
   if (error) throw new Error(friendly(error.message));
   if (!data.session) throw new Error("That link has expired or was already used. Sign in, or ask for a new link.");
-  const next = params.get("next") ?? "/dashboard/";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard/";
+  return safePath(params.get("next"));
 }
 
 function friendly(message: string): string {

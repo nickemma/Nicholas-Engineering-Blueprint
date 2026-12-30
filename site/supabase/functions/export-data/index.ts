@@ -2,8 +2,10 @@
 // the caller as one JSON file. Runs as the caller, so RLS limits every query to
 // their own rows.
 import { caller, cors, json } from "../_shared/auth.ts";
+import { allRows } from "../_shared/pages.ts";
 
-const TABLES = ["lesson_progress", "bookmarks", "notes", "activity", "evidence"] as const;
+// Each table, and the column that keeps its rows in one order between pages.
+const TABLES = { lesson_progress: "page_url", bookmarks: "page_url", notes: "page_url", activity: "id", evidence: "page_url" };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -15,10 +17,12 @@ Deno.serve(async (req) => {
   const profile = await client.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (profile.error) return json({ error: profile.error.message }, 500);
   const rows: Record<string, unknown[]> = {};
-  for (const table of TABLES) {
-    const result = await client.from(table).select("*").eq("user_id", user.id);
-    if (result.error) return json({ error: result.error.message }, 500);
-    rows[table] = result.data;
+  try {
+    for (const [table, order] of Object.entries(TABLES)) {
+      rows[table] = await allRows((from, to) => client.from(table).select("*").eq("user_id", user.id).order(order).range(from, to));
+    }
+  } catch (err) {
+    return json({ error: (err as Error).message }, 500);
   }
 
   const day = new Date().toISOString().slice(0, 10);
