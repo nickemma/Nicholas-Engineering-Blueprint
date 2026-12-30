@@ -1647,7 +1647,11 @@ until (: < "/dev/tcp/127.0.0.1/$port") 2> /dev/null; do sleep 0.1; done
 seq 40 | sed 's/.*/tenant-&=&/' | "$bin/logc" "$address" put > /dev/null
 
 "$bin/logc" "$address" consume bills 30 > "$dir/a" & a=$!
-sleep 0.6; kill -STOP $a
+for _ in {1..500}; do # until it's in the middle of a portion: they have ten records
+    (($(cat "$dir/a" 2> /dev/null | grep -c ' = ') < 13)) || break
+    sleep 0.01
+done
+kill -STOP $a
 "$bin/logc" "$address" consume bills 30 > "$dir/b" & b=$!
 echo "== the sleeper is $a, the other one $b"
 sleep 3;   "$bin/logc" "$address" group bills
@@ -1697,6 +1701,8 @@ Which ten records were done twice, and could the server have prevented it?
 The sleeper's last portion. It had read these records but not committed them, so the other one began with them. When the sleeper woke up, it finished them too. The server can refuse the *commit*, but not the work: these records had left the server long before. If the work is sending an email, two emails were sent. Only the place where the result goes could notice, if it knew the epoch or a sequence number. Lesson 08 does that.
 
 </details>
+
+The script waits for the sleeper's thirteenth record, and not for a time. Its first version froze the sleeper after 0.6 seconds. Two portions take a little longer than that, so it nearly always worked. On another machine, the sleeper was frozen exactly between two portions. It had nothing in its hands, nobody was too late, and the check failed, although the server was right. If a test needs a certain moment, wait for the moment.
 
 ## Break it
 
