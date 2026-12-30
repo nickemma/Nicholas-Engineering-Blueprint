@@ -14,6 +14,7 @@ import {
   verifyEmailCode,
 } from "../lib/account.ts";
 import { SITE_NAME } from "../lib/brand.ts";
+import { safePath } from "../lib/safe-path.ts";
 import { useAccount } from "./hooks.ts";
 import { Icon } from "./Icon.tsx";
 
@@ -98,8 +99,7 @@ function Brand({ title, sub }: { title: string; sub?: string }) {
 }
 
 function next(): string {
-  const value = new URLSearchParams(location.search).get("next") ?? "/dashboard/";
-  return value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard/";
+  return safePath(new URLSearchParams(location.search).get("next"));
 }
 
 export function SignIn() {
