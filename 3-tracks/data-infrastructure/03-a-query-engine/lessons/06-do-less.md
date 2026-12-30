@@ -448,6 +448,6 @@ Project events.kind, count(*)
 
 **Explain it:** Why's reading three columns instead of six more than twice as fast here? Why may a filter not go below a limit? What happens to rows without a partner if the filter on the right side moves down? Why does the scan read the columns of the condition first? In which case does moving a condition change *errors*, although it doesn't change answers? (Think of `10 % n`.)
 
-**Read.** Goetz Graefe's [*The Cascades Framework for Query Optimization*](https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/Papers/Cascades-graefe.pdf) (1995), the first four pages. Most large engines organise their rules in this way. What does it solve that our fixed order of two rules doesn't?
+**Read.** Goetz Graefe's [*The Cascades Framework for Query Optimization*](http://sites.computer.org/debull/95SEP-CD.pdf) (1995), the first four pages. The file is the whole issue of the journal, and the paper starts on page 21 of the file. Most large engines organise their rules in this way. What does it solve that our fixed order of two rules doesn't?
 
 Both rules are always good. The next decision isn't: which table first? For that, the engine has to guess.

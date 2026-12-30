@@ -301,6 +301,6 @@ Ten of ten cases match the reference, with tiles of 64 and of 32. Without the `t
 
 **Explain it:** What does one program work out, and what does it keep between two tiles? Which lines of the kernel are `absorb`? Why can a low register count be bad news? Why do 8 warps spill less than 4? Why does a key that doesn't exist need minus infinity, when its value is zero anyway? Which prompt length hides that mistake?
 
-**Read.** Triton's own tutorial, [*Fused attention*](https://triton-lang.org/main/getting-started/tutorials/04-fused-attention.html). It has the same loop, plus the backward pass. Look for how it handles the mask.
+**Read.** Triton's own tutorial, [*Fused attention*](https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html). It has the same loop, plus the backward pass. Look for how it handles the mask.
 
 Next: half of this work is thrown away by a causal mask. Lesson 04 puts the mask in, and then doesn't do the work.
