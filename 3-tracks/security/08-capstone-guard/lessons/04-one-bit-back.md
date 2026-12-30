@@ -447,15 +447,6 @@ And look at what the low side does with a pile of frames: it only looks at the l
 
 <!-- edit: tests/halves.rs -->
 ~~~rust
-use std::process::{Child, Command, Stdio};
-~~~
-~~~rust
-use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
-~~~
-
-<!-- edit: tests/halves.rs -->
-~~~rust
 fn the_wire_is_for_reading_only() {
     let mut lab = Lab::new("mode");
     lab.start("high");

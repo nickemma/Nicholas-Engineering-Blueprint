@@ -376,6 +376,7 @@ use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread::{sleep, spawn};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -394,8 +395,12 @@ impl Lab {
         let dir = std::env::temp_dir().join(format!("guard-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("machines.txt"), "press-01\noven-02\n").unwrap();
-        let free = || TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().to_string();
-        Lab { dir, factory: free(), office: free(), children: vec![] }
+        // Each lab has an address of its own: everything that starts with 127 is this machine. Asking for a free port and
+        // letting it go isn't safe here. A program that another test starts at that moment can hold on to it for a while.
+        static LABS: AtomicU32 = AtomicU32::new(1);
+        let [_, _, a, b] = std::process::id().to_be_bytes();
+        let host = format!("127.{a}.{b}.{}", LABS.fetch_add(1, Ordering::Relaxed));
+        Lab { dir, factory: format!("{host}:17001"), office: format!("{host}:17002"), children: vec![] }
     }
     fn start(&mut self, half: &'static str) {
         let (list, dir) = (self.dir.join("machines.txt"), self.dir.to_str().unwrap());
@@ -479,7 +484,8 @@ fn a_reading_goes_through_and_nothing_comes_back() {
     arrives(&office, "\"machine\":\"press-01\",\"kind\":\"pressure\",\"value\":71.0}");
 
     machine.set_read_timeout(Some(Duration::from_millis(500))).unwrap();
-    let error = machine.read(&mut [0; 1]).expect_err("the guard has answered");
+    // A signal can interrupt a read that has a timeout. read_exact goes on after that, and read doesn't.
+    let error = machine.read_exact(&mut [0; 1]).expect_err("the guard has answered");
     assert_eq!(error.kind(), std::io::ErrorKind::WouldBlock);
 }
 
@@ -498,7 +504,7 @@ fn a_line_without_an_end_ends_the_connection() {
     let mut machine = TcpStream::connect(&lab.factory).unwrap();
     let _ = machine.write_all(&[b'x'; 5000]);
     machine.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-    assert!(!matches!(machine.read(&mut [0; 1]), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock), "it's still listening");
+    assert!(!matches!(machine.read_exact(&mut [0; 1]), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock), "it still listens");
 }
 
 #[test]
