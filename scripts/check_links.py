@@ -7,8 +7,11 @@ where target is a relative path (not http:, mailto: and so on):
 - a #fragment must match a heading in the target markdown file (GitHub's
   rules: lowercase, punctuation dropped, spaces to hyphens, -1, -2 for repeats).
 
-Usage: python3 scripts/check_links.py [FILE.md ...]
+Usage: python3 scripts/check_links.py [FILE.md ...] [--external | --self-test]
 With no files, every tracked .md file is checked, except site/ and the templates.
+
+With --self-test, badly behaved local servers are asked instead of the
+real web, so the check runs without leaving the machine.
 
 With --external, the addresses that leave the repository are asked instead:
 each one once, a few at a time, ten seconds each, one retry before it is
@@ -25,6 +28,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from http.client import HTTPException
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import SplitResult, unquote, urlsplit
@@ -196,10 +200,13 @@ def status(url: str, method: str):
             return page.status
     except HTTPError as failure:
         return failure.code
-    except (ValueError, HTTPException) as failure:
-        return f"cannot be asked: {failure}"
+    # OSError before HTTPException: a dropped connection (RemoteDisconnected
+    # is both) is the network failing, so it belongs with the second try,
+    # not with the malformed addresses.
     except OSError:
         return None
+    except (ValueError, HTTPException) as failure:
+        return f"cannot be asked: {failure}"
 
 
 def ask(url: str) -> tuple[str, str]:
@@ -249,7 +256,69 @@ def check_external(files: list[Path]) -> tuple[list[str], list[str], int]:
     return gone, unknown, len(addresses)
 
 
+def self_test() -> int:
+    """Ask a badly behaved local server, and check the answer.
+
+    The server plays the one part the real web plays without warning: it
+    serves its robots.txt, then drops the connection when the page is
+    asked with HEAD. The GET retry is what must save the address from
+    being called gone.
+    """
+
+    class Probe(BaseHTTPRequestHandler):
+        """A small site that plays one badly behaved part."""
+
+        def do_HEAD(self):
+            self.answer("HEAD")
+
+        def do_GET(self):
+            self.answer("GET")
+
+        def answer(self, method):
+            if self.path == "/robots.txt":
+                self.reply(200, b"User-agent: *\nDisallow: /private/\n")
+            else:
+                self.reply(200, b"the page")
+
+        def reply(self, code, body=b""):
+            self.send_response(code)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Type", "text/plain")
+            self.end_headers()
+            if body and self.command == "GET":
+                self.wfile.write(body)
+
+        def log_message(self, *_):
+            pass
+
+    class DropsTheHeadsAsk(Probe):
+        """Serve robots.txt, but drop the connection on the page's HEAD."""
+
+        def answer(self, method):
+            if method == "HEAD":
+                self.close_connection = True  # nothing is answered: a drop
+                return
+            super().answer(method)
+
+    parts = [
+        ("the connection drops on the page's HEAD", DropsTheHeadsAsk, "ok"),
+    ]
+    failed = 0
+    for part, probe, verdict in parts:
+        server = HTTPServer(("127.0.0.1", 0), probe)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        got, reason = ask(f"http://127.0.0.1:{server.server_address[1]}/page")
+        server.shutdown()
+        server.server_close()
+        print(f"{part}: {got}, {reason}")
+        failed += got != verdict
+    print(f"{len(parts) - failed} of {len(parts)} checks passed")
+    return 1 if failed else 0
+
+
 def main(args: list[str]) -> int:
+    if "--self-test" in args:
+        return self_test()
     external = "--external" in args
     files = [Path(a) for a in args if not a.startswith("--")] or tracked_markdown()
     if external:
