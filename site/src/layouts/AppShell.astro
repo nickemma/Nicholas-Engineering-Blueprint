@@ -13,6 +13,7 @@ import Head from "../components/Head.astro";
 import Icon from "../components/Icon.astro";
 import { AccountMenu, SearchBox, SideProgress } from "../app/shell.tsx";
 import type { IconName } from "../lib/icons.ts";
+import { breadcrumbs } from "../lib/seo.ts";
 import { SITE_NAME, SITE_TAGLINE } from "../lib/site.ts";
 
 interface Props {
@@ -52,7 +53,7 @@ const tabs: { label: string; url: string; icon: IconName }[] = [
 <!doctype html>
 <html lang="en">
   <head>
-    <Head title={title} description={description} />
+    <Head title={title} description={description ?? subtitle} data={crumbs.length > 0 ? breadcrumbs(crumbs, heading, path) : undefined} />
   </head>
   <body class="ui app">
     <a class="skip" href="#main">Skip to content</a>

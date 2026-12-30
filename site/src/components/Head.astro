@@ -3,18 +3,38 @@
 // appearance and accessibility settings before the first paint, so a dark-mode
 // learner never sees a white flash.
 import { SITE_NAME } from "../lib/site.ts";
+import { SITE_URL, isPrivate } from "../lib/seo.ts";
 
 interface Props {
   title: string;
   description?: string;
+  data?: object; // structured data (schema.org)
 }
-const { title, description = "Build real systems and develop senior judgment: Go for the control plane, Rust for the data plane, Python for measurement and ML, with Linux, distributed systems and AI infrastructure, from the foundations up." } = Astro.props;
-const full = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
+const { title: given, description = "Build real systems and develop senior judgment: Go for the control plane, Rust for the data plane, Python for measurement and ML, with Linux, distributed systems and AI infrastructure, from the foundations up.", data } = Astro.props;
+// "01 Go runtime" is a place on our route. In a search result, the number says nothing.
+const title = given.replace(/(^|· )\d{2}\.? /g, "$1");
+const full = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+const path = Astro.url.pathname;
+const address = SITE_URL + path;
+// "<" can't close the script when it's written as \u003c.
+const json = data && JSON.stringify(data).replaceAll("<", "\\u003c");
 ---
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>{full}</title>
 <meta name="description" content={description} />
+{isPrivate(path) ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={address} />}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={address} />
+<meta property="og:image" content={`${SITE_URL}/og.png`} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Systems Blueprint: learn the systems behind every app by building them, then breaking them." />
+<meta name="twitter:card" content="summary_large_image" />
+{json && <script is:inline type="application/ld+json" set:html={json} />}
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <script is:inline>
