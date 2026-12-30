@@ -52,7 +52,7 @@ Each track ends with a capstone. Pick one:
 
 - **You type every line.** The code is in the lesson, explained as it's built. There are no solution folders.
 - **The outputs are real.** Every output a lesson shows was captured from a real run.
-- **The lessons are tested.** CI rebuilds the code from the lessons themselves, on every push.
+- **The lessons are tested.** CI rebuilds the code from the lessons themselves, for every change to `main`.
 - **Every module ends with a gate.** It breaks something on purpose, and you pass only if your system survives.
 
 ## Start here

@@ -316,8 +316,23 @@ export function setOnboarding(patch: Partial<Onboarding>) {
   update(["onboarding"], [{ table: "profile" }]);
 }
 
-// Settings → Clear local data.
+// Whose copy this browser holds. Without a name, it's work that somebody did
+// without an account, and it moves into the account that signs in next.
+const OWNER = "blueprint.owner.v1";
+
+// Called before this browser's copy is merged with an account. A copy that
+// belongs to another learner is removed: on a shared computer, their notes
+// must not end up in this account.
+export function claimLocal(userId: string) {
+  if (!hasStorage()) return;
+  const owner = localStorage.getItem(OWNER);
+  if (owner && owner !== userId) clearLocal();
+  localStorage.setItem(OWNER, userId);
+}
+
+// Settings → Clear local data, and signing out.
 export function clearLocal() {
+  if (hasStorage()) localStorage.removeItem(OWNER);
   if (hasStorage()) for (const key of Object.values(KEYS)) localStorage.removeItem(key);
   if (hasStorage()) localStorage.removeItem("blueprint.theme");
   state = emptyState();

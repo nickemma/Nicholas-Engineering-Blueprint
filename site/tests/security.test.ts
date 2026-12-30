@@ -44,3 +44,28 @@ test("every page is sent with the safety headers", () => {
   assert.equal(value("X-Content-Type-Options"), "nosniff");
   assert.ok(value("Referrer-Policy"));
 });
+
+test("on a shared computer, one learner's work never moves into another's account", async () => {
+  const kept = new Map<string, string>();
+  const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+  Object.defineProperty(globalThis, "window", { value: { localStorage: storage, addEventListener: () => {} }, configurable: true });
+  try {
+    const { claimLocal, clearLocal, getState, setNote } = await import("../src/lib/learner.ts");
+    setNote("/a/", "made without an account");
+    claimLocal("anna");
+    assert.equal(getState().notes["/a/"].body, "made without an account", "guest work moves into the first account");
+    claimLocal("anna");
+    assert.ok(getState().notes["/a/"], "the same learner keeps it");
+    claimLocal("ben");
+    assert.deepEqual(getState().notes, {}, "the next learner doesn't get it");
+    assert.ok(![...kept.values()].join().includes("without an account"), "and it's gone from the browser");
+    setNote("/b/", "Ben's");
+    clearLocal();
+    assert.equal(kept.size, 0, "nothing is left after clearing");
+  } finally {
+    delete (globalThis as { window?: unknown }).window;
+    if (before) Object.defineProperty(globalThis, "localStorage", before);
+  }
+});
