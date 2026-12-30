@@ -121,7 +121,7 @@ Answer these in writing, in `DESIGN.md` or in your notes, and point to the line 
 |---|---|
 | `gate: expected the lesson's code in …` | Your code differs where a control makes its change. Make that line match the lesson's |
 | `the … control passed; it must fail` | The test for that bug no longer catches it |
-| `this chaos run proved little` | One kind of fault didn't happen in this run. The dice are new each time: run `labs` again |
+| `three chaos runs proved little` | The dice left out a kind of fault three times in a row, which is very rare. Run `labs` again. If it stays, look at whether your `chaos.py` still has that fault |
 | `FAILED: waited 20 s for: all nodes` | Is Ubuntu's restriction on user namespaces on again? See [Cloud 05 lesson 00](../../05-containers-from-the-kernel-up/lessons/00-before-you-start.md) |
 | `unset CARGO_TARGET_DIR` | The lab starts `rb` and `agent` from their own `target/` directories |
 
