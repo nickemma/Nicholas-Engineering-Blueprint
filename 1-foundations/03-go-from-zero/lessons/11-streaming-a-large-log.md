@@ -11,7 +11,7 @@ This lesson builds `loganalyse`, which reads a log as a stream, line by line, pa
 ## The mental model
 
 ~~~text
- big.log ──▶ one reader goroutine ──lines──▶ ┌ worker 1: its own Stats ┐
+ big.log ──▶ one reader goroutine ───lines──▶ ┌ worker 1: its own Stats ┐
              (bufio.Scanner,         channel  │ worker 2: its own Stats │──▶ merge ──▶ report
               one line at a time)             └ worker N: its own Stats ┘
 ~~~

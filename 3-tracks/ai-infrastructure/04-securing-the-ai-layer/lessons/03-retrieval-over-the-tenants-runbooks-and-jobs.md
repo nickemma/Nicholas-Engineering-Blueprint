@@ -933,10 +933,12 @@ Run them against the lab: `cd serve && RAG_DATABASE_URL=$RAG_DATABASE_URL uv run
 
 A regression test only counts if it fails without the fix. Check it on a throwaway database with everything from `rls.sql` *except* `ENABLE ROW LEVEL SECURITY`. In the reference run, three tests failed:
 
+~~~text
 FAILED tests/test_rag.py::test_more_like_this_never_crosses_tenants - assert ...
 FAILED tests/test_rag.py::test_the_tenant_role_without_a_tenant_fails_loudly
 FAILED tests/test_rag.py::test_a_tenant_cannot_write_into_another - Failed: D...
 3 failed, 8 passed in 0.41s
+~~~
 
 The first time this check ran, only two failed. The cross-tenant test passed without RLS because Tenant B's secret had the same source, `doc/1`, as the chunk the query started from, so `source <> 'doc/1'` excluded it by accident. A test that passes for the wrong reason protects nothing; giving B's row its own source fixed it. Always watch a security test fail before trusting it to pass.
 

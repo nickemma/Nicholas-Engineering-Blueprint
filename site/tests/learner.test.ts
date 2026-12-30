@@ -5,8 +5,8 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { catalog, clientCatalog } from "../src/lib/catalog.ts";
 import { checkGateOutput } from "../src/lib/gate-output.ts";
-import { emptyState, mergeStates, streak, type LearnerState } from "../src/lib/learner.ts";
-import { milestoneReached, moduleProgress, nextStep, routeFor, routeProgress } from "../src/lib/progress.ts";
+import { emptyState, mergeStates, sameForm, streak, type LearnerState } from "../src/lib/learner.ts";
+import { milestoneReached, moduleProgress, moduleTime, nextStep, routeFor, routeProgress } from "../src/lib/progress.ts";
 
 const c = clientCatalog();
 const done = (state: LearnerState, urls: string[]) => {
@@ -64,6 +64,18 @@ test("merging keeps the newer note and dedupes activity", () => {
   assert.equal(merged.notes["/b/"].body, "only here");
   assert.equal(merged.activity.length, 2);
   assert.equal(merged.activity[0].kind, "completed", "newest first");
+});
+
+// The database answers with "+00:00" and drops zeros at the end; the browser writes "Z".
+test("the same activity isn't listed twice because the two sides write the time differently", () => {
+  const local = emptyState();
+  const remote = emptyState();
+  const entry = { kind: "completed" as const, url: "/a/", title: "A" };
+  local.activity = [{ ...entry, at: "2026-12-30T09:10:05.380Z" }, { ...entry, at: "2026-12-30T09:13:51.316Z" }];
+  remote.activity = [{ ...entry, at: "2026-12-30T09:13:51.316+00:00" }, { ...entry, at: "2026-12-30T09:10:05.38+00:00" }];
+  const merged = mergeStates(local, remote);
+  assert.deepEqual(merged.activity.map((a) => a.at), ["2026-12-30T09:13:51.316Z", "2026-12-30T09:10:05.380Z"]);
+  assert.equal(sameForm("not a time"), "not a time");
 });
 
 test("a new account takes this browser's onboarding; an onboarded account keeps its own", () => {
@@ -127,6 +139,17 @@ test("continue goes to the last unfinished page, then the next step on the route
   assert.equal(nextStep(c, state)!.url, module.steps[1] ?? module.steps[0]);
   state.last = { url: module.steps.at(-1)!, title: "x", at: "2026-12-01T00:00:00Z" };
   assert.equal(nextStep(c, state)!.url, module.steps.at(-1));
+});
+
+test("after a module's lessons, the dashboard names the page it sends you to", () => {
+  const module = c.modules["1-foundations/01-set-up-your-machine"];
+  const lesson = module.lessons[0].url;
+  const state = done(emptyState(), [lesson]);
+  state.last = { url: lesson, title: "x", at: "2026-12-01T00:00:00Z" };
+  const next = nextStep(c, state)!;
+  assert.deepEqual([next.url, next.title, next.step], [module.exercises, "Exercises", "Exercises"]);
+  assert.equal(moduleTime(module), "About 45 minutes", "one lesson: the module takes as long as its lesson");
+  assert.equal(moduleTime({ weeks: "1", lessons: [] }), "1 week");
 });
 
 test("a milestone is reached only when every module it names is done", () => {

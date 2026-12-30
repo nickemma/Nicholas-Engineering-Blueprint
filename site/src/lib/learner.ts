@@ -208,6 +208,14 @@ function update(parts: (keyof typeof KEYS)[], changes: Change[]) {
 
 const now = () => new Date().toISOString();
 
+// The database writes a time as "2026-12-30T09:13:51.316+00:00" and the browser
+// writes "2026-12-30T09:13:51.316Z". They're compared as text, so both sides use
+// the browser's form.
+export function sameForm(at: string): string {
+  const time = Date.parse(at);
+  return Number.isNaN(time) ? at : new Date(time).toISOString();
+}
+
 function log(kind: ActivityKind, url: string, title: string): Activity {
   const entry = { kind, url, title, at: now() };
   getState().activity = [entry, ...getState().activity].slice(0, MAX_ACTIVITY);
@@ -215,6 +223,8 @@ function log(kind: ActivityKind, url: string, title: string): Activity {
 }
 
 // Progress ------------------------------------------------------------------
+
+const hasStarted = (url: string) => getState().activity.some((a) => a.url === url && a.kind === "started");
 
 export function setChecks(url: string, title: string, checks: string[]) {
   const s = getState();
@@ -227,7 +237,7 @@ export function setChecks(url: string, title: string, checks: string[]) {
   s.progress = { ...s.progress, [url]: entry };
   const changes: Change[] = [{ table: "progress", url, value: entry }];
   if (before?.complete) changes.push({ table: "activity", value: log("reopened", url, title) });
-  else if (!before && checks.length > 0) changes.push({ table: "activity", value: log("started", url, title) });
+  else if (!before && checks.length > 0 && !hasStarted(url)) changes.push({ table: "activity", value: log("started", url, title) });
   update(["progress", "activity"], changes);
 }
 
@@ -254,7 +264,7 @@ export function recordVisit(url: string, title: string) {
   const s = getState();
   s.last = { url, title, at: now() };
   const changes: Change[] = [];
-  if (!s.progress[url] && !s.activity.some((a) => a.url === url && a.kind === "started")) {
+  if (!s.progress[url] && !hasStarted(url)) {
     changes.push({ table: "activity", value: log("started", url, title) });
   }
   update(["last", "activity"], changes);
@@ -437,6 +447,7 @@ export function mergeStates(local: LearnerState, remote: LearnerState): LearnerS
   };
   const seen = new Set<string>();
   const activity = [...local.activity, ...remote.activity]
+    .map((entry) => ({ ...entry, at: sameForm(entry.at) }))
     .filter((entry) => {
       const key = `${entry.kind}|${entry.url}|${entry.at}`;
       if (seen.has(key)) return false;

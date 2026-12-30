@@ -26,7 +26,7 @@ Every command it runs has a time limit, so a server or script that hangs fails i
 ## Run it
 
 ~~~bash
-bash gate/run.sh ~/blueprint/internet
+bash ~/Nicholas-Engineering-Blueprint/1-foundations/04-python-and-the-internet-from-zero/gate/run.sh ~/blueprint/internet
 ~~~
 
 It needs Go and uv, and takes about 15 seconds.

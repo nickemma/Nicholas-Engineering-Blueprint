@@ -13,7 +13,7 @@ Your folder is your Go module, with `./cmd/tasks` (lesson 08) and `./cmd/loganal
 ## Run it
 
 ~~~bash
-bash gate/run.sh ~/blueprint/gofromzero
+bash ~/Nicholas-Engineering-Blueprint/1-foundations/03-go-from-zero/gate/run.sh ~/blueprint/gofromzero
 ~~~
 
 It needs Go and GNU `time` (`sudo apt install -y time`; macOS has `/usr/bin/time` already), and takes about 10 seconds.

@@ -61,8 +61,17 @@ uv run report.py FOLDER --tally PATH_TO_TALLY [--png status.png]
 
 ## The gate
 
+The gate is part of this course's files. Download them once, into your home folder; every later module uses the same copy:
+
 ~~~bash
-bash gate/run.sh /path/to/your-repo
+cd ~
+git clone https://github.com/nickemma/Nicholas-Engineering-Blueprint.git
+~~~
+
+Then run it on your repository:
+
+~~~bash
+bash ~/Nicholas-Engineering-Blueprint/1-foundations/test-out/gate/run.sh /path/to/your-repo
 ~~~
 
 It needs Go, uv, and GNU `time` on Linux (`sudo apt install -y time`; macOS has `/usr/bin/time` already), and takes about 20 seconds. It builds and runs both programs against inputs you haven't seen:

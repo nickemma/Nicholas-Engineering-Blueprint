@@ -90,6 +90,8 @@ const nextIsLesson = next && /\/lessons\//.test(next.url);
           {lesson && <><span aria-hidden="true">›</span><span aria-current="page">{lesson.number === 0 ? "Before you start" : `Lesson ${lesson.number} of ${lesson.total}`}</span></>}
         </nav>
         <slot />
+      </main>
+      <div class="lesson-after">
         <Notes client:visible url={Astro.url.pathname.endsWith("/") ? Astro.url.pathname : `${Astro.url.pathname}/`} />
         {(previous || next) && (
           <nav class="pager" aria-label="Previous and next">
@@ -97,7 +99,7 @@ const nextIsLesson = next && /\/lessons\//.test(next.url);
             {next ? <a class="pager-btn next" href={next.url}><span><small>{nextIsLesson ? "Next lesson" : "Next"}</small>{next.title}</span><span aria-hidden="true">→</span></a> : <span></span>}
           </nav>
         )}
-      </main>
+      </div>
       {Astro.slots.has("rail") && <div class="lesson-rail"><slot name="rail" /></div>}
     </div>
 

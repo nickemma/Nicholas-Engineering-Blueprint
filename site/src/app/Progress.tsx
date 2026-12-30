@@ -160,6 +160,7 @@ function Milestones({ catalog, state }: { catalog: ClientCatalog; state: Learner
 
 function Overall({ catalog, state }: { catalog: ClientCatalog; state: LearnerState }) {
   const ids = routeFor(catalog, state);
+  const count = (n: number) => `${n} module${n === 1 ? "" : "s"}`;
   const statuses = ids.map((id) => moduleProgress(catalog.modules[id], state).status);
   const done = statuses.filter((s) => s === "done").length;
   const doing = statuses.filter((s) => s === "in-progress").length;
@@ -189,9 +190,9 @@ function Overall({ catalog, state }: { catalog: ClientCatalog; state: LearnerSta
           <b>{Math.round((done / total) * 100)}%</b>
         </span>
         <ul className="donut-key">
-          <li><i className="k-done" />Completed<b>{done} modules</b></li>
-          <li><i className="k-doing" />In progress<b>{doing} modules</b></li>
-          <li><i className="k-rest" />Not started<b>{rest} modules</b></li>
+          <li><i className="k-done" />Completed<b>{count(done)}</b></li>
+          <li><i className="k-doing" />In progress<b>{count(doing)}</b></li>
+          <li><i className="k-rest" />Not started<b>{count(rest)}</b></li>
         </ul>
       </div>
     </section>

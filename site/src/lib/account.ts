@@ -13,6 +13,7 @@ import {
   replaceState,
   type Change,
   type LearnerState,
+  sameForm,
 } from "./learner.ts";
 import { safePath } from "./safe-path.ts";
 
@@ -197,13 +198,17 @@ export async function sendPasswordReset(email: string) {
   if (error) throw new Error(friendly(error.message));
 }
 
+// A new account goes to the questions about goal and track, unless this browser
+// has answered them already.
+export const afterSignUp = () => (getState().onboarding.done ? "/dashboard/" : "/welcome/");
+
 export async function verifyEmailCode(email: string, token: string, kind: "signup" | "reset") {
   const sb = await supabase();
   const { data, error } = await sb.auth.verifyOtp({ email, token, type: kind === "reset" ? "recovery" : "email" });
   if (error?.code === "otp_expired") throw new Error("That code is invalid or has expired. Use the latest email or request a new code.");
   if (error) throw new Error(friendly(error.message));
   if (!data.session) throw new Error("The code could not sign you in. Request a new code and try again.");
-  return kind === "reset" ? "/reset-password/new/" : "/welcome/";
+  return kind === "reset" ? "/reset-password/new/" : afterSignUp();
 }
 
 export async function updatePassword(password: string, currentPassword?: string) {
@@ -244,7 +249,8 @@ export async function finishRedirect(): Promise<string> {
   const { data, error } = await sb.auth.getSession();
   if (error) throw new Error(friendly(error.message));
   if (!data.session) throw new Error("That link has expired or was already used. Sign in, or ask for a new link.");
-  return safePath(params.get("next"));
+  const next = safePath(params.get("next"));
+  return next === "/welcome/" ? afterSignUp() : next;
 }
 
 function friendly(message: string): string {
@@ -311,15 +317,15 @@ async function pull(userId: string): Promise<LearnerState> {
     state.progress[row.page_url] = {
       checks: row.checks,
       complete: row.complete,
-      completedAt: row.completed_at ?? undefined,
-      updatedAt: row.updated_at,
+      completedAt: row.completed_at ? sameForm(row.completed_at) : undefined,
+      updatedAt: sameForm(row.updated_at),
     };
   }
-  for (const row of bookmarks.data ?? []) state.bookmarks[row.page_url] = { title: row.title, createdAt: row.created_at };
-  for (const row of notes.data ?? []) state.notes[row.page_url] = { body: row.body, updatedAt: row.updated_at };
-  state.activity = (activity.data ?? []).map((row) => ({ kind: row.kind, url: row.page_url, title: row.title, at: row.at }));
+  for (const row of bookmarks.data ?? []) state.bookmarks[row.page_url] = { title: row.title, createdAt: sameForm(row.created_at) };
+  for (const row of notes.data ?? []) state.notes[row.page_url] = { body: row.body, updatedAt: sameForm(row.updated_at) };
+  state.activity = (activity.data ?? []).map((row) => ({ kind: row.kind, url: row.page_url, title: row.title, at: sameForm(row.at) }));
   for (const row of evidence.data ?? []) {
-    state.evidence[row.page_url] = { passed: row.passed, summary: row.summary, output: row.output, recordedAt: row.recorded_at };
+    state.evidence[row.page_url] = { passed: row.passed, summary: row.summary, output: row.output, recordedAt: sameForm(row.recorded_at) };
   }
   return state;
 }

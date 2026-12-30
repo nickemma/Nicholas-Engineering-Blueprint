@@ -15,6 +15,7 @@ import { runsOnTags } from "../lib/hardware.ts";
 import { AREA_ICONS } from "../lib/icons.ts";
 import { REPO, urlOf } from "../lib/links.ts";
 import { gateCheckFor } from "../lib/gates.ts";
+import { moduleTime } from "../lib/progress.ts";
 import { describe } from "../lib/descriptions.ts";
 import { shorten } from "../lib/seo.ts";
 
@@ -60,7 +61,7 @@ crumbs.push({ label: page.title });
 const title = page.index > 0 ? `${page.title}: ${page.docTitle}` : page.title;
 const firstLesson = isModulePage ? lessonsOf(page.url)[0] : undefined;
 const areaLabel = module ? AREAS.find((a) => a.id === module.area)?.label : undefined;
-const weeks = module?.weeks ? (module.weeks === "<1" ? "Under a week" : `${module.weeks} weeks`) : undefined;
+const weeks = module ? moduleTime(module) : undefined;
 // Exercises, gates and self-checks have the same name in every module.
 const parent = module && !isModulePage ? module.title : crumbs.at(-2)?.url === "/library/" ? undefined : crumbs.at(-2)?.label;
 const documentTitle = parent && !isModulePage && !title.includes(parent) ? `${title} · ${parent}` : title;
@@ -76,7 +77,7 @@ const showToc = !isModulePage && page.headings.length > 2;
         <p class="module-build"><strong>You build:</strong> {module.build}</p>
         <ul class="module-facts">
           {areaLabel && <li class="tag"><Icon name="layers" size={14} />{areaLabel}</li>}
-          <li class="tag"><Icon name="book" size={14} />{module.lessons.length} lessons</li>
+          <li class="tag"><Icon name="book" size={14} />{module.lessons.length} lesson{module.lessons.length === 1 ? "" : "s"}</li>
           {module.labs.length > 0 && <li class="tag"><Icon name="flask" size={14} />{module.labs.length} hands-on lab{module.labs.length === 1 ? "" : "s"}</li>}
           {weeks && <li class="tag"><Icon name="clock" size={14} />{weeks}</li>}
           {module.gateUrl && <li class="tag"><Icon name="shield" size={14} />Gate</li>}

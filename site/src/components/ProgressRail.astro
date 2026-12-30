@@ -23,10 +23,13 @@ const { url, title, items } = Astro.props;
     ))}
   </ul>
   <button type="button" class="rail-complete" disabled>Mark as complete</button>
-  <p class="rail-saved" hidden>Saved.</p>
+  <p class="rail-saved" data-hint>Tick every step first.</p>
+  <p class="rail-saved" data-guest hidden>Saved in this browser only. <a href="/sign-in/">Sign in</a> or <a href="/sign-up/">create an account</a> to keep it everywhere.</p>
+  <p class="rail-saved" data-saved hidden>Saved.</p>
 </aside>
 
 <script>
+  import { getStatus, subscribeStatus } from "../lib/account.ts";
   import { getState, setChecks, setComplete, subscribe } from "../lib/learner.ts";
 
   for (const rail of document.querySelectorAll<HTMLElement>("[data-progress]")) {
@@ -34,12 +37,16 @@ const { url, title, items } = Astro.props;
     const title = rail.dataset.title ?? document.title;
     const boxes = [...rail.querySelectorAll<HTMLInputElement>("[data-check]")];
     const complete = rail.querySelector<HTMLButtonElement>(".rail-complete")!;
-    const saved = rail.querySelector<HTMLElement>(".rail-saved")!;
+    const saved = rail.querySelector<HTMLElement>("[data-saved]")!;
+    const hint = rail.querySelector<HTMLElement>("[data-hint]")!;
+    const guest = rail.querySelector<HTMLElement>("[data-guest]")!;
+    const who = () => { guest.hidden = getStatus().kind !== "signed-out"; };
     const sync = () => {
       const progress = getState().progress[url];
       for (const box of boxes) box.checked = progress?.complete || (progress?.checks.includes(box.dataset.check!) ?? false);
       const done = progress?.complete ?? false;
       complete.disabled = done || !boxes.every((box) => box.checked);
+      hint.hidden = done || !complete.disabled;
       complete.textContent = done ? "Completed" : "Mark as complete";
       complete.classList.toggle("is-done", done);
     };
@@ -55,5 +62,8 @@ const { url, title, items } = Astro.props;
     });
     subscribe(sync);
     sync();
+    guest.querySelector<HTMLAnchorElement>("a")!.href = `/sign-in/?next=${encodeURIComponent(url)}`;
+    subscribeStatus(who);
+    who();
   }
 </script>

@@ -29,7 +29,7 @@ Every command has a time limit, so a `kload` that hangs fails instead of hanging
 ## Run it
 
 ~~~bash
-bash gate/run.sh ~/blueprint/kload
+bash ~/Nicholas-Engineering-Blueprint/2-core/02-python-runtime-and-honest-measurement/gate/run.sh ~/blueprint/kload
 ~~~
 
 It needs Go and uv, and takes about a minute. Close other busy programs first: the gate checks timing, and a busy machine makes `kload` late.

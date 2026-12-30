@@ -10,8 +10,10 @@
 ## Run it
 
 ~~~bash
-bash gate/run.sh ~/blueprint/day1
+bash ~/Nicholas-Engineering-Blueprint/1-foundations/01-set-up-your-machine/gate/run.sh ~/blueprint/day1
 ~~~
+
+The first path is where the [lesson](../lessons/01-from-a-new-laptop-to-a-running-program.md#check-it) downloaded this course. The second is your program's folder.
 
 It needs only Go, Git and a shell, and takes a few seconds. It works on Linux, WSL and macOS.
 

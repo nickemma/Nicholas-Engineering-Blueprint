@@ -12,7 +12,7 @@ So before any code, you need three things that work: a Linux shell, Git, and Go.
 
 ~~~text
  your laptop
- ┌─────────────────────────────────────────────────────────┐
+ ┌──────────────────────────────────────────────────────────┐
  │  Windows or macOS (or Linux itself)                      │
  │   ┌──────────────┐        ┌───────────────────────────┐  │
  │   │ VS Code      │ edits  │ Linux                     │  │
@@ -21,7 +21,7 @@ So before any code, you need three things that work: a Linux shell, Git, and Go.
  │                           │  go:    builds programs   │  │
  │                           │  ~/blueprint: your code   │  │
  │                           └───────────────────────────┘  │
- └─────────────────────────────────────────────────────────┘
+ └──────────────────────────────────────────────────────────┘
 ~~~
 
 - On **Windows**, Linux runs beside Windows in **WSL2** (Windows Subsystem for Linux): a real Linux kernel in a lightweight virtual machine. Your code lives inside it.
@@ -263,13 +263,18 @@ The program never started: Go checks every name before it builds anything, and G
 
 ## Check it
 
-Run the [gate](../gate/README.md) against your folder:
+The [gate](../gate/README.md) is a small program that checks your work. It's part of this course's files, so download them first, into your home folder. You do this once, and every later module uses the same copy:
 
 ~~~bash
-bash ~/path/to/Nicholas-Engineering-Blueprint/1-foundations/01-set-up-your-machine/gate/run.sh ~/blueprint/day1
+cd ~
+git clone https://github.com/nickemma/Nicholas-Engineering-Blueprint.git
 ~~~
 
-(If you haven't downloaded this repository yet, `git clone https://github.com/nickemma/Nicholas-Engineering-Blueprint.git` in your home folder first; then the path is `~/Nicholas-Engineering-Blueprint/...`.)
+Then run the gate on your program's folder:
+
+~~~bash
+bash ~/Nicholas-Engineering-Blueprint/1-foundations/01-set-up-your-machine/gate/run.sh ~/blueprint/day1
+~~~
 
 ~~~text
 PASS  Go is installed (go1.27.4)
@@ -288,6 +293,7 @@ The "inside Linux" line appears only on WSL. This proves your tools work and you
 | Symptom | Cause | Fix |
 |---|---|---|
 | `wsl --install` says the command isn't found | Windows is older than version 2004 | Update Windows, then retry |
+| Ubuntu stops with `0x80370102`, or with "Please enable the Virtual Machine Platform Windows feature and ensure virtualization is enabled in the BIOS" | Your processor can run virtual machines, but the setting is switched off | Switch it on with [Microsoft's guide](https://support.microsoft.com/windows/c5578302-6e43-4b4b-a449-8ced115f58e1), restart, and open Ubuntu again |
 | `wsl -l -v` shows `VERSION 1` | The distribution was installed as WSL 1 | In PowerShell: `wsl --set-version Ubuntu-24.04 2` |
 | `E: Unable to locate package` from `apt install` | The package list wasn't downloaded | Run `sudo apt update` first, then the install again |
 | `sha256sum` says `FAILED` | The download is damaged or isn't the released file | Delete it and download again. Never install a file that fails its checksum |

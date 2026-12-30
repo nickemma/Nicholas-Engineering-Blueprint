@@ -9,14 +9,14 @@ In Foundations 04 you used `async def` and `await` to keep many connections busy
 ## The mental model
 
 ~~~text
-                       ┌──────────────── the event loop (one thread) ────────────────┐
+                       ┌──────────────── the event loop (one thread) ─────────────────┐
   ready queue:         │  task A   task C                                             │
                        │    │ run until it yields "I'm waiting for X"                 │
                        │    ▼                                                         │
-  waiting for a socket │  task B ─▶ selector (epoll on Linux, kqueue on macOS)         │
+  waiting for a socket │  task B ─▶ selector (epoll on Linux, kqueue on macOS)        │
   waiting for a timer  │  task D ─▶ timer heap, soonest first                         │
                        │                                                              │
-  nothing ready? ask the kernel: "wake me when a socket is ready, or at the next timer"│
+  nothing ready? ask the kernel: "wake me when a socket is ready or at the next timer"│
                        └──────────────────────────────────────────────────────────────┘
 ~~~
 

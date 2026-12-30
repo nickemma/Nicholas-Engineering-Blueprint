@@ -7,8 +7,10 @@ See [the task](../README.md#the-gate). Your repository holds `tally/` (a Go modu
 ## Run it
 
 ~~~bash
-bash gate/run.sh ~/your-repo
+bash ~/Nicholas-Engineering-Blueprint/1-foundations/test-out/gate/run.sh ~/your-repo
 ~~~
+
+The first path is where you [downloaded this course](../README.md#the-gate). The second is your repository.
 
 It needs Go, uv, and GNU `time` on Linux (`sudo apt install -y time`; macOS has `/usr/bin/time`), and takes about 20 seconds.
 

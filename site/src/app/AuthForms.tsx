@@ -3,6 +3,7 @@
 // Everything goes to Supabase Auth from the browser (src/lib/account.ts).
 import { useEffect, useRef, useState, type SubmitEvent, type ReactNode } from "react";
 import {
+  afterSignUp,
   finishRedirect,
   rememberSession,
   resendConfirmation,
@@ -172,7 +173,7 @@ export function SignUp() {
       const { needsConfirmation } = await signUp(name.trim(), email, password);
       setPassword("");
       if (needsConfirmation) setSent(true);
-      else location.href = "/welcome/";
+      else location.href = afterSignUp();
     } catch (err) {
       setError((err as Error).message);
     } finally {

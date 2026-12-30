@@ -6,11 +6,12 @@ import AppShell from "../layouts/AppShell.astro";
 import Icon from "../components/Icon.astro";
 import { catalog, type CatalogModule } from "../lib/catalog.ts";
 import { AREA_ICONS } from "../lib/icons.ts";
+import { moduleTime } from "../lib/progress.ts";
 
 const c = catalog();
 const steps = (ids: string[]) => JSON.stringify(ids.flatMap((id) => c.modules[id].steps));
 const anchor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-const weeks = (m: CatalogModule) => (m.weeks ? (m.weeks === "<1" ? "Under a week" : `${m.weeks} week${m.weeks === "1" ? "" : "s"}`) : undefined);
+const weeks = moduleTime;
 
 const route = [
   ...c.stages.filter((s) => ["Foundations", "The core", "Shared units"].includes(s.name)),
