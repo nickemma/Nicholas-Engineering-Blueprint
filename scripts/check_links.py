@@ -15,9 +15,9 @@ real web, so the check runs without leaving the machine.
 
 With --external, the addresses that leave the repository are asked instead:
 each one once, a few at a time, ten seconds each, one retry before it is
-called gone. A site that refuses robots is unknown, not gone, because we
-cannot know. CI does not run this: other people's websites must not turn our
-build red.
+called gone. A site that refuses robots, or a server that answers 5xx
+after the retry, is unknown, not gone, because we cannot know. CI does
+not run this: other people's websites must not turn our build red.
 """
 
 import re
@@ -218,7 +218,8 @@ def ask(url: str) -> tuple[str, str]:
     The address is asked twice before it is called gone: first a HEAD,
     then, after a pause, a GET, because some sites ignore one and answer
     the other. A site that refuses robots is unknown, not gone, because
-    we cannot know.
+    we cannot know. So is a 5xx after both asks: it says the server is
+    in trouble, not that the page is missing.
     """
     if not robots_for(url).can_fetch(USER_AGENT, url):
         return "unknown", "refuses robots (robots.txt)"
@@ -237,6 +238,8 @@ def ask(url: str) -> tuple[str, str]:
             return "unknown", f"refuses robots (HTTP {code})"
     if code == 429:  # it told us to go away twice: we cannot know
         return "unknown", "refuses robots (HTTP 429)"
+    if code is not None and code >= 500:  # its trouble, not a missing page
+        return "unknown", f"server in trouble (HTTP {code})"
     return ("gone", f"HTTP {code}") if code is not None else ("gone", "no answer, twice")
 
 
@@ -311,9 +314,19 @@ def self_test() -> int:
                 return
             super().answer(method)
 
+    class ServerInTrouble(Probe):
+        """Answer 5xx to both asks of the page."""
+
+        def answer(self, method):
+            if self.path == "/robots.txt":
+                super().answer(method)
+            else:
+                self.reply(500)
+
     parts = [
         ("the connection drops on the page's HEAD", DropsTheHeadsAsk, "ok"),
         ("the site answers 403 to every other name", AnswersOnlyOurName, "ok"),
+        ("the server answers 5xx to both asks", ServerInTrouble, "unknown"),
     ]
     failed = 0
     for part, probe, verdict in parts:
