@@ -37,7 +37,7 @@ echo "all good"
 
 The fuzzer gets another seed each time. If it finds something one day, `$yeses` is gone, but the message is in the output, and that becomes your next test.
 
-<!-- run: chmod +x check.sh && ./check.sh 2>&1 | grep -E 'messages|times yes|all good' -->
+<!-- run: chmod +x check.sh && { ./check.sh > check.out 2>&1 || { cat check.out; exit 1; }; } && grep -E 'messages|times yes|all good' check.out && rm check.out -->
 
 ~~~bash
 chmod +x check.sh

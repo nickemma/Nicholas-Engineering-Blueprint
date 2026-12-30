@@ -284,7 +284,7 @@ Change `MODULE`, and run step 1 with that module first. GitHub's Ubuntu machine 
 
 | Module | What to change |
 |---|---|
-| Core 02 | Add `- uses: astral-sh/setup-uv@v6`. The gate checks timing, so read the last row of [If it goes wrong](#if-it-goes-wrong) first |
+| Core 02 | Add `- uses: astral-sh/setup-uv@v7`. The gate checks timing, so read the last row of [If it goes wrong](#if-it-goes-wrong) first |
 | Core 04, Core 05 | Take out `setup-go`: they need only Rust |
 | Core 06 | `sudo apt-get update && sudo apt-get install -y gdb`, and `sudo sysctl -w kernel.core_pattern=core` |
 | Core 03, 07, 08 | Nothing |
