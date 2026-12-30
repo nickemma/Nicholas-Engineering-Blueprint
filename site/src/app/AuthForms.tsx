@@ -14,6 +14,7 @@ import {
   verifyEmailCode,
 } from "../lib/account.ts";
 import { SITE_NAME } from "../lib/brand.ts";
+import { PASSWORD_HINT, passwordProblem } from "../lib/password.ts";
 import { safePath } from "../lib/safe-path.ts";
 import { useAccount } from "./hooks.ts";
 import { Icon } from "./Icon.tsx";
@@ -160,8 +161,9 @@ export function SignUp() {
 
   const submit = async (e: SubmitEvent) => {
     e.preventDefault();
-    if (!/[a-z]/i.test(password) || !/\d/.test(password) || password.length < 8) {
-      setError("Use at least 8 characters, with letters and numbers.");
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(problem);
       return;
     }
     setBusy(true);
@@ -191,7 +193,7 @@ export function SignUp() {
         <div className="field">
           <label htmlFor="password">Password</label>
           <Password id="password" value={password} onChange={setPassword} autoComplete="new-password" invalid={Boolean(error)} />
-          <span className="field-hint">At least 8 characters, with letters and numbers.</span>
+          <span className="field-hint">{PASSWORD_HINT}</span>
         </div>
         <ul className="ticks small-ticks">
           <li><Icon name="circle-check" size={16} /><span>Completely free, forever</span></li>
@@ -384,7 +386,8 @@ export function NewPassword({ mode = "reset" }: { mode?: "reset" | "change" }) {
       )}
       <form className="auth-form" onSubmit={async (e) => {
         e.preventDefault();
-        if (!/[a-z]/i.test(password) || !/\d/.test(password) || password.length < 8) { setError("Use at least 8 characters, with letters and numbers."); return; }
+        const problem = passwordProblem(password);
+        if (problem) { setError(problem); return; }
         if (password !== confirmation) { setError("The new passwords don't match."); return; }
         setBusy(true);
         setError(undefined);
@@ -397,7 +400,7 @@ export function NewPassword({ mode = "reset" }: { mode?: "reset" | "change" }) {
         } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
       }}>
         {changing && <div className="field"><label htmlFor="current-password">Current password</label><Password id="current-password" value={current} onChange={setCurrent} autoComplete="current-password" minLength={1} /></div>}
-        <div className="field"><label htmlFor="password">New password</label><Password id="password" value={password} onChange={setPassword} autoComplete="new-password" invalid={Boolean(error)} /><span className="field-hint">At least 8 characters, with letters and numbers.</span></div>
+        <div className="field"><label htmlFor="password">New password</label><Password id="password" value={password} onChange={setPassword} autoComplete="new-password" invalid={Boolean(error)} /><span className="field-hint">{PASSWORD_HINT}</span></div>
         <div className="field"><label htmlFor="confirm-password">Confirm new password</label><Password id="confirm-password" value={confirmation} onChange={setConfirmation} autoComplete="new-password" invalid={Boolean(error) && password !== confirmation} /></div>
         {error && <p className="field-error" role="alert">{error}</p>}
         <button className="btn primary block" type="submit" disabled={busy || status.kind !== "signed-in"}>{busy ? "Saving…" : "Save password"}</button>
