@@ -95,8 +95,9 @@ var client = &http.Client{Timeout: 10 * time.Second}
 var keySeq atomic.Int64
 
 func create(base string) (int64, error) {
-	body := fmt.Sprintf(`{"description":"review lab %d","duration_ms":%d}`, keySeq.Add(1), keySeq.Load()%3)
-	key := fmt.Sprintf("review-%d-%d", os.Getpid(), keySeq.Load())
+	n := keySeq.Add(1) // read once: other clients count on it at the same time
+	body := fmt.Sprintf(`{"description":"review lab %d","duration_ms":%d}`, n, n%3)
+	key := fmt.Sprintf("review-%d-%d", os.Getpid(), n)
 	for attempt := 0; attempt < 50; attempt++ {
 		req, _ := http.NewRequest(http.MethodPost, base+"/jobs", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
