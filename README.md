@@ -70,7 +70,7 @@ Do these alongside the modules:
 - [**DSA**](dsa/README.md): algorithm patterns in Go and Python, linked to the real systems that use them. Start early.
 - [**System design**](system-design/README.md): a rubric, an interview script and designs by track. Start from core 03.
 - [**Maths**](math/README.md): queueing, proofs, linear algebra and probability, checked against something real.
-- [**Ownership**](ownership/README.md): incidents, handoffs and postmortems, and [a passing gate run you can link to](ownership/rerun-your-gate.md).
+- [**Ownership**](ownership/README.md): incidents, handoffs and postmortems, [a passing gate run you can link to](ownership/rerun-your-gate.md), and [your first open source contribution](ownership/contribute-to-open-source.md).
 
 ## What's in the repository
 

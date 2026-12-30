@@ -37,3 +37,7 @@ The tabletop works from a recording. The [triage lab](triage-lab.md) is optional
 ## Show that your gate passes
 
 [Let CI rerun your gate](rerun-your-gate.md) is optional, and you can do it from Core 01 on. GitHub runs a module's gate against your repository on a clean machine, so anyone can open the run. The page also says what such a run doesn't prove, such as your speed numbers.
+
+## Work on somebody else's code
+
+[Contribute to open source](contribute-to-open-source.md) is optional, and comes after Core 07. You practise on a real bug in etcd that's already fixed, and then you make one contribution to a project of your choice.

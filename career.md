@@ -216,6 +216,7 @@ Don't keep a fixed list. Look each month on Wellfound, Work at a Startup and Hac
 - **One line for each project, with a number that you measured:** what you built, what you did to it, what came out. For example: "Go service with my own Raft. No acknowledged write lost while its leader was killed *N* times, in a lab", with your own *N*.
 - **Say where a number comes from.** "In a lab", "on one laptop", "with 8 clients". It doesn't make the line weaker. It tells an engineer that you know the difference, and it saves you from a question that you couldn't answer.
 - **No numbers that you haven't measured.** Not "improved performance by 40%", if you don't know 40% of what. If you left a job without numbers, describe the change and the reason instead.
+- **Open source, if you have it:** one line that says what you found and links to the thread. A confirmed cause counts, also without a merge. [Contribute to open source](ownership/contribute-to-open-source.md) shows the way there.
 - **Only what you can talk about for ten minutes.** Everything on the page is an invitation to ask.
 
 ### Week by week
