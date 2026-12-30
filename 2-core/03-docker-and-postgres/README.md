@@ -59,4 +59,6 @@ What this module's skills look like at three levels of experience. The gate chec
 
 [04 Rust foundations](../04-rust-foundations/README.md) starts Switchyard's data plane with `klog`, a crash-safe log.
 
+From here on, the labs leave images, containers and build files on your computer. If your disk gets full, [free up disk space](../../ownership/free-up-disk-space.md) shows what you can delete, and what you shouldn't.
+
 If you want to build an ordinary application first, with accounts, lists, a search and a page, there's an optional deep dive: [A help desk](../deep-dives/a-help-desk/README.md) (about 2 weeks).

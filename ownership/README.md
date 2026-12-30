@@ -41,3 +41,7 @@ The tabletop works from a recording. The [triage lab](triage-lab.md) is optional
 ## Work on somebody else's code
 
 [Contribute to open source](contribute-to-open-source.md) is optional, and comes after Core 07. You practise on a real bug in etcd that's already fixed, and then you make one contribution to a project of your choice.
+
+## Free up disk space
+
+[Free up disk space](free-up-disk-space.md) shows what the labs leave behind on your computer, what you can delete, and how to get the space back on Windows.
