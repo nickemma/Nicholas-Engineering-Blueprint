@@ -1,0 +1,29 @@
+before: two, pause 1: 16.8 ns for each value (12.5 to 17.1)
+before: two, pause 4: 8.4 ns for each value (8.1 to 10.1)
+before: two, pause 16: 6.5 ns for each value (6.1 to 9.7)
+before: two, pause 64: 8.9 ns for each value (6.0 to 10.1)
+own lines: two, pause 1: 10.7 ns for each value (9.6 to 12.6)
+own lines: two, pause 4: 6.5 ns for each value (6.4 to 6.8)
+own lines: two, pause 16: 6.2 ns for each value (6.0 to 6.6)
+own lines: two, pause 64: 6.4 ns for each value (6.0 to 8.0)
+own lines and remembering: two, pause 1: 23.0 ns for each value (22.5 to 23.7)
+own lines and remembering: two, pause 4: 6.8 ns for each value (6.0 to 6.9)
+own lines and remembering: two, pause 16: 3.2 ns for each value (3.1 to 3.3)
+own lines and remembering: two, pause 64: 2.9 ns for each value (2.9 to 2.9)
+before: two, pause 1: 16.0 ns for each value (14.5 to 17.1)
+before: two, pause 4: 8.6 ns for each value (8.5 to 10.5)
+before: two, pause 16: 6.9 ns for each value (6.1 to 8.5)
+before: two, pause 64: 8.5 ns for each value (6.1 to 9.0)
+own lines: two, pause 1: 11.5 ns for each value (10.2 to 12.9)
+own lines: two, pause 4: 7.1 ns for each value (6.6 to 8.0)
+own lines: two, pause 16: 6.9 ns for each value (6.4 to 7.8)
+own lines: two, pause 64: 6.4 ns for each value (5.8 to 8.1)
+own lines and remembering: two, pause 1: 22.7 ns for each value (22.0 to 23.4)
+own lines and remembering: two, pause 4: 6.9 ns for each value (6.2 to 7.2)
+own lines and remembering: two, pause 16: 3.3 ns for each value (3.2 to 3.3)
+own lines and remembering: two, pause 64: 2.9 ns for each value (2.9 to 3.0)
+how often the ring was empty or full, for each value: lowest, middle and highest of nine runs
+own lines, pause 1: empty 0.0049 0.0067 0.0132, full 0.0633 0.0998 0.1083
+own lines, pause 16: empty 0.0002 0.0002 0.0003, full 0.0032 0.0038 0.0038
+own lines and remembering, pause 1: empty 0.0408 0.0467 0.0541, full 0.5336 0.5493 0.5844
+own lines and remembering, pause 16: empty 0.0002 0.0003 0.0004, full 0.0049 0.0052 0.0054

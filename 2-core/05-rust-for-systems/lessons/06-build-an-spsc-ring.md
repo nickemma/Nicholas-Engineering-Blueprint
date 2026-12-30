@@ -465,7 +465,7 @@ cargo fmt --check && cargo clippy --quiet --all-targets -- -D warnings && cargo 
 
 </details>
 
-This proves the ring keeps order, refuses when full, wraps correctly and drops every value exactly once in these tests. It doesn't prove the orderings are right. These tests ran on an x86 machine, which (lesson 05) almost never shows the reorderings a wrong ordering would allow. That's lesson 07's job.
+This proves the ring keeps order, refuses when full, wraps correctly and drops every value exactly once in these tests. It doesn't prove the orderings are right. These tests ran on an x86 machine, which (lesson 05) almost never shows the reorderings a wrong ordering would allow. That's lesson 07's job. It also doesn't say that the ring is fast: in [Core 06, lesson 16](../../06-linux-networking-and-profiling/lessons/16-what-the-processor-does-behind-your-back.md), you'll measure it and make it five times as fast.
 
 ## If it goes wrong
 

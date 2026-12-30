@@ -1,0 +1,24 @@
+before: two, pause 1: 17.6 ns for each value (13.6 to 18.4)
+       21877966500      cycles:u
+        6488577262      instructions:u                   #    0.30  insn per cycle
+         202548071      ls_dmnd_fills_from_sys.int_cache:u
+before: two, pause 16: 9.4 ns for each value (5.7 to 9.8)
+       10581805964      cycles:u
+        5777842483      instructions:u                   #    0.55  insn per cycle
+         103261001      ls_dmnd_fills_from_sys.int_cache:u
+own lines: two, pause 1: 11.5 ns for each value (10.5 to 14.4)
+       13466496302      cycles:u
+        5977905858      instructions:u                   #    0.44  insn per cycle
+         186484388      ls_dmnd_fills_from_sys.int_cache:u
+own lines: two, pause 16: 6.6 ns for each value (6.4 to 7.0)
+        8105143064      cycles:u
+        5779349995      instructions:u                   #    0.71  insn per cycle
+         110531828      ls_dmnd_fills_from_sys.int_cache:u
+own lines and remembering: two, pause 1: 24.1 ns for each value (4.9 to 25.2)
+       27747353165      cycles:u
+        8765025776      instructions:u                   #    0.32  insn per cycle
+         203724024      ls_dmnd_fills_from_sys.int_cache:u
+own lines and remembering: two, pause 16: 3.4 ns for each value (3.3 to 3.7)
+        4256401261      cycles:u
+        6179671913      instructions:u                   #    1.45  insn per cycle
+          50025386      ls_dmnd_fills_from_sys.int_cache:u

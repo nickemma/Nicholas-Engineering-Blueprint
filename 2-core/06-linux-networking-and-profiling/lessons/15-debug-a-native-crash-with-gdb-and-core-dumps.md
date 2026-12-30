@@ -940,4 +940,4 @@ From the core files alone, without the source open, say for each drill: the sign
 
 **Read.** The GDB manual: [*Examining the Stack*](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Stack.html), [*Setting Watchpoints*](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Set-Watchpoints.html), and [*Debugging Information in Separate Files*](https://sourceware.org/gdb/current/onlinedocs/gdb.html/Separate-Debug-Files.html). `man 5 core`. The py-spy [README](https://github.com/benfred/py-spy).
 
-Optional: [Ask who is ready, or hear when it's done](16-ask-who-is-ready-or-hear-when-its-done.md), on the loops below every async runtime.
+Next: [What the processor does behind your back](16-what-the-processor-does-behind-your-back.md).

@@ -48,9 +48,13 @@ cp "$rust_target/debug/data-plane" "$work/crash/"
   status=0
   wait "$server" 2>/dev/null || status=$?
   [[ $status == 139 ]] || { echo "the null drill exited $status, not 139 (SIGSEGV)" >&2; exit 1; }
-  core=$(ls core* 2>/dev/null | head -1)
+  core=$(ls core* 2>/dev/null | head -1 || true)
   [[ -n $core ]] || { echo "the crash left no core file in $PWD" >&2; exit 1; }
-  "$gdb" -batch -ex 'bt 2' ./data-plane "$core" >backtrace.txt 2>&1
+  "$gdb" -batch -ex 'bt 2' ./data-plane "$core" >backtrace.txt 2>&1 || {
+    echo "gdb couldn't open the core:" >&2
+    cat backtrace.txt >&2
+    exit 1
+  }
   grep -Eq '^#0 .* sum_bytes \(bytes=0x0, len=[0-9]+\) at native/sum_bytes\.c:[0-9]+' backtrace.txt &&
     grep -Eq '^#1 .* klog::drill::on_frame .* at src/drill\.rs:[0-9]+' backtrace.txt || {
     echo "the backtrace doesn't name the C line under the drill:" >&2
