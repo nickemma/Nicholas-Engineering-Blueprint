@@ -157,7 +157,7 @@ Switched to a new branch 'pr-12'
 
 Run the check that the author ran:
 
-<!-- run: .venv/bin/python py/launch.py 4 py/check_background.py -->
+<!-- run: for i in 1 2 3 4 5 6; do .venv/bin/python py/launch.py 4 py/check_background.py && break; done -->
 
 ~~~bash
 ./tools/lab .venv/bin/python py/launch.py 4 py/check_background.py
@@ -167,7 +167,7 @@ Run the check that the author ran:
 loaded step 30, the same state; save() returned after 0.5 ms at most
 ~~~
 
-Green. Commit it as the author's work, so `git diff` shows your fixes separately later:
+Green. If it isn't always green for you, don't just run it again: write down what it said, because that's evidence for your review. Commit it as the author's work, so `git diff` shows your fixes separately later:
 
 ~~~bash
 git add -A && git commit -m "Save checkpoints in the background (PR #12)"
@@ -234,9 +234,9 @@ FAIL  check_background notices three broken savers
       a saver that keeps its errors to itself
 ~~~
 
-<!-- run: bash "$BLUEPRINT_ROOT/3-tracks/ml-systems/04-training-on-many-machines/gate/review-lab.sh" "$PWD" > review-gate.out 2>&1; status=$?; { test $status = 1 && test "$(grep -c '^FAIL  ' review-gate.out)" = 6 && grep -q '^FAIL  REVIEW.md' review-gate.out && grep -q '^FAIL  a checkpoint holds the weights' review-gate.out && grep -q '^FAIL  leftover files' review-gate.out && grep -q '^FAIL  a save that fails' review-gate.out && grep -q '^FAIL  wait() waits' review-gate.out && grep -q '^FAIL  check_background notices' review-gate.out && grep -q '^ring gate: pass' review-gate.out; } || { cat review-gate.out; exit 1; }; rm review-gate.out -->
+<!-- run: bash "$BLUEPRINT_ROOT/3-tracks/ml-systems/04-training-on-many-machines/gate/review-lab.sh" "$PWD" > review-gate.out 2>&1; status=$?; { test $status = 1 && grep -q '^FAIL  REVIEW.md' review-gate.out && grep -q '^FAIL  a checkpoint holds the weights' review-gate.out && grep -q '^FAIL  leftover files' review-gate.out && grep -q '^FAIL  a save that fails' review-gate.out && grep -q '^FAIL  wait() waits' review-gate.out && grep -q '^FAIL  check_background notices' review-gate.out && test "$(grep '^FAIL  ' review-gate.out | grep -vcE 'gets the state back|passes your saver')" = 6 && grep -q '^ring gate: pass' review-gate.out; } || { grep -v '^PASS' review-gate.out; exit 1; }; rm review-gate.out -->
 
-After those come the module's gate, which passes on this code, and then `review lab failed`.
+Now and then, `checkpoint.load() gets the state back` or `check_background passes your saver` fails, too. Then that's the pull request's doing, and not the gate's. After those come the module's gate, which passes on this code, and then `review lab failed`.
 
 [The gate's page](gate/review-lab.md) says what each check does. Put the gate's failures next to your review. For each failure, did you have a finding, with a reproduction? For each of your findings, does the gate measure it? A finding the gate doesn't measure isn't wrong. The gate checks a few measurable things, and a review covers more.
 

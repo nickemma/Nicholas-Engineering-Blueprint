@@ -190,11 +190,11 @@ def text_of(tokens):
     return raw.decode(errors="replace")
 
 
-def orders(model, count):
+def orders(model, count, lengths=(1, 8, 40, 90)):
     made = []
     for _ in range(count):
         prompt = [1] + [rng.randrange(260, 512) for _ in range(rng.choice((2, 15, 16, 40)))]
-        length = rng.choice((1, 8, 40, 90))
+        length = rng.choice(lengths)
         made.append((prompt, length, text_of(plain(model, prompt, length))))
     return made
 
@@ -241,7 +241,7 @@ def desk():
 
 def process():
     model = stories()
-    asked = orders(model, 12)
+    asked = orders(model, 8) + orders(model, 4, (90,))  # without long ones, nobody ever runs out of pages
     prompt = [1]
     long = text_of(plain(model, prompt, 150))
     with socket.create_server(("127.0.0.1", 0)) as free:
