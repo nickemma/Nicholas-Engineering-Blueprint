@@ -4,7 +4,7 @@
 // learner switched streaks on in Settings.
 import type { ClientCatalog } from "../lib/catalog.ts";
 import { AREA_ICONS } from "../lib/icons.ts";
-import { activeDays, streak, toggleBookmark, type LearnerState } from "../lib/learner.ts";
+import { activeDays, streak, toggleBookmark, type LearnerState, type Activity } from "../lib/learner.ts";
 import { lessonsDone, milestoneReached, moduleProgress, modulesProgress, relativeTime, routeFor, routeProgress } from "../lib/progress.ts";
 import { useCatalog } from "./catalog.ts";
 import { useHydrated, useLearner } from "./hooks.ts";
@@ -201,6 +201,8 @@ function Overall({ catalog, state }: { catalog: ClientCatalog; state: LearnerSta
 
 function Recent({ state }: { state: LearnerState }) {
   const items = state.activity.slice(0, 7);
+  // "Started" a second time is going on with it on another day.
+  const again = (a: Activity) => a.kind === "started" && state.activity.some((b) => b.url === a.url && b.at < a.at);
   return (
     <section className="card" aria-labelledby="recent">
       <div className="card-head"><div><h2 id="recent">Recent activity</h2><p>Your latest learning activity.</p></div></div>
@@ -214,7 +216,7 @@ function Recent({ state }: { state: LearnerState }) {
             <li key={`${a.kind}${a.url}${a.at}`} className={a.kind}>
               <span className="act-icon"><Icon name={ACTIVITY[a.kind]?.icon ?? "circle"} size={16} /></span>
               <div>
-                <a href={a.url}>{ACTIVITY[a.kind]?.verb ?? a.kind} “{a.title}”</a>
+                <a href={a.url}>{again(a) ? "Continued" : (ACTIVITY[a.kind]?.verb ?? a.kind)} “{a.title}”</a>
                 <span>{relativeTime(a.at)}</span>
               </div>
             </li>

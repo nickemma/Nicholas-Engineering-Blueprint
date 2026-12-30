@@ -101,7 +101,7 @@ const showToc = !isModulePage && page.headings.length > 2;
   )}
 
   <div class:list={["doc-grid", { "has-aside": isModulePage || showToc || page.siblings.length > 0 }]}>
-    <article class="doc-main">
+    <article class="doc-main" data-study={isStep ? page.title : undefined}>
       {page.index > 0 && <p class="eyebrow"><a href={page.siblings[0].url}>{page.docTitle}</a></p>}
       <div class="prose">
         {page.parts

@@ -226,6 +226,21 @@ function log(kind: ActivityKind, url: string, title: string): Activity {
 
 const hasStarted = (url: string) => getState().activity.some((a) => a.url === url && a.kind === "started");
 
+// Days count as studied by what's in the activity list. Going on with a page
+// from an earlier day must count too, so the first work of each day is written
+// down, as "started" on that day. Progress shows it as "Continued".
+const studiedToday = () => {
+  const today = localDay(new Date());
+  return getState().activity.some((a) => localDay(new Date(a.at)) === today);
+};
+const studied = (url: string, title: string): Change[] =>
+  studiedToday() ? [] : [{ table: "activity", value: log("started", url, title) }];
+
+export function recordStudy(url: string, title: string) {
+  const changes = studied(url, title);
+  if (changes.length > 0) update(["activity"], changes);
+}
+
 export function setChecks(url: string, title: string, checks: string[]) {
   const s = getState();
   const before = s.progress[url];
@@ -238,6 +253,7 @@ export function setChecks(url: string, title: string, checks: string[]) {
   const changes: Change[] = [{ table: "progress", url, value: entry }];
   if (before?.complete) changes.push({ table: "activity", value: log("reopened", url, title) });
   else if (!before && checks.length > 0 && !hasStarted(url)) changes.push({ table: "activity", value: log("started", url, title) });
+  else changes.push(...studied(url, title));
   update(["progress", "activity"], changes);
 }
 
@@ -266,7 +282,7 @@ export function recordVisit(url: string, title: string) {
   const changes: Change[] = [];
   if (!s.progress[url] && !hasStarted(url)) {
     changes.push({ table: "activity", value: log("started", url, title) });
-  }
+  } else changes.push(...studied(url, title));
   update(["last", "activity"], changes);
 }
 
@@ -289,7 +305,7 @@ export function toggleBookmark(url: string, title: string): boolean {
   return Boolean(bookmarks[url]);
 }
 
-export function setNote(url: string, body: string) {
+export function setNote(url: string, body: string, title: string) {
   const s = getState();
   const notes = { ...s.notes };
   const trimmed = body.slice(0, 20000);
@@ -297,7 +313,7 @@ export function setNote(url: string, body: string) {
   if (value) notes[url] = value;
   else delete notes[url];
   s.notes = notes;
-  update(["notes"], [{ table: "notes", url, value }]);
+  update(["notes", "activity"], [{ table: "notes", url, value }, ...studied(url, title)]);
 }
 
 // Gate evidence ------------------------------------------------------
@@ -308,6 +324,7 @@ export function recordEvidence(url: string, title: string, evidence: Omit<Eviden
   s.evidence = { ...s.evidence, [url]: value };
   const changes: Change[] = [{ table: "evidence", url, value }];
   if (value.passed) changes.push({ table: "activity", value: log("evidence", url, title) });
+  else changes.push(...studied(url, title));
   update(["evidence", "activity"], changes);
 }
 

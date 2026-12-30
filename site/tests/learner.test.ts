@@ -2,10 +2,10 @@
 // account, progress counts, the learner's route, and the gate check.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { catalog, clientCatalog } from "../src/lib/catalog.ts";
 import { checkGateOutput } from "../src/lib/gate-output.ts";
-import { emptyState, mergeStates, sameForm, streak, type LearnerState } from "../src/lib/learner.ts";
+import { activeDays, emptyState, getState, mergeStates, recordEvidence, recordStudy, recordVisit, sameForm, setChecks, setNote, streak, type LearnerState } from "../src/lib/learner.ts";
 import { milestoneReached, moduleProgress, moduleTime, nextStep, routeFor, routeProgress } from "../src/lib/progress.ts";
 
 const c = clientCatalog();
@@ -93,6 +93,33 @@ test("a new account takes this browser's onboarding; an onboarded account keeps 
   assert.equal(merged.onboarding.level, "new");
   assert.equal(merged.preferences.theme, "light");
   assert.equal(merged.preferences.showStreak, false, "missing keys fall back to the defaults");
+});
+
+test("every day somebody works counts, also when they go on with the same page", () => {
+  mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 28, 20, 0) });
+  const days = () => activeDays(getState().activity).size;
+  try {
+    recordVisit("/a/", "A");
+    setChecks("/a/", "A", ["1"]);
+    assert.equal(getState().activity.length, 1, "Monday: started once");
+    const next = () => mock.timers.setTime(Date.now() + 24 * 3600 * 1000);
+    next(); recordVisit("/a/", "A");
+    assert.equal(days(), 2, "Tuesday: opened the same lesson again");
+    recordVisit("/a/", "A");
+    assert.equal(getState().activity.length, 2, "and a second visit that day adds nothing");
+    next(); setChecks("/a/", "A", ["1", "2"]);
+    assert.equal(days(), 3, "Wednesday: the page was still open, one more step ticked");
+    next(); setNote("/a/", "note", "A");
+    assert.equal(days(), 4, "Thursday: only a note");
+    next(); recordEvidence("/g/", "Gate", { passed: false, summary: {}, output: "FAIL" });
+    assert.equal(days(), 5, "Friday: the gate didn't pass, but it was work");
+    next(); recordStudy("/e/", "Exercises");
+    assert.equal(days(), 6, "Saturday: exercises");
+    next();
+    assert.equal(days(), 6, "Sunday: nothing");
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 test("a streak counts consecutive active days ending today or yesterday", () => {

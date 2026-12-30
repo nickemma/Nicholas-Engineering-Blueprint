@@ -29,22 +29,24 @@ export default function Dashboard() {
   if (!catalog || !hydrated) return <Loading label="Loading your dashboard…" />;
 
   return (
-    <div className="split">
-      <div className="stack">
-        {!state.onboarding.done && (
-          <div className="notice">
-            <Icon name="compass" />
-            <p>Tell us your goal and experience, and the dashboard will point you at the right starting module. <a href="/welcome/">Set up your learning path</a></p>
-          </div>
-        )}
-        <ContinueCard catalog={catalog} state={state} />
-        <PathCards catalog={catalog} state={state} />
-        <TrackCards catalog={catalog} state={state} />
+    <div className="dash">
+      <div className="split">
+        <div className="stack">
+          {!state.onboarding.done && (
+            <div className="notice">
+              <Icon name="compass" />
+              <p>Tell us your goal and experience, and the dashboard will point you at the right starting module. <a href="/welcome/">Set up your learning path</a></p>
+            </div>
+          )}
+          <ContinueCard catalog={catalog} state={state} />
+          <PathCards catalog={catalog} state={state} />
+        </div>
+        <div className="stack">
+          <WeekCard state={state} />
+          <UpNext catalog={catalog} state={state} />
+        </div>
       </div>
-      <div className="stack">
-        <WeekCard state={state} />
-        <UpNext catalog={catalog} state={state} />
-      </div>
+      <TrackCards catalog={catalog} state={state} />
     </div>
   );
 }
