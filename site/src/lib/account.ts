@@ -4,6 +4,8 @@
 // account pages say so and lessons carry on with progress in this browser.
 import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 import {
+  claimLocal,
+  clearLocal,
   emptyState,
   getState,
   mergeStates,
@@ -92,7 +94,10 @@ export async function startAccounts() {
   // and check health in the background.
   let { data } = await sb.auth.getSession();
   if (data.session && sessionExpired()) {
+    // Send what the account doesn't have yet, then leave nothing behind.
+    await sync(data.session.user.id).catch(() => undefined);
     await sb.auth.signOut({ scope: "local" });
+    leave();
     localStorage.removeItem(FORGET);
     data = { session: null };
   }
@@ -115,13 +120,28 @@ export async function startAccounts() {
   });
 }
 
+async function sync(userId: string) {
+  claimLocal(userId);
+  const remote = await pull(userId);
+  const merged = mergeStates(getState(), remote);
+  replaceState(merged);
+  await pushAll(userId, merged, remote);
+  synced = true;
+}
+
+// The account has everything once a sync has worked and no change is waiting.
+// Only then can this browser's copy go. Otherwise it stays, under its owner's
+// name, and nobody else's account takes it in.
+let synced = false;
+function leave() {
+  onChange(undefined);
+  if (synced && pending.size === 0) clearLocal();
+}
+
 async function signedIn(session: Session) {
   setStatus({ kind: "signed-in", user: session.user });
   try {
-    const remote = await pull(session.user.id);
-    const merged = mergeStates(getState(), remote);
-    replaceState(merged);
-    await pushAll(session.user.id, merged, remote);
+    await sync(session.user.id);
   } catch (error) {
     console.warn("Couldn't sync with your account; progress stays in this browser for now.", error);
   }
@@ -206,7 +226,11 @@ export async function updateDisplayName(name: string) {
 export async function signOut() {
   const sb = await supabase();
   await flush();
-  await sb.auth.signOut();
+  const { error } = await sb.auth.signOut();
+  // Without a connection the library keeps the session, and the learner would
+  // only look signed out. Signing out of this device works without the network.
+  if (error) await sb.auth.signOut({ scope: "local" });
+  leave();
 }
 
 // The OAuth and email-link callback page: finish the code exchange, then go on.
@@ -262,6 +286,7 @@ export async function deleteAccount() {
   const sb = await supabase();
   onChange(undefined);
   await sb.auth.signOut({ scope: "local" });
+  clearLocal();
 }
 
 // Sync --------------------------------------------------------------------------
