@@ -41,6 +41,8 @@ python3 scripts/check_links.py
 
 The first one needs whatever the module needs. Its README says what that is.
 
+In a pull request, CI replays only the lessons that your change could break ([changed_guides.py](scripts/changed_guides.py) finds them), and checks every link. After the merge, it replays all of them.
+
 ## Rules for lessons
 
 - **Never paste a solution.** Code that a lesson teaches is in the lesson. Exercises and gates describe what must be true at the end, and not how to get there. A pull request with an answer to an exercise can't be merged, even if it's a good one.

@@ -6,6 +6,8 @@
 # Usage, from the repository root:  bash scripts/check_all.sh
 # With the name of a folder in 3-tracks, it only runs that folder's guides, and
 # with "rest" everything else. CI runs all of these parts side by side.
+# With CHANGED_SINCE set to a commit, it only replays the guides that the
+# changes since then could break. CI does this for a pull request.
 
 set -euo pipefail
 
@@ -15,7 +17,17 @@ part="${1:-}"
 failed=0
 
 echo "== lesson guides"
-python3 scripts/replay_lessons.py ${part:+"--part=$part"} || failed=1
+if [[ -n "${CHANGED_SINCE:-}" ]]; then
+  changed=$(python3 scripts/changed_guides.py "$CHANGED_SINCE" ${part:+"--part=$part"})
+  if [[ -n "$changed" ]]; then
+    mapfile -t guides <<< "$changed"
+    python3 scripts/replay_lessons.py "${guides[@]}" || failed=1
+  else
+    echo "the changes don't touch a step of these guides"
+  fi
+else
+  python3 scripts/replay_lessons.py ${part:+"--part=$part"} || failed=1
+fi
 
 if [[ -n "$part" && "$part" != rest ]]; then
   exit "$failed"
