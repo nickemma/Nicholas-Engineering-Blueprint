@@ -16,6 +16,7 @@ import RaftCluster from "../islands/RaftCluster.tsx";
 import { LandingActions } from "../app/shell.tsx";
 import { catalog } from "../lib/catalog.ts";
 import { AREA_ICONS } from "../lib/icons.ts";
+import { SITE_URL } from "../lib/seo.ts";
 import { BENCHMARKS_URL, CONTRIBUTING_URL, DISCUSSIONS_URL, FIRST_ISSUES_URL, REPO, SITE_NAME, SITE_TAGLINE } from "../lib/site.ts";
 
 const c = catalog();
@@ -25,7 +26,11 @@ const core = c.stages.find((s) => s.name === "The core")!;
 <!doctype html>
 <html lang="en">
   <head>
-    <Head title={SITE_NAME} />
+    <Head
+      title={`${SITE_NAME}: learn systems engineering by building`}
+      description="Free, hands-on lessons in systems and infrastructure engineering. Build a control plane in Go and a data plane in Rust, then storage engines, cloud networking, AI infrastructure or security."
+      data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: `${SITE_URL}/` }}
+    />
   </head>
   <body class="ui landing">
     <a class="skip" href="#main">Skip to content</a>

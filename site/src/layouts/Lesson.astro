@@ -9,10 +9,12 @@ import Head from "../components/Head.astro";
 import Notes from "../app/Notes.tsx";
 import type { Heading, Link } from "../lib/content.ts";
 import { REPO } from "../lib/links.ts";
+import { breadcrumbs } from "../lib/seo.ts";
 import { SITE_NAME } from "../lib/site.ts";
 
 interface Props {
   title: string;
+  description?: string;
   file: string;
   headings: Heading[];
   area: string;
@@ -21,7 +23,7 @@ interface Props {
   previous?: Link;
   next?: Link;
 }
-const { title, file, headings, area, module, lesson, previous, next } = Astro.props;
+const { title, description, file, headings, area, module, lesson, previous, next } = Astro.props;
 
 // Group each H3 under the H2 before it.
 const contents: { heading: Heading; children: Heading[] }[] = [];
@@ -34,7 +36,11 @@ const nextIsLesson = next && /\/lessons\//.test(next.url);
 <!doctype html>
 <html lang="en">
   <head>
-    <Head title={title} />
+    <Head
+      title={[title, module?.title].filter(Boolean).join(" · ")}
+      description={description}
+      data={breadcrumbs([{ label: area, url: "/journey/" }, ...(module ? [{ label: module.title, url: module.url }] : [])], title.replace(/^\d{2}\s+/, ""), Astro.url.pathname)}
+    />
   </head>
   <body class="ui" data-visit={title}>
     <a class="skip" href="#lesson">Skip to the lesson</a>

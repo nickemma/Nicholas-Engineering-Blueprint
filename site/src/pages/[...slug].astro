@@ -15,6 +15,8 @@ import { runsOnTags } from "../lib/hardware.ts";
 import { AREA_ICONS } from "../lib/icons.ts";
 import { REPO, urlOf } from "../lib/links.ts";
 import { gateCheckFor } from "../lib/gates.ts";
+import { describe } from "../lib/descriptions.ts";
+import { shorten } from "../lib/seo.ts";
 
 export function getStaticPaths() {
   // Lessons have their own page and layout: [...lesson].astro.
@@ -59,9 +61,13 @@ const title = page.index > 0 ? `${page.title}: ${page.docTitle}` : page.title;
 const firstLesson = isModulePage ? lessonsOf(page.url)[0] : undefined;
 const areaLabel = module ? AREAS.find((a) => a.id === module.area)?.label : undefined;
 const weeks = module?.weeks ? (module.weeks === "<1" ? "Under a week" : `${module.weeks} weeks`) : undefined;
+// Exercises, gates and self-checks have the same name in every module.
+const parent = module && !isModulePage ? module.title : crumbs.at(-2)?.url === "/library/" ? undefined : crumbs.at(-2)?.label;
+const documentTitle = parent && !isModulePage && !title.includes(parent) ? `${title} · ${parent}` : title;
+const description = isModulePage && module ? shorten(`You build: ${module.build}`) : describe(page, [page.title, parent].filter(Boolean).join(", "));
 const showToc = !isModulePage && page.headings.length > 2;
 ---
-<AppShell title={title} heading={page.title} crumbs={crumbs.slice(0, -1)} wide>
+<AppShell title={documentTitle} description={description} heading={page.title} crumbs={crumbs.slice(0, -1)} wide>
   {isModulePage && module && (
     <section class="module-head" data-steps={JSON.stringify(module.steps)}>
       <span class="module-icon"><Icon name={AREA_ICONS[module.area]} size={34} /></span>
