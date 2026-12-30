@@ -1,0 +1,10 @@
+Kafka, answers when it's in memory on all copies
+producers  records/s     half in      99% in
+        1     26,200      3.7 ms      5.2 ms
+        8     57,050     12.7 ms     38.8 ms
+       64    198,975     28.9 ms     86.7 ms
+Kafka, answers when it's on disk on all copies
+producers  records/s     half in      99% in
+        1      4,025     23.2 ms     55.7 ms
+        8     13,150     56.6 ms    117.0 ms
+       64     22,125    294.7 ms    535.0 ms

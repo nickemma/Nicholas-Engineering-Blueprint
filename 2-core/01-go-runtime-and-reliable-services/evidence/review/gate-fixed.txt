@@ -1,0 +1,38 @@
+$ bash gate/review-lab.sh ~/blueprint/switchyard   # fixed
+PASS  REVIEW.md: 4 findings (3 blocking, 1 nit), each with a location and a reproduction
+PASS  gofmt -l . lists nothing
+PASS  go vet ./...
+PASS  go test -race ./...
+PASS  a receiver that answers was told about every finished job once (100 of 100)
+the receiver now hangs; sending 1,000 jobs over 5 s
+PASS  jobs kept finishing while the receiver hung (1000 of 1000 in 5.8 s)
+PASS  the notification queue stayed within NOTIFY_QUEUE_CAPACITY (largest depth 50 of 50)
+PASS  each of the 14 requests to a hung receiver was given up within NOTIFY_TIMEOUT (longest 500 ms)
+PASS  every finished job was sent, failed or dropped, and counted (1100 = 146 sent + 14 failed + 940 dropped)
+PASS  after recovery, a new job was run and notified in 22 ms
+PASS  goroutines came back to the baseline (31 before the hang, 32 after)
+PASS  SIGTERM stopped the control plane within the grace period (1 s)
+PASS  the race detector reported nothing
+
+== the module's gate, on the same code
+PASS  gofmt -l . lists nothing
+PASS  go vet ./...
+PASS  go test -race ./...
+sending 10,000 state changes from 32 clients while workers are killed; this takes a minute or two
+sent 10000 state changes in 1.6 s: 7066 creates, 1703 repeated with the same key, 1231 cancels (999 accepted)
+settled after 22.2 s: 7066 jobs: 6067 completed, 999 cancelled, 0 failed
+PASS  every request got an expected answer
+PASS  a repeated request with the same key returned the same job
+PASS  every job reached a final state (none lost, none stuck)
+PASS  every job cancelled with 200 ended cancelled, never completed
+PASS  every completed job has exactly one effect; every other job, none
+      workers killed with SIGKILL: 16; one paused past its lease
+      jobs handed back by the reconcile loop: 10
+PASS  goroutines came back to the baseline (28 before, 28 after)
+PASS  SIGTERM stopped the control plane and every worker within the grace period (1 s)
+PASS  the race detector reported nothing
+
+gate passed
+
+review lab passed
+[exit 0]

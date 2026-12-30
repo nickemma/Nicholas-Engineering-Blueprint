@@ -1,0 +1,13 @@
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 4d2c3149b7f4f0cf-d8bc2f4d2a668af0
+peer 2: applied 279, digest 4d2c3149b7f4f0cf-d8bc2f4d2a668af0
+peer 3: applied 279, digest 4d2c3149b7f4f0cf-d8bc2f4d2a668af0
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798139280740}}
+killed leader 2 with o6's charge in flight
+o2 paid          order ticketed  payment captured  provider captured charge calls 1 from peers ['2']
+o3 declined      order cancelled payment declined  provider declined charge calls 1 from peers ['2']
+o4 too-late      order expired   payment refunded  provider refunded charge calls 7 from peers ['2', '3']
+o5 lost-reply    order ticketed  payment captured  provider captured charge calls 2 from peers ['2']
+o6 leader-killed order ticketed  payment captured  provider captured charge calls 2 from peers ['2', '3']
+every charge without a leader change came only from leader 2

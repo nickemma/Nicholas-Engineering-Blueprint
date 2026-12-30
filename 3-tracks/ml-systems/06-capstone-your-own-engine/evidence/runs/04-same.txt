@@ -1,0 +1,20 @@
+$ python3 py/compare.py build/ours-1.json build/ours-16.json
+200 of 200 answers are the same
+$ python3 py/compare.py build/ours-1.json build/theirs-1.json
+  request 0, after 201 letters: '' and ' Once upon a time, there was a little gi'
+  request 23, after 43 letters: 'said, "Mommy, can I play with your toys?' and 'took a bite of her favorite toys. Her mo'
+  request 37, after 14 letters: 'so happy and said, "Thank you, Lucy!"\nLu' and 'very happy and said, "Thank you, Lucy!"\n'
+  request 45, after 21 letters: 'went to the park to play with her friend' and 'saw a big, shiny car. She wanted to show'
+  request 54, after 168 letters: '' and ' Once upon a time, there was a little gi'
+  request 66, after 61 letters: '' and ' Once upon a time, there was a little gi'
+  request 80, after 158 letters: '' and ' Once upon a time, there was a little gi'
+  request 110, after 40 letters: '' and ' Once'
+  request 112, after 130 letters: '' and ' Once upon a time, there was a little gi'
+  request 122, after 236 letters: '' and ' Once upon a time, there was a little gi'
+  request 148, after 109 letters: '' and ' Once upon'
+  request 150, after 202 letters: '' and ' Once upon a time, there was a little gi'
+  request 168, after 157 letters: 'I want to play with you, Sammy." Sammy s' and 'Yes, I can help you." Sammy was happy to'
+  request 172, after 208 letters: '' and ' Once upon a time, there was a little gi'
+  request 175, after 152 letters: '' and ' Once upon a time, there was a little gi'
+  request 195, after 109 letters: 'it on his head and started to cry. He pu' and 'the tree in the tree and started to cry.'
+184 of 200 answers are the same

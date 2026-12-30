@@ -40,7 +40,8 @@ relative to the file the marker is in.
 
 What gets replayed is a "guide":
 - a module folder: every lessons/NN-*.md file in it, in name order, as one;
-- a single markdown file: a worked problem, worksheet, or optional exercise.
+- a single markdown file: a worked problem, worksheet, optional exercise, or
+  review lab (which continues from its module, then applies its pull request).
   You can also pass a historical guide explicitly while migrating it.
 
 Usage: python3 scripts/replay_lessons.py [--keep] [--dump] [GUIDE ...]
@@ -92,6 +93,10 @@ SINGLE_FILES = (
     "3-tracks/*/deep-dives/*/exercises.md",
     "3-tracks/shared-units/*/deep-dives/*.md",
     "2-core/*/deep-dives/*.md",
+    "2-core/*/review-lab.md",
+    "3-tracks/*/*/review-lab.md",
+    "ownership/triage-lab.md",
+    "ownership/rerun-your-gate.md",
     "2-core/deep-dives/*/deep-dives/*.md",
     "system-design/classic/*-lab.md",
     "2-core/02-python-runtime-and-honest-measurement/go-benchmark-comparison.md",
@@ -296,11 +301,17 @@ def find_guides() -> list[Path]:
     return [g for g in guides if g.resolve() not in continued]
 
 
+def part_of(guide: Path) -> str:
+    """CI runs the guides in parts, side by side: one for each folder in 3-tracks, and "rest"."""
+    return guide.parts[1] if guide.parts[0] == "3-tracks" else "rest"
+
+
 def main(args: list[str]) -> int:
     sys.stdout.reconfigure(line_buffering=True)  # CI shows each guide as it finishes
     keep = "--keep" in args
     dump = "--dump" in args
-    guides = [Path(a) for a in args if a not in ("--keep", "--dump")]
+    part = next((a.removeprefix("--part=") for a in args if a.startswith("--part=")), None)
+    guides = [Path(a) for a in args if not a.startswith("--")]
     if dump:
         for guide in guides:
             out: list[str] = []
@@ -309,6 +320,11 @@ def main(args: list[str]) -> int:
         return 0
     if not guides:
         guides = find_guides()
+    if part is not None:
+        guides = [g for g in guides if part_of(g) == part]
+        if not guides:
+            print(f"FAIL no guide belongs to the part {part!r}")
+            return 1
     results = [check(guide, keep) for guide in guides]
     return 0 if all(results) else 1
 

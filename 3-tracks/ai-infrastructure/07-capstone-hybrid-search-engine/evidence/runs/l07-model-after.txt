@@ -1,0 +1,10 @@
+== cold
+  rate     sent   p50 ms   p99 ms   p99.9 ms   max ms   failed   missing
+   100      600     16.6     42.0       58.4     58.4        0   map[]
+   150      900     59.4    172.1      205.0    205.0        0   map[meaning:106]
+   200     1200     71.3    157.8      164.1    166.4        0   map[meaning:442]
+   300     1800     44.1    175.1      215.5    233.9        9   map[meaning:956]
+   400     2400     11.4    139.5      167.0    169.0        0   map[meaning:1661]
+{"asked":27964,"denied":5360,"extra":2215,"refused":9}
+vsd MB each 122.741
+searchd MB 25.6641

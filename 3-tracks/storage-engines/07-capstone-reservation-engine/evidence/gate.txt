@@ -1,0 +1,159 @@
+== build and test
+
+running 6 tests
+......
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+?   	switchyard/metad/cmd/check-history	[no test files]
+?   	switchyard/metad/cmd/ckptcost	[no test files]
+?   	switchyard/metad/cmd/disrupt	[no test files]
+?   	switchyard/metad/cmd/hashdemo	[no test files]
+?   	switchyard/metad/cmd/metad	[no test files]
+?   	switchyard/metad/cmd/paysim	[no test files]
+?   	switchyard/metad/cmd/rebookbench	[no test files]
+?   	switchyard/metad/cmd/resbench	[no test files]
+?   	switchyard/metad/cmd/resctl	[no test files]
+?   	switchyard/metad/cmd/resload	[no test files]
+?   	switchyard/metad/cmd/schedule	[no test files]
+?   	switchyard/metad/cmd/search	[no test files]
+?   	switchyard/metad/cmd/searchbench	[no test files]
+?   	switchyard/metad/cmd/sim	[no test files]
+ok  	switchyard/metad/internal/cluster	3.092s
+ok  	switchyard/metad/internal/disrupt	1.074s
+?   	switchyard/metad/internal/inv	[no test files]
+ok  	switchyard/metad/internal/metad	1.050s
+ok  	switchyard/metad/internal/orders	1.099s
+ok  	switchyard/metad/internal/raft	1.046s
+ok  	switchyard/metad/internal/rebook	1.188s
+?   	switchyard/metad/internal/resclient	[no test files]
+ok  	switchyard/metad/internal/resv	1.197s
+ok  	switchyard/metad/internal/ring	1.263s
+ok  	switchyard/metad/internal/schedule	1.072s
+ok  	switchyard/metad/internal/search	1.468s
+ok  	switchyard/metad/internal/sim	3.303s
+ok  	switchyard/metad/internal/simnet	1.051s
+ok  	switchyard/metad/internal/wal	1.280s
+== recovery
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 2bb0a58cc07e5a0a-eb091368bec3acbf
+peer 2: applied 279, digest 2bb0a58cc07e5a0a-eb091368bec3acbf
+peer 3: applied 279, digest 2bb0a58cc07e5a0a-eb091368bec3acbf
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140159197}}
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 0fa9828500a4d9ab-f03a8fb64e0cc3b9
+peer 2: applied 279, digest 0fa9828500a4d9ab-f03a8fb64e0cc3b9
+peer 3: applied 279, digest 0fa9828500a4d9ab-f03a8fb64e0cc3b9
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140167824}}
+peer 1: applied 354, digest cdc382950089c738-2b0f0fc28727c268
+peer 2: applied 354, digest cdc382950089c738-2b0f0fc28727c268
+peer 3: applied 354, digest cdc382950089c738-2b0f0fc28727c268
+checkpoint 320: identical on all three peers {'inventory.json': '2cb1204f71f0e8dd', 'orders.json': '01196801e37f8a25'}
+after restart: all three at applied 369, digest 8e2a29f970462002-906054cae5281325
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 4d2c3149b7f4f0cf-d8bc2f4d2a668af0
+peer 2: applied 279, digest 4d2c3149b7f4f0cf-d8bc2f4d2a668af0
+peer 3: applied 279, digest 4d2c3149b7f4f0cf-d8bc2f4d2a668af0
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798139280740}}
+killed leader 2 with o6's charge in flight
+o2 paid          order ticketed  payment captured  provider captured charge calls 1 from peers ['2']
+o3 declined      order cancelled payment declined  provider declined charge calls 1 from peers ['2']
+o4 too-late      order expired   payment refunded  provider refunded charge calls 7 from peers ['2', '3']
+o5 lost-reply    order ticketed  payment captured  provider captured charge calls 2 from peers ['2']
+o6 leader-killed order ticketed  payment captured  provider captured charge calls 2 from peers ['2', '3']
+every charge without a leader change came only from leader 2
+loaded 274 legs
+booked o1 through leader 1; the retried hold answered ticketed
+peer 1: applied 279, digest 75da7b0417a46108-6cfacf9fbb017cdf
+peer 2: applied 279, digest 75da7b0417a46108-6cfacf9fbb017cdf
+peer 3: applied 279, digest 75da7b0417a46108-6cfacf9fbb017cdf
+peer 2: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798139294697}}
+killed leader 1
+cut off leader 2
+partition: cut-off peer 2 answered the write with 409 and searched at applied 551, then 551
+killed leader 3
+480 orders by 24 buyers in 15.939s: map[cancelled:29 expired:16 refused:300 ticketed:135]
+hold latency p50 197.4 ms, p99 904.3 ms, max 969.2 ms
+F0003: 126 ticketed + 0 available = booking limit 126
+F0004: 126 ticketed + 0 available = booking limit 126
+F0005: 126 ticketed + 0 available = booking limit 126
+final orders: 29 cancelled/declined, 16 expired/refunded, 300 offered/none, 135 ticketed/captured
+no held orders, no open payments; captured 216700.00 = owed by tickets; all three peers at applied 1645
+loaded 274 legs
+booked o1 through leader 1; the retried hold answered ticketed
+peer 1: applied 279, digest 1833c67e8c88071a-e0584e3bf8d535e2
+peer 2: applied 279, digest 1833c67e8c88071a-e0584e3bf8d535e2
+peer 3: applied 279, digest 1833c67e8c88071a-e0584e3bf8d535e2
+peer 2: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140221358}}
+partition: cut-off peer 1 answered the write with 409 and searched at applied 279, then 279
+== disruption service
+loaded 274 legs
+booked o1 through leader 1; the retried hold answered ticketed
+peer 1: applied 279, digest 915e001489cbf353-f9cf1744935a1d49
+peer 2: applied 279, digest 915e001489cbf353-f9cf1744935a1d49
+peer 3: applied 279, digest 915e001489cbf353-f9cf1744935a1d49
+peer 2: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140239203}}
+ticketed 1186 two-leg orders (2936 pax); 14 refused by a class limit
+a client's rebook: POST /res answered 400, POST /ops without the token 403
+published ops-dxb-1 key=DXB partition=0 offset=0
+the service died after 10 rebookings (exit 71), before committing the offset
+before the restart: applied 3876: 15 flights late, 51 orders (127 pax) still stranded
+   31 stranded orders have a flight with room, such as o1164 on F0166
+restarted: ops-dxb-1: 15 flights late, 51 orders (127 pax) stranded; moved 31 orders (73 pax) in 1 rounds, 0 refused and replanned, 20 orders (54 pax) left without a seat; handled in 503ms, 12.682s after it was published
+after the restart: applied 3908: 15 flights late, 20 orders (54 pax) still stranded
+all 274 legs: ticketed + available = booking limit; 1201 orders
+published ops-dxb-1 key=DXB partition=0 offset=1
+the same event again: ops-dxb-1: 15 flights late, 20 orders (54 pax) stranded; moved 0 orders (0 pax) in 1 rounds, 0 refused and replanned, 20 orders (54 pax) left without a seat; handled in 30ms, 105ms after it was published
+digest unchanged by the duplicate: 793847d7e2d0f51f-d337ff4affd7debb (applied 3908 -> 3909)
+== negative controls
+negative control: wall clock in apply -> two replicas applied the same log and disagree
+negative control: restore without verify -> a corrupted checkpoint was restored
+negative control: client settles its own payment -> accepted true, want false
+negative control: ops without the token -> want 403
+negative control: rebook without a seat check -> want a refusal for C
+negative control: one change per save -> invalid persisted suffix
+negative control: restore forgets the expiry index -> seed 1
+negative control: leader alone is a majority -> the cut-off peer acknowledged a write
+negative control: side effect in apply -> charged by peers
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 4beaa8629c234589-86cd06512eadc6d3
+peer 2: applied 279, digest 4beaa8629c234589-86cd06512eadc6d3
+peer 3: applied 279, digest 4beaa8629c234589-86cd06512eadc6d3
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140372189}}
+group commit: 600 offer+hold+cancel cycles, 32 clients: 220/s, p50 122.98ms, p99 229.46ms, max 237ms; 7.1 entries per save
+negative control: no group commit -> 32 clients shared too few saves
+negative control: offset committed before handling -> stranded orders have a flight with room
+== benchmarks (no race detector, release Rust)
+loaded 274 legs
+booked o1 through leader 1; the retried hold answered ticketed
+peer 1: applied 279, digest 3d80083ed52cb653-83680ba60e80c05a
+peer 2: applied 279, digest 3d80083ed52cb653-83680ba60e80c05a
+peer 3: applied 279, digest 3d80083ed52cb653-83680ba60e80c05a
+peer 2: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140515035}}
+ticketed 1186 two-leg orders (2936 pax); 14 refused by a class limit
+search on the leader: 8000 searches, 8 clients: 5310/s, p50 1.06ms, p99 5.35ms, max 20ms
+search on the follower: 8000 searches, 8 clients: 6282/s, p50 890µs, p99 3.85ms, max 6ms
+hold on F0003: 200 offer+hold+cancel cycles, 1 clients: 32/s, p50 28.18ms, p99 52.6ms, max 86ms; 1.0 entries per save
+hold on F0003: 800 offer+hold+cancel cycles, 8 clients: 82/s, p50 91.58ms, p99 173.99ms, max 228ms; 1.9 entries per save
+hold on F0003: 1600 offer+hold+cancel cycles, 32 clients: 221/s, p50 128.56ms, p99 296.75ms, max 302ms; 6.8 entries per save
+stopped follower 2; 400 offer+hold+cancel cycles, 8 clients: 95/s, p50 82.58ms, p99 158.06ms, max 165ms
+follower 2 restarted and caught up in 0.27 s; over its life it fetched 3 checkpoints and installed 3
+leader's last checkpoint: index=12836 bytes=494610+1387398 in=60.866ms
+published ops-dxb-1 key=DXB partition=0 offset=0
+rebook: ops-dxb-1: 15 flights late, 61 orders (149 pax) stranded; moved 41 orders (95 pax) in 1 rounds, 0 refused and replanned, 20 orders (54 pax) left without a seat; handled in 169ms, 2.44s after it was published
+all 274 legs: ticketed + available = booking limit; 4201 orders
+every benchmark target met: search_rate 1000, search_p99 0.025, per_save 2.0, catch_up 5.0, rebook 3.0
+gate: all passed

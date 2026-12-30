@@ -1,0 +1,17 @@
+--- peer 1 ---
+recovered peer=1 bytes=0
+listening peer=1
+
+--- peer 2 ---
+recovered peer=2 bytes=0
+listening peer=2
+elected peer=2 term=2
+persist before sending: invalid persisted suffix at index 288
+
+--- peer 3 ---
+recovered peer=3 bytes=0
+listening peer=3
+elected peer=3 term=1
+persist before sending: invalid persisted suffix at index 287
+
+subprocess.TimeoutExpired: Command '['.../bin/disrupt', '-peers', ..., 'seed']' timed out after 180 seconds

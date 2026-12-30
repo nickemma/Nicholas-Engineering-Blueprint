@@ -1,0 +1,57 @@
+"""quiet.py DATABASE: sends the calls that are worth waking somebody for, and nothing twice."""
+import json
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+import rules
+
+HERE = Path(__file__).parent
+KNOWN = ("/srv/backup", "/srv/new-version/setup")  # our own programs. Only root can change them
+SYSTEM = ("/bin/",)  # and what they start has to come from here
+LEVELS = ["high", "medium", "low"]
+AGAIN = 24 * 3600  # seconds until the same call may be sent again
+AT_MOST = 5  # calls at once. Nobody reads more than that at night
+
+
+def thin(records: list[dict]) -> list[dict]:
+    """What the store doesn't need: an event that says the same as an earlier one of this process."""
+    seen, kept = set(), []
+    for r in records:
+        same = (r.get("pid"), r.get("start"), r["kind"], r.get("what"), r.get("writes"))
+        if "pid" not in r or same not in seen:
+            kept.append(r)
+        seen.add(same)
+    return kept
+
+
+def known(chain: str | None) -> bool:
+    """One of our programs has started this one, and nothing strange came between them."""
+    programs = (chain or "").split(" > ")
+    ours = [i for i, p in enumerate(programs) if p in KNOWN]
+    return bool(ours) and all(p.startswith(SYSTEM) for p in programs[ours[-1] + 1 :])
+
+
+def messages(db: sqlite3.Connection, memory: Path, now: float | None = None) -> list[str]:
+    """The texts to send now. The memory is a file with what was sent before, and when."""
+    now = now or time.time()
+    sent = json.loads(memory.read_text()) if memory.exists() else {}
+    calls = [c for c in rules.calls(rules.alarms(db)) if not known(c[0]["chain"])]
+    calls.sort(key=lambda c: LEVELS.index(c[0]["level"]))
+    new = []
+    for call in calls:
+        key = f"{call[0]['rule']} {call[0]['chain']} {call[0]['what']}"
+        if now - sent.get(key, 0) > AGAIN:
+            new.append((key, call))
+    # Only what somebody gets to see counts as sent. The rest comes next time.
+    sent |= {key: now for key, _ in new[:AT_MOST]}
+    memory.write_text(json.dumps(sent))
+    texts = [f"{c[0]['level']}: {c[0]['title']} (event {c[0]['number']}, {c[0]['kind']} {c[0]['what'] or ''})" for _, c in new]
+    if len(texts) > AT_MOST:
+        texts = [*texts[:AT_MOST], f"and {len(texts) - AT_MOST} more"]
+    return texts
+
+
+if __name__ == "__main__":
+    print("\n".join(messages(sqlite3.connect(sys.argv[1]), HERE / "sent.json")) or "nothing new")

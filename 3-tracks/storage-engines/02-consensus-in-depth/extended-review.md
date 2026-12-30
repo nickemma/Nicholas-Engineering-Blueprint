@@ -69,6 +69,32 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 08 | Why does 2PC block, and what does presumed abort decide? | | |
 | 08 | When would you choose a saga, and what do you give up? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** One of your three peers has a bad disk. Each sync takes 200 ms, where the others need 4. What do your clients notice?
+
+<details>
+<summary>One good answer</summary>
+
+It depends on who leads. If the slow one is a follower, hardly anything: the leader and the quick follower are a majority, and nobody waits for the third. If it leads, every write waits for its disk.
+
+So nobody complains, until an election makes it the leader. And there's a hidden cost: if one of the *quick* ones fails, every majority includes the slow disk. On paper you survive one failure. In fact you survive it at a fiftieth of the speed. Replace the disk, and watch how long each peer takes to save, not only whether it's alive. [lesson 04](lessons/04-protect-a-healthy-majority.md) for what decides who leads.
+
+</details>
+
+**2.** A transfer between two shards uses prepared transactions. The coordinator is gone, and nobody can bring it back before tomorrow. What's happening on the shards, and would a saga have been better?
+
+<details>
+<summary>One good answer</summary>
+
+Both shards have promised to be able to commit, so they hold their locks. In the [evidence](evidence/README.md), another transaction that wanted the same row failed with `55P03`. Everyone who touches these accounts waits until tomorrow, or until a person decides by hand. That's dangerous, because the coordinator may have recorded another decision.
+
+A saga would hold no locks. But the debit would be visible while the credit is missing, and somebody would have to undo it if the second step never works. So ask what's worse here: accounts that nobody can touch, or a sum that's wrong for a while. For seats and orders it's often the first, and for a balance sheet the second. [lesson 09](lessons/09-recover-a-cross-shard-transfer.md)
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

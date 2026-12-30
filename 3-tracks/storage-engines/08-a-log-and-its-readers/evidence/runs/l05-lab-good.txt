@@ -1,0 +1,2 @@
+offset 19 is safe
+sent 20, killed 6 times, found 20, 0 of them twice

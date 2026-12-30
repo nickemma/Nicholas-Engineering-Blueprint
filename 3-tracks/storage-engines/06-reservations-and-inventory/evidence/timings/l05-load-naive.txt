@@ -1,0 +1,6 @@
+floor: 197.0 µs per round trip to cat
+load: 274 flights, 15553 round trips in 5.299s (340.7 µs each)
+floor: 206.3 µs per round trip to cat
+load: 568 flights, 31368 round trips in 12.11s (386.1 µs each)
+floor: 206.6 µs per round trip to cat
+load: 868 flights, 48476 round trips in 20.135s (415.4 µs each)

@@ -1,0 +1,14 @@
+$ git switch -c on-call && git apply --check inherited.patch && git apply inherited.patch && rm inherited.patch && git status --short
+Switched to a new branch 'on-call'
+ M .gitignore
+ M cmd/metad/main.go
+ M cmd/ship-gateway/main.go
+ M internal/edge/gateway.go
+ M internal/edge/gateway_test.go
+ M internal/edge/policy.go
+ M internal/metad/runtime.go
+ M internal/raft/node.go
+ M ops/pki.sh
+?? cmd/ship-load/
+?? ops/triage/
+[exit 0]

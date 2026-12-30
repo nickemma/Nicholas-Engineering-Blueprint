@@ -4,7 +4,7 @@
 
 Lesson 09's kernel took a page of CUDA C++: thread indices, a loop that strides by the block size, a warp shuffle, a slot per warp in shared memory, two barriers, and a C++ wrapper with a build behind it. A lot of the GPU code in AI infrastructure isn't written that way any more. `torch.compile` turns PyTorch code into Triton kernels for NVIDIA GPUs, and serving engines such as vLLM keep some of their kernels in Triton beside the CUDA ones.
 
-In Triton you write what one block does to a whole block of values, and the compiler decides which thread holds which value, how wide each load is, and how the sum crosses threads. That's less code, but every one of those choices is now made where you can't see it, and they decide the speed. In this lesson you'll write RMSNorm in Triton, check it with lesson 08's check without a GPU, then read what the compiler made of it for the L4 and compare it with your CUDA kernel, line for line.
+In Triton you write what one block does to a whole block of values, and the compiler decides which thread holds which value, how wide each load is, and how the sum crosses threads. That's less code, but every one of those choices is now made where you can't see it, and they decide the speed. In this lesson you'll write RMSNorm in Triton, check it with lesson 08's check without a GPU, then read what the compiler made of it for the T4 and compare it with your CUDA kernel, line for line.
 
 ## The mental model
 
@@ -152,15 +152,15 @@ rms_norm_triton on cpu: float16  12 cases, largest error 0.83 ulp
 rms_norm_triton on cpu: bfloat16 12 cases, largest error 0.99 ulp
 ~~~
 
-The same 36 cases as lesson 08: three dtypes, four shapes, three layouts. They pass, so the indexing, the masks and the order of the arithmetic are right. That's all the interpreter can say. Each program ran on its own, in NumPy, so nothing in it tells you what the L4 will run.
+The same 36 cases as lesson 08: three dtypes, four shapes, three layouts. They pass, so the indexing, the masks and the order of the arithmetic are right. That's all the interpreter can say. Each program ran on its own, in NumPy, so nothing in it tells you what the T4 will run.
 
-### Step 4. Compile it for the L4, without a GPU
+### Step 4. Compile it for the T4, without a GPU
 
 A launch compiles the kernel for the arguments in front of it. With no GPU you can't launch, but you can call the compiler directly, and give it the facts a launch would. Create `py/triton_inspect.py`:
 
 <!-- file: py/triton_inspect.py -->
 ~~~python
-"""Compile lab::rms_norm_triton's kernel for the L4 (sm_89), with no GPU.
+"""Compile lab::rms_norm_triton's kernel for the T4 (sm_75), with no GPU.
 
 A launch compiles the kernel for what it learns from the arguments: their
 types, and which pointers and integers are multiples of 16. This script gives
@@ -186,7 +186,7 @@ signature = {"x_ptr": "*bf16", "w_ptr": "*bf16", "y_ptr": "*bf16", "x_row_stride
 multiple_of_16 = [0, 1, 2] + ([3, 4, 5] if args.n % 16 == 0 else [])
 attrs = {(i,): [["tt.divisibility", 16]] for i in multiple_of_16}
 source = ASTSource(fn=rms_norm_kernel, signature=signature, constexprs={"BLOCK": block}, attrs=attrs)
-kernel = compile(source, target=GPUTarget("cuda", 89, 32), options={"num_warps": warps, "enable_fp_fusion": True})
+kernel = compile(source, target=GPUTarget("cuda", 75, 32), options={"num_warps": warps, "enable_fp_fusion": True})
 
 out = Path("build-triton") / f"n{args.n}"
 out.mkdir(parents=True, exist_ok=True)
@@ -197,7 +197,7 @@ print(f"n={args.n}: BLOCK={block}, {warps} warps, {block // (32 * warps)} values
       f"{kernel.metadata.shared} bytes of shared memory -> {out}")
 ~~~
 
-`GPUTarget("cuda", 89, 32)` is the L4: compute capability 8.9, 32 threads to a warp. `tt.divisibility` 16 is the fact a launch passes for each pointer and integer that's a multiple of 16. The build goes in `build-triton/`, which lesson 00's `/build-*/` line in `.gitignore` already covers.
+`GPUTarget("cuda", 75, 32)` is the T4: compute capability 7.5, 32 threads to a warp. `tt.divisibility` 16 is the fact a launch passes for each pointer and integer that's a multiple of 16. The build goes in `build-triton/`, which lesson 00's `/build-*/` line in `.gitignore` already covers.
 
 <!-- run: .venv/bin/python py/triton_inspect.py | grep -q '16 values a thread, 32 bytes' -->
 
@@ -251,36 +251,36 @@ TB=.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin
 ~~~text
 $ TB=.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin
 $ ./tools/lab $TB/cuobjdump -res-usage build-triton/n4096/rms_norm.cubin | grep REG
-  REG:39 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:408 TEXTURE:0 SURFACE:0 SAMPLER:0
+  REG:36 STACK:0 SHARED:0 LOCAL:0 CONSTANT[0]:408 TEXTURE:0 SURFACE:0 SAMPLER:0
 $ ./tools/lab $TB/nvdisasm -c build-triton/n4096/rms_norm.cubin 2>/dev/null | grep -E '(LDG|STG|SHFL|STS|LDS|BAR|MUFU|EXIT)[. ]'
-        /*0150*/              @!P1 LDG.E.128 R8, [R2.64] ;
-        /*0160*/              @!P0 LDG.E.128 R4, [R2.64+0x1000] ;
-        /*0480*/                   SHFL.BFLY PT, R2, R3, 0x10, 0x1f ;
-        /*04b0*/                   SHFL.BFLY PT, R5, R2, 0x8, 0x1f ;
-        /*04e0*/                   SHFL.BFLY PT, R4, R7, 0x4, 0x1f ;
-        /*0510*/                   SHFL.BFLY PT, R5, R8, 0x2, 0x1f ;
-        /*0530*/                   SHFL.BFLY PT, R4, R9, 0x1, 0x1f ;
-        /*0560*/                   STS [R36], R21 ;
-        /*0570*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
-        /*05a0*/              @!P1 LDG.E.128 R4, [R2.64] ;
-        /*05b0*/              @!P0 LDG.E.128 R8, [R2.64+0x1000] ;
-        /*0640*/                   LDS R20, [R20] ;
-        /*0690*/                   MUFU.RCP R2, R27 ;
-        /*06a0*/                   SHFL.BFLY PT, R21, R20, 0x4, 0x1f ;
-        /*06d0*/                   SHFL.BFLY PT, R36, R21, 0x2, 0x1f ;
-        /*06f0*/                   SHFL.BFLY PT, R25, R36, 0x1, 0x1f ;
-        /*0740*/                   MUFU.SQRT R25, R2 ;
-        /*07d0*/                   MUFU.RCP R21, R25 ;
-        /*0bd0*/              @!P1 STG.E.128 [R2.64], R4 ;
-        /*0c00*/               @P0 EXIT ;
-        /*0c10*/                   STG.E.128 [R2.64+0x1000], R20 ;
-        /*0c20*/                   EXIT ;
+        /*0140*/              @!P1 LDG.E.128.SYS R8, [R18] ;
+        /*0150*/              @!P0 LDG.E.128.SYS R4, [R18+0x1000] ;
+        /*0470*/                   SHFL.BFLY PT, R5, R4, 0x10, 0x1f ;
+        /*0490*/                   SHFL.BFLY PT, R6, R5, 0x8, 0x1f ;
+        /*04c0*/                   SHFL.BFLY PT, R7, R6, 0x4, 0x1f ;
+        /*04e0*/                   SHFL.BFLY PT, R7, R8, 0x2, 0x1f ;
+        /*0530*/                   SHFL.BFLY PT, R10, R9, 0x1, 0x1f ;
+        /*0550*/                   STS [R30], R27 ;
+        /*0560*/                   BAR.SYNC 0x0 ;
+        /*0570*/              @!P1 LDG.E.128.SYS R4, [R28] ;
+        /*05a0*/              @!P0 LDG.E.128.SYS R8, [R28+0x1000] ;
+        /*0620*/                   LDS.U R3, [R3] ;
+        /*0690*/                   MUFU.RCP R31, R31 ;
+        /*06a0*/                   SHFL.BFLY PT, R30, R3, 0x4, 0x1f ;
+        /*06d0*/                   SHFL.BFLY PT, R27, R30, 0x2, 0x1f ;
+        /*06f0*/                   SHFL.BFLY PT, R32, R27, 0x1, 0x1f ;
+        /*0740*/                   MUFU.SQRT R30, R32 ;
+        /*07b0*/                   MUFU.RCP R30, R30 ;
+        /*1100*/              @!P1 STG.E.128.SYS [R2], R4 ;
+        /*1170*/               @P0 EXIT ;
+        /*1180*/                   STG.E.128.SYS [R2+0x1000], R12 ;
+        /*1190*/                   EXIT ;
 ~~~
 
 Put it beside lesson 09's machine code:
 
 - **Loads.** `LDG.E.128` loads 16 bytes, where lesson 09's `LDG.E.U16` loaded 2. A warp's load covers 512 neighbouring bytes: 16 sectors per request, against lesson 09's 2. The second load of each pair is `+0x1000`, 4096 bytes on: the second run of 8 values.
-- **x once.** There are four loads in all. The first two are `x`. The two after the barrier are `w`, and the compiler moved them up, so they're on their way while the sum finishes. `x` is never loaded again: it stays in registers. That's most of the 39 registers, against lesson 09's 16.
+- **x once.** There are four loads in all. The first two are `x`. The two after the barrier are `w`, and the compiler moved them up, so they're on their way while the sum finishes. `x` is never loaded again: it stays in registers. That's most of the 36 registers, against lesson 09's 14.
 - **The sum.** `SHFL.BFLY` is a butterfly: each lane swaps with the lane `offset` away, so after five steps every lane holds the warp's total, not just lane 0. Each warp writes its total to shared memory (`STS`), and after one barrier every warp reads all 8 back (`LDS`) and finishes with three more butterfly steps, one for each halving of 8. Every thread ends up with the total, so there's no second barrier and no slot for it. Lesson 09's kernel needed 10 `SHFL.DOWN` and two barriers.
 - **The arithmetic.** `MUFU` is the special function unit: `MUFU.RCP` for the division by `n`, `MUFU.SQRT`, then `MUFU.RCP` for `1 / sqrt`. Those are hardware approximations.
 
@@ -289,7 +289,7 @@ How approximate? Compare the PTX for the square root and the divisions with less
 ~~~bash
 grep -oE '(sqrt|div|rcp)\.[a-z0-9.]+' build-triton/n4096/rms_norm.ptx | sort | uniq -c
 NV=.cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin
-./tools/lab $NV/nvcc -arch=sm_89 -O3 -ptx -o build-cuda/inspect.ptx csrc/inspect.cu
+./tools/lab $NV/nvcc -arch=sm_75 -O3 -ptx -o build-cuda/inspect.ptx csrc/inspect.cu
 grep -oE '(sqrt|div|rcp)\.[a-z0-9.]+' build-cuda/inspect.ptx | sort | uniq -c
 ~~~
 
@@ -298,14 +298,14 @@ $ grep -oE '(sqrt|div|rcp)\.[a-z0-9.]+' build-triton/n4096/rms_norm.ptx | sort |
       2 div.full.f32
       1 sqrt.approx.ftz.f32
 $ NV=.cuda-tools/lib/python3.12/site-packages/nvidia/cu13/bin
-$ ./tools/lab $NV/nvcc -arch=sm_89 -O3 -ptx -o build-cuda/inspect.ptx csrc/inspect.cu
+$ ./tools/lab $NV/nvcc -arch=sm_75 -O3 -ptx -o build-cuda/inspect.ptx csrc/inspect.cu
 $ grep -oE '(sqrt|div|rcp)\.[a-z0-9.]+' build-cuda/inspect.ptx | sort | uniq -c
       4 div.rn.f32
       4 rcp.rn.f32
       4 sqrt.rn.f32
 ~~~
 
-nvcc's are `.rn`: correctly rounded, as IEEE 754 defines them. It only uses the fast forms if you ask, with `--use_fast_math`. Triton's `tl.sqrt` is documented as a fast square root, and its `/` on floats is `div.full.f32`, which NVIDIA's PTX guide puts within 2 ulps. `tl.sqrt_rn` and `tl.div_rn` give the correctly rounded forms when you need them. For bfloat16 output, an ulp or two of float32 is far below what rounding to bfloat16 throws away. For float32 output, it can show up in the check's largest error. The interpreter did this arithmetic in NumPy, correctly rounded, so step 3 couldn't see it. The check on the L4 will.
+nvcc's are `.rn`: correctly rounded, as IEEE 754 defines them. It only uses the fast forms if you ask, with `--use_fast_math`. Triton's `tl.sqrt` is documented as a fast square root, and its `/` on floats is `div.full.f32`, which NVIDIA's PTX guide puts within 2 ulps. `tl.sqrt_rn` and `tl.div_rn` give the correctly rounded forms when you need them. For bfloat16 output, an ulp or two of float32 is far below what rounding to bfloat16 throws away. For float32 output, it can show up in the check's largest error. The interpreter did this arithmetic in NumPy, correctly rounded, so step 3 couldn't see it. The check on the T4 can.
 
 ### Step 5. When the facts change
 
@@ -326,9 +326,9 @@ n=4100: BLOCK=8192, 16 warps, 16 values a thread, 16384 bytes of shared memory -
 n=65536: BLOCK=65536, 16 warps, 128 values a thread, 64 bytes of shared memory -> build-triton/n65536
 $ TB=.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin
 $ for n in 4096 4100 65536; do echo "n=$n:" $(./tools/lab $TB/nvdisasm -c build-triton/n$n/rms_norm.cubin 2>/dev/null | grep -oE '(LDG|STG|LDL|STL)[.A-Z0-9]*|BAR\.SYNC' | sort | uniq -c); done
-n=4096: 1 BAR.SYNC 4 LDG.E.128 2 STG.E.128
-n=4100: 3 BAR.SYNC 32 LDG.E.U16 16 STG.E.U16
-n=65536: 1 BAR.SYNC 32 LDG.E.128 35 LDL.LU 16 STG.E.128 35 STL
+n=4096: 1 BAR.SYNC 4 LDG.E.128.SYS 2 STG.E.128.SYS
+n=4100: 3 BAR.SYNC 32 LDG.E.U16.SYS 16 STG.E.U16.SYS
+n=65536: 1 BAR.SYNC 32 LDG.E.128.SYS 38 LDL.LU 16 STG.E.128.SYS 38 STL
 $ grep -E '#blocked1? =|convert_layout' build-triton/n4100/rms_norm.ttgir | sed 's/ loc(.*//'
 #blocked = #ttg.blocked<{sizePerThread = [8], threadsPerWarp = [32], warpsPerCTA = [16], order = [0]}>
 #blocked1 = #ttg.blocked<{sizePerThread = [1], threadsPerWarp = [32], warpsPerCTA = [16], order = [0]}>
@@ -336,9 +336,9 @@ $ grep -E '#blocked1? =|convert_layout' build-triton/n4100/rms_norm.ttgir | sed 
 ~~~
 
 - **n = 4100.** BLOCK rounds up to 8192, so almost half the lanes are masked off. Each row starts 8200 bytes after the last, and 8200 isn't a multiple of 16, so the compiler can't prove 8 neighbouring values are 16-byte aligned. Every load is 2 bytes now: 16 for `x` and 16 for `w` per thread. For the store it chose a second layout, `#blocked1`, one value per thread, so a warp's 32 stores land on 64 neighbouring bytes. `convert_layout` moves the values into it through 16 KiB of shared memory, and that costs two more barriers. Four extra values in a row changed the whole kernel.
-- **n = 65536.** 128 values a thread. 16 warps of 32 threads at 128 registers each is 65,536 registers, the whole register file of one of the L4's SMs, and the row doesn't fit. `STL` and `LDL` are **spills**: values parked in local memory, which lives in device memory, behind the caches. A kernel for any row length loops over the row in chunks of BLOCK, as lesson 09's did, and reads `x` twice.
+- **n = 65536.** 128 values a thread. 16 warps of 32 threads at 128 registers each is 65,536 registers, the whole register file of one of the T4's SMs, and the row doesn't fit. `STL` and `LDL` are **spills**: values parked in local memory, which lives in device memory, behind the caches. A kernel for any row length loops over the row in chunks of BLOCK, as lesson 09's did, and reads `x` twice.
 
-### Step 6. On the L4
+### Step 6. On the T4
 
 `.venv-gpu` already has Triton 3.9.0, because its PyTorch requires it. The first launch compiles the kernel, plus a small C launcher built with the machine's C compiler, and caches both in `~/.triton/cache`. Check it on the GPU:
 
@@ -346,9 +346,14 @@ $ grep -E '#blocked1? =|convert_layout' build-triton/n4100/rms_norm.ttgir | sed 
 .venv-gpu/bin/python py/check_rms.py --device cuda --op rms_norm_triton
 ~~~
 
-> **Not measured yet.** This step needs the L4. Lesson 13 runs it, and its output goes here.
+~~~text
+$ .venv-gpu/bin/python py/check_rms.py --device cuda --op rms_norm_triton
+rms_norm_triton on cuda: float32  12 cases, largest error 2.00 ulp
+rms_norm_triton on cuda: float16  12 cases, largest error 0.87 ulp
+rms_norm_triton on cuda: bfloat16 12 cases, largest error 0.68 ulp
+~~~
 
-Compare the float32 largest error with the interpreter's 1.99 ulps. Two things can move it: the approximate square root and divisions from step 4, and the GPU adding the row in a different order.
+The float32 largest error is 2.00 ulps, against the interpreter's 1.99. Two things could have moved it: the approximate square root and divisions from step 4, and the GPU adding the row in a different order. Between them, they changed almost nothing.
 
 Add it to lesson 09's benchmark, with a row length you can choose. In `py/bench_cuda.py`:
 
@@ -402,9 +407,24 @@ Before you run it, write down two predictions. At 4096, Triton should be at leas
 .venv-gpu/bin/python py/bench_cuda.py --n 4100
 ~~~
 
-> **Not measured yet.** This step needs the L4. Lesson 13 runs it, and its output goes here.
+~~~text
+$ .venv-gpu/bin/python py/bench_cuda.py
+Tesla T4: x is 8192 x 4096 bfloat16, at least 134 MB moved per call
+  torch F.rms_norm       0.778 ms   172.5 GB/s
+  lab block per row      1.456 ms    92.2 GB/s
+  lab thread per row    10.916 ms    12.3 GB/s
+  lab triton             0.713 ms   188.4 GB/s
+$ .venv-gpu/bin/python py/bench_cuda.py --n 4100
+Tesla T4: x is 8192 x 4100 bfloat16, at least 134 MB moved per call
+  torch F.rms_norm       0.827 ms   162.5 GB/s
+  lab block per row      1.503 ms    89.4 GB/s
+  lab thread per row     7.191 ms    18.7 GB/s
+  lab triton             0.768 ms   174.9 GB/s
+~~~
 
-Check both predictions against the rates. Where one fails, step 5's counts are where to look first.
+The first prediction holds, and by a lot: 0.71 ms against 1.46, twice as fast.
+
+The second is harder to judge. Triton lost 8% and your block-per-row kernel 3%. That looks like a yes. But in our two earlier sessions, that kernel once lost 23% and once *won* 14%. Lesson 11 showed how much the clock does to it. So a difference of a few percent says nothing here, and we'd call this one not confirmed. What we can say: even with 2-byte loads, twice as many lanes as values, and two more barriers, Triton's kernel stays the fastest of the four. Step 5 looked much worse than it was.
 
 Last, profile it with lesson 11's counters. In `py/profile_rms.py`:
 
@@ -426,18 +446,57 @@ import rms_triton  # noqa: F401  (registers lab::rms_norm_triton)
     "triton": lambda: torch.ops.lab.rms_norm_triton(x, w, EPS),
 ~~~
 
-<!-- run: python3 -m py_compile py/profile_rms.py -->
+and the same two lines in `py/clocks.py`:
+
+<!-- edit: py/clocks.py -->
+~~~python
+import lab_ops  # noqa: F401  (loads the operators)
+~~~
+~~~python
+import lab_ops  # noqa: F401  (loads the operators)
+import rms_triton  # noqa: F401  (registers lab::rms_norm_triton)
+~~~
+
+<!-- edit: py/clocks.py -->
+~~~python
+    "thread_per_row": lambda: torch.ops.lab.rms_norm_thread_per_row(x, w, EPS),
+~~~
+~~~python
+    "thread_per_row": lambda: torch.ops.lab.rms_norm_thread_per_row(x, w, EPS),
+    "triton": lambda: torch.ops.lab.rms_norm_triton(x, w, EPS),
+~~~
+
+<!-- run: python3 -m py_compile py/profile_rms.py py/clocks.py -->
 
 Predict first. `x` is 8192 × 4096 bfloat16, 67.1 MB, which is 2,097,152 sectors of 32 bytes. Each row also reads all of `w`, the same amount again in total. Your block-per-row kernel reads `x` twice and `w` once: 6,291,456 sectors, at 2 per request. Triton reads each once: 4,194,304 sectors, at 16 per request, so 262,144 requests against 3,145,728. Bytes from device memory should be close to lesson 11's best case, 67.1 MB, since `w` stays in cache.
 
 ~~~bash
 M=dram__bytes_read.sum,dram__bytes_write.sum,l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum,l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum
-ncu --nvtx --nvtx-include "triton/" --launch-count 1 --section SpeedOfLight --metrics $M .venv-gpu/bin/python py/profile_rms.py
+K='Device 0|__bytes|__t_|Frequency|Cycles  |DRAM Throughput|Compute|Duration|ERR'
+ncu --nvtx --nvtx-include "triton/" --launch-count 1 --section SpeedOfLight --metrics $M .venv-gpu/bin/python py/profile_rms.py | grep -E "$K"
 ~~~
 
-> **Not measured yet.** This step needs the L4. Lesson 13 runs it, and its output goes here.
+~~~text
+$ M=dram__bytes_read.sum,dram__bytes_write.sum,l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum,l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum
+$ K='Device 0|__bytes|__t_|Frequency|Cycles  |DRAM Throughput|Compute|Duration|ERR'
+$ ncu --nvtx --nvtx-include "triton/" --launch-count 1 --section SpeedOfLight --metrics $M .venv-gpu/bin/python py/profile_rms.py | grep -E "$K"
+  rms_norm_kernel (8192, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 7.5
+    dram__bytes_read.sum                                  Mbyte        75.35
+    dram__bytes_write.sum                                 Mbyte        74.21
+    l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                  262,144
+    l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum       sector    4,194,800
+    DRAM Frequency                  Ghz         4.94
+    SM Frequency                    Ghz         1.59
+    Elapsed Cycles                cycle      901,697
+    DRAM Throughput                   %        83.79
+    Duration                         us       564.99
+    SM Active Cycles              cycle   879,525.15
+    Compute (SM) Throughput           %        13.06
+~~~
 
-Check the sectors, the requests and the sectors per request against the predictions, and the bytes from memory against lesson 11's block-per-row result.
+All of it as predicted: 262,144 requests, 16.00 sectors each, and 75 MB read from memory.
+
+Now put it beside your kernel from lesson 11. Both read about the same number of bytes from memory. Triton needs 0.90 million cycles where yours needs 1.19, and gets 84% of the peak bandwidth instead of 64%. Two things are different: twelve times fewer requests, because each one carries 16 bytes a thread, and no second read of `x`. Which of the two matters more? We didn't separate them. You could: write 16-byte loads into your CUDA kernel, or keep the values in registers, one at a time, and measure each.
 
 ## Break it
 
@@ -487,7 +546,7 @@ The masked-off lanes are zeros, so the sum is still right. The mean divides it b
 
 ## Check it
 
-Without a GPU: the interpreter passes all 36 cases. The compile for 4096 gives 8 warps, 16 values a thread, 32 bytes of shared memory, 39 registers, and four `LDG.E.128`. The compile for 4100 falls back to `LDG.E.U16`, and the one for 65536 spills. Dividing by BLOCK fails only the `(3, 7)` cases. On the L4, in lesson 13: the check passes on `cuda`, both benchmark runs are recorded, and the counters are set beside the predictions from step 6, each marked as confirmed or not, and why.
+Without a GPU: the interpreter passes all 36 cases. The compile for 4096 gives 8 warps, 16 values a thread, 32 bytes of shared memory, 36 registers, and four `LDG.E.128`. The compile for 4100 falls back to `LDG.E.U16`, and the one for 65536 spills. Dividing by BLOCK fails only the `(3, 7)` cases. On the T4, in lesson 13: the check passes on `cuda`, both benchmark runs are recorded, and the counters are set beside the predictions from step 6, each marked as confirmed or not, and why.
 
 **Explain it:** What is a Triton program, and what does it correspond to in CUDA? Who decides which thread holds which value, and where can you see the decision? Why does the Triton kernel read `x` once when lesson 09's read it twice, and what does that cost? What's the difference between `SHFL.DOWN` and `SHFL.BFLY`, and why does it save a barrier? Why did a row of 4100 values lose the 16-byte loads? What is a register spill? What can the interpreter check, and what can't it? Why can float32 errors on the GPU differ from the interpreter's? Why did dividing by BLOCK pass every power-of-two shape?
 

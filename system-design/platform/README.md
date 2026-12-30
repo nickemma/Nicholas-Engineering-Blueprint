@@ -26,7 +26,7 @@ For platform and developer-infrastructure roles. A platform is a product whose u
 - Measures of success: lead time, deployment frequency, change failure rate.
 </details>
 
-**Built in:** [Kubernetes and delivery](../../3-tracks/shared-units/kubernetes-and-delivery/README.md) (Helm, promotion by digest, a controller).
+**Built in:** [Let other teams ship by themselves](../../3-tracks/shared-units/kubernetes-and-delivery/deep-dives/let-other-teams-ship.md) (a small one for 30 teams), [Kubernetes and delivery](../../3-tracks/shared-units/kubernetes-and-delivery/README.md) (Helm, promotion by digest, a controller).
 
 ## 2. A feature-flag service
 

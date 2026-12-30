@@ -79,6 +79,21 @@ Close the lessons. Without notes:
 3. Start 10 goroutines that each send their number on a channel, then receive and sum all ten in `main`, without a deadlock and without `time.Sleep`.
 4. Write a counter type that 1,000 goroutines can increment safely, and prove it with `-race`.
 
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+The log is 200 GB now, and your analyser may use 512 MB. At the same time, somebody wants a count for each path, and the paths contain user IDs. Which of the two is the problem?
+
+<details>
+<summary>One good answer</summary>
+
+Not the size of the file. The analyser reads line by line, and used 11 MiB for a log of 62 MiB. The version that reads everything at once needed 224 MiB for it ([evidence](evidence/README.md)). With 200 GB, the good one takes longer, and doesn't grow.
+
+The counts do grow. A map has one entry for every *different* path, and with user IDs in them there may be millions. So count the pattern instead, `/users/{id}`, and check with a real log how many different ones are left. Before you add a map, ask what its keys can be. [lesson 11](lessons/11-streaming-a-large-log.md), and [lesson 04](lessons/04-slices-and-maps.md) for maps.
+
+</details>
+
 ## After the extensions
 
 If you did [Extend what you built](exercises.md#extend-what-you-built), answer these out loud or in writing, as you would to a reviewer:

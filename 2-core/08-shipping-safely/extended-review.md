@@ -46,6 +46,21 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 05 | SLI, SLO, error budget, burn rate: define each with Switchyard's numbers | | |
 | 05 | Why two windows per alert, and why was the page still firing after recovery? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+The private key of the *writer* turned up in a chat. Its certificate is valid for another 20 hours, and your gateway has no way to revoke a certificate. What do you do in the next ten minutes?
+
+<details>
+<summary>One good answer</summary>
+
+The gateway asks two questions: who are you, and may you do this? You can't change the first answer today, because the certificate is genuine. So change the second one: take `urn:switchyard:writer` out of the policy. The stolen key can still connect, and may do nothing.
+
+The real writer needs a new key and a new *name*, and the policy gets that name. With the old name, you'd let the thief back in as well. Then look at what the old identity did since the leak. And afterwards: is a day too long for a certificate, and why was a key somewhere that it could be copied from? [lesson 02](lessons/02-model-the-trust-boundary.md) for the two questions, [lesson 03](lessons/03-issue-certificates-and-require-mtls.md) for certificates.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

@@ -98,6 +98,23 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 10 | What do virtual nodes fix? What can and can't fix a hot key? | | |
 | 10 | When a cache server stopped, which keys moved, and why only those? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+Your three metadata peers are in London. The traffic from Lagos has just gone up tenfold, and Lagos is 180 ms away, there and back. The clients there hold leases and read through the log. What do you change?
+
+<details>
+<summary>One good answer</summary>
+
+**Reads.** A read through the log costs a client in Lagos 180 ms, however quickly London agrees with itself. Moving one peer to Lagos doesn't change that. If the leader is in London, the question still travels. If it's in Lagos, every commit needs an answer from London. So ask which reads must be exact. Those keep paying. The others can read a copy in Lagos that says how old it is.
+
+**Leases.** Each renewal takes 180 ms, and one may get lost, so a lease of a second is far too short. Something like ten seconds, renewed every three, survives two failures in a row. It also helps against the tenfold load, because every renewal is an entry in the log. The price: when a client dies, its lease blocks the others for up to ten seconds.
+
+**What stays:** the token. A longer lease makes a sleeping owner rarer, and never impossible. [lesson 07](lessons/07-run-three-real-processes.md) for reads, [lesson 09](lessons/09-fence-a-worker-that-outlives-its-lease.md) for leases and tokens.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

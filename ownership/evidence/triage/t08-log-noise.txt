@@ -1,0 +1,6 @@
+$ grep -c "TLS handshake error" run/gateway.log; grep -m 2 "TLS handshake error" run/gateway.log; grep -n "dev/tcp" ops/triage/up.sh
+64
+2026/12/22 22:19:00 http: TLS handshake error from 127.0.0.1:49992: EOF
+2026/12/22 22:19:00 http: TLS handshake error from 127.0.0.1:50000: EOF
+55:  (exec 3<>"/dev/tcp/${GATEWAY_ADDR%:*}/${GATEWAY_ADDR#*:}") 2>/dev/null || true
+[exit 0]

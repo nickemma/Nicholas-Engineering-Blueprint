@@ -1,0 +1,80 @@
+[
+  {
+    "what": "a build in the cage can reach the network",
+    "file": "cage.sh",
+    "now": "docker run --rm --network none",
+    "then": "docker run --rm --network bridge"
+  },
+  {
+    "what": "a build in the cage can change the source",
+    "file": "cage.sh",
+    "now": "\"$source:$at:ro\"",
+    "then": "\"$source:$at:rw\""
+  },
+  {
+    "what": "a stranger's job can reach the network",
+    "file": "ci/runner.py",
+    "now": "\"--network\", \"none\"",
+    "then": "\"--network\", \"bridge\""
+  },
+  {
+    "what": "a stranger's job writes into the real cache",
+    "file": "ci/runner.py",
+    "now": "shutil.copytree(self.cache, Path(folder) / \"cache\")",
+    "then": "self.cache"
+  },
+  {
+    "what": "papers from next year are fine",
+    "file": "gatekeeper.py",
+    "now": "if not 0 <= now - paper[\"signed\"] <=",
+    "then": "if not now - paper[\"signed\"] <="
+  },
+  {
+    "what": "the version with the repair still counts as broken",
+    "file": "known.py",
+    "now": "number(version) >= number(event[\"fixed\"])",
+    "then": "number(version) > number(event[\"fixed\"])"
+  },
+  {
+    "what": "a library changes without a new number, and that's no news",
+    "file": "news.py",
+    "now": "if old.get(name) == (version, checksum):",
+    "then": "if old.get(name, (\"\",))[0] == version:"
+  },
+  {
+    "what": "a model file that can't be read is fine",
+    "file": "models/peek.py",
+    "now": "strange = [f\"can't read it: {type(e).__name__}\"]",
+    "then": "strange = []"
+  },
+  {
+    "what": "two tensors may lie on top of each other",
+    "file": "models/weights.py",
+    "now": "if any(a[1] != b[0]",
+    "then": "if any(a[1] < b[0]"
+  },
+  {
+    "what": "a model that nobody stands behind is loaded",
+    "file": "models/lock.py",
+    "now": "raise ValueError(\"nobody stands behind this model\")",
+    "then": "print(\"nobody stands behind this model\")"
+  },
+  {
+    "what": "a tool may get new inputs and nobody reads them",
+    "file": "tools/approve.py",
+    "now": "json.dumps(tool, sort_keys=True)",
+    "then": "json.dumps(tool[\"description\"])"
+  },
+  {
+    "what": "the agent opens every page that it reads about",
+    "file": "agent/guards.py",
+    "now": "READS = {\"order\", \"letter\"}",
+    "then": "READS = {\"order\", \"letter\", \"page\"}"
+  },
+  {
+    "what": "the guard remembers only the last person",
+    "file": "agent/guards.py",
+    "now": "self.owners.add(owner)",
+    "then": "self.owners = {owner}"
+  }
+]

@@ -125,10 +125,13 @@ export function upNext(catalog: ClientCatalog, state: LearnerState, from: NextSt
 
 export function milestoneReached(milestone: Milestone, catalog: ClientCatalog, state: LearnerState): boolean {
   if (milestone.modules.length === 0) {
-    // "Your track": the chosen track's capstone (its last module) is done.
+    // "Your track": one of the chosen track's capstones is done. A track
+    // may offer several; without one marked, its last module is the capstone.
     const track = catalog.tracks.find((t) => t.id === state.onboarding.track);
-    const capstone = track?.modules.at(-1);
-    return capstone ? moduleProgress(catalog.modules[capstone], state).status === "done" : false;
+    if (!track) return false;
+    const marked = track.modules.filter((id) => /\/\d+-capstone-/.test(id));
+    const capstones = marked.length > 0 ? marked : track.modules.slice(-1);
+    return capstones.some((id) => moduleProgress(catalog.modules[id], state).status === "done");
   }
   return milestone.modules.every((id) => moduleProgress(catalog.modules[id], state).status === "done");
 }

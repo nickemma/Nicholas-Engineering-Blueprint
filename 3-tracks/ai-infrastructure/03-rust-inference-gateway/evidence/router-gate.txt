@@ -1,0 +1,50 @@
+    Checking switchyard-inference v0.1.0 (workspace))
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
+   Compiling switchyard-inference v0.1.0 (workspace))
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.78s
+     Running tests/placement.rs (target/debug/build/switchyard-inference/976d40fe49eef50a/out/placement-976d40fe49eef50a)
+
+running 5 tests
+test a_prompt_is_known_as_far_as_it_agrees ... ok
+test a_prompt_that_was_never_read_is_not_remembered ... ok
+test a_queue_can_cost_more_than_a_prefix_saves ... ok
+test an_empty_slot_is_better_than_someone_elses_document ... ok
+test round_robin_forgets_what_prefix_finds ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/router.rs (target/debug/build/switchyard-inference/8ea294bb8ac43121/out/router-8ea294bb8ac43121)
+
+running 5 tests
+test a_request_without_a_tenant_is_refused ... ok
+test a_slot_is_free_again_when_its_client_leaves ... ok
+test only_the_same_tenant_may_reuse_a_prompt ... ok
+test the_gateway_says_whose_request_it_is ... ok
+test a_dead_replica_is_passed_over ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+2 replicas with 4 slots, 6 documents, 3 at once
+               read   first token p50     p95     took
+  round-robin    56%           2.5 s   5.6 s    366 s
+  least-busy     52%           2.2 s   4.5 s    316 s
+  prefix         31%           0.2 s   3.9 s    228 s
+  least-work     31%           0.2 s   2.5 s    215 s
+8 replicas with 4 slots, 24 documents, 12 at once
+               read   first token p50     p95     took
+  round-robin    90%           2.8 s   5.0 s    122 s
+  least-busy     89%           2.8 s   4.5 s    117 s
+  prefix         45%           2.2 s   4.3 s     80 s
+  least-work     48%           2.3 s   2.8 s     74 s
+2 replicas with 3 slots, 3 documents and pastes, 2 at once
+               read   first token p50     p95     took
+  round-robin    63%           2.0 s   3.5 s    449 s
+  least-busy     58%           2.0 s   2.5 s    393 s
+  prefix         47%           2.0 s   3.5 s    392 s
+  least-work     48%           2.0 s   2.5 s    361 s
+negative control: tenants share a fingerprint -> found another tenant's prompt
+negative control: evicting is free -> threw out a document to save a short wait
+negative control: a queue is free -> queued behind a prefix
+negative control: an unread prompt is remembered -> remembered a prompt that wasn't read
+negative control: the first tenant pays for everybody -> the gateway named the wrong tenant
+router gate: pass

@@ -1,0 +1,29 @@
+-- v1 to v2
+took 2.2 s
+1000 requests: p50 1.6 ms, p99 2.3 ms, slowest 7.1 ms
+    559  v2
+    441  v1
+-- back to v1, and every request takes a second
+took 2.8 s
+350 requests: p50 1002.6 ms, p99 1004.1 ms, slowest 1023.5 ms
+    255  v1
+     95  v2
+-- v3, which never works
+web  4 of 4 ready  6632c790
+  web-45puwj  7e0d9d66  c  ready     127.0.1.3:20002  
+  web-4nzftc  7e0d9d66  a  ready     127.0.1.1:20003  
+  web-azfqcs  7e0d9d66  a  ready     127.0.1.1:20004  
+  web-gveppn  7e0d9d66  b  ready     127.0.1.2:20003  
+  web-myxzzd  6632c790  b  starting  127.0.1.2:20004  
+took 3.1 s
+1000 requests: p50 1.6 ms, p99 2.2 ms, slowest 8.1 ms
+   1000  v1
+-- back to v1
+took 0.4 s
+600 requests: p50 1.6 ms, p99 2.1 ms, slowest 2.6 ms
+    600  v1
+-- v2, and orchd dies halfway
+took 3.8 s
+1400 requests: p50 1.6 ms, p99 2.4 ms, slowest 3.7 ms
+    816  v2
+    584  v1

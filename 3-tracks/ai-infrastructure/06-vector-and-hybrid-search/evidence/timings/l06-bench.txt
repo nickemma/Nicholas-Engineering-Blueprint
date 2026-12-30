@@ -1,0 +1,3 @@
+119961 posts indexed in 3.4 s
+233341 different words, 9884109 postings, 21.7 MB, 2.20 bytes each
+p50 1.83 ms, p99 4.02 ms, 264587 postings read per query

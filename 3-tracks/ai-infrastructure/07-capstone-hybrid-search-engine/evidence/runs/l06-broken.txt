@@ -1,0 +1,5 @@
+BROKEN: post 68: found version 4, confirmed 11, missing ['shard 0']
+BROKEN: post 148: found version 3, confirmed 9, missing ['shard 0']
+BROKEN: post 148: found version 3, confirmed 9, missing ['shard 0']
+BROKEN: post 52: found version 7, confirmed 0, missing ['shard 0']
+436 promises broken

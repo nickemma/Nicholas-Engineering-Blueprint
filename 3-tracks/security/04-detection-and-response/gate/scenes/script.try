@@ -1,0 +1,3 @@
+# Nothing from /tmp is started. A shell only reads something there.
+echo 'echo hello' > /tmp/helper.sh
+attack su ada -c 'sh /tmp/helper.sh'

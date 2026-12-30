@@ -1,0 +1,18 @@
+  10615 answers held to a confirmed change
+   1299 changes confirmed
+    236 files started by leaders
+      6 freeze copy
+      4 freeze copy and leader
+      4 freeze leader
+      5 kill copy
+      4 kill copy and leader
+      1 kill front
+      5 kill leader
+      2 kill model
+  15758 searches answered
+    342 searches refused
+   1386 without: latest of shard
+     52 without: meaning
+  10581 without: shard
+   1881 writes sent again
+every promise was kept

@@ -22,7 +22,7 @@ test("the catalog reads the route, stages, tracks and milestones from JOURNEY.md
   assert.equal(full.stages[1].modules.length, 8);
   assert.ok(full.tracks.length >= 3);
   for (const track of full.tracks) assert.ok(track.modules.length > 0, `${track.title} has modules`);
-  assert.equal(full.capstones.length, full.tracks.length);
+  for (const track of full.tracks) assert.ok(full.capstones.some((cap) => cap.track === track.title), `${track.title} has a capstone`);
   assert.ok(full.milestones.some((m) => m.modules.length > 1), 'a milestone names two modules ("Core 08 and …")');
   assert.ok(full.install.length > 0);
   for (const module of Object.values(full.modules)) {

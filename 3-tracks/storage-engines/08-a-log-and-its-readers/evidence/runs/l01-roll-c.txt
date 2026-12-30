@@ -1,0 +1,8 @@
+openat(AT_FDCWD, "00000000000000000000.log", O_RDWR|O_CREAT|O_EXCL|O_APPEND|O_CLOEXEC, 0666) = 4
+openat(AT_FDCWD, ".", O_RDONLY|O_CLOEXEC) = 5
+fsync(5)                                = 0
+openat(AT_FDCWD, "00000000000000000000.index.tmp", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 5
+fdatasync(5)                            = 0
+rename("00000000000000000000.index.tmp", "00000000000000000000.index") = 0
+openat(AT_FDCWD, "00000000000000149797.log", O_RDWR|O_CREAT|O_EXCL|O_APPEND|O_CLOEXEC, 0666) = 5
+openat(AT_FDCWD, ".", O_RDONLY|O_CLOEXEC) = 6

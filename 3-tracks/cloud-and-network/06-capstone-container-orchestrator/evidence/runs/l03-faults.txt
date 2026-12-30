@@ -1,0 +1,4 @@
+orchd was away for 3 s, and 4 of 4 replicas are still the same
+node a died with 2 of them, and 4 were ready elsewhere after 2.3 s
+node b died with 2 of them, and 4 were ready elsewhere after 2.3 s
+node c died with 2 of them, and 4 were ready elsewhere after 2.3 s

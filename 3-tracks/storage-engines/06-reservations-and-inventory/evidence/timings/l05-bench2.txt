@@ -1,0 +1,6 @@
+floor: 206.2 µs per round trip to cat
+load: 868 flights, 48476 round trips in 15.225s (314.1 µs each)
+search only  81729 queries/s  p50     8.1 µs  p99    71.3 µs  max   428.1 µs  0.0 round trips/query  2384 itineraries
+per leg       1395 queries/s  p50   614.6 µs  p99  2688.9 µs  max  3542.9 µs  2.4 round trips/query  2364 itineraries
+batched       3992 queries/s  p50   316.5 µs  p99   503.7 µs  max  1126.2 µs  0.7 round trips/query  2364 itineraries
+per-leg and batched kept the same itineraries

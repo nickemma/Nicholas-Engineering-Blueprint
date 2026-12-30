@@ -1,0 +1,4 @@
+$ ss -tn "( dport = :7070 )" | awk "NR > 1 {print \$1}" | sort | uniq -c
+      3 ESTAB
+     18 SYN-SENT
+[exit 0]

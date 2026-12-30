@@ -1,0 +1,30 @@
+$ 
+nc -lk 127.0.0.1 7070 > /dev/null &
+nc_pid=$!
+NOTIFY_URL=http://127.0.0.1:7070/events NOTIFY_TIMEOUT=500ms bin/switchyard > /tmp/cp.log 2> /tmp/cp.err &
+sleep 0.5
+bin/worker > /tmp/worker.log 2>&1 &
+sleep 1
+go run ./cmd/loadjobs -rate 100 -for 5s -job 1ms > /dev/null
+sleep 5
+kill $nc_pid
+sleep 2
+curl -s localhost:8080/metrics | grep -E "^(go_goroutines|notify_)"
+kill -QUIT "$(pgrep -x switchyard)"; sleep 0.5
+grep -c "notify.go:120" /tmp/cp.err
+awk "/^goroutine /{b=\"\"} {b=b \$0 \"\\n\"} /notify.go:120/{printf \"%s\", b; exit}" /tmp/cp.err | sed "s/ fp=.*//; s/ gp=[^ ]* m=[^ ]*//"
+go_goroutines 42
+notify_failed_total 500
+notify_queue_depth 0
+notify_sent_total 0
+17
+goroutine 54 [chan send]:
+runtime.gopark(0x1b8fdbdc4da0?, 0x1b8fdbdc4da8?, 0x0?, 0x0?, 0x1b8fdbdc4f28?)
+	/usr/local/go/src/runtime/proc.go:474 +0xca
+runtime.chansend(0x1b8fdbd804d0, 0x1b8fdbdc4fc0, 0x1, 0xa60f2e?)
+	/usr/local/go/src/runtime/chan.go:283 +0x3fc
+runtime.chansend1(0x122b2e8?, 0x1b8fdbb1000b?)
+	/usr/local/go/src/runtime/chan.go:161 +0x17
+switchyard/internal/notify.(*Notifier).send.func1()
+	/home/ada/blueprint/switchyard/internal/notify/notify.go:120 +0x1ce
+[exit 0]

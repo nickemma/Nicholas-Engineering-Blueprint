@@ -21,8 +21,11 @@ export type AreaId =
   | "core"
   | "shared-units"
   | "ai-infrastructure"
+  | "ml-systems"
+  | "data-infrastructure"
   | "storage-engines"
   | "cloud-and-network"
+  | "security"
   | "deep-dives"
   | "dsa"
   | "system-design"
@@ -34,8 +37,11 @@ export const AREAS: { id: AreaId; label: string }[] = [
   { id: "core", label: "Core" },
   { id: "shared-units", label: "Shared units" },
   { id: "ai-infrastructure", label: "AI infrastructure" },
+  { id: "ml-systems", label: "ML systems" },
+  { id: "data-infrastructure", label: "Data infrastructure" },
   { id: "storage-engines", label: "Storage engines" },
   { id: "cloud-and-network", label: "Cloud and network" },
+  { id: "security", label: "Security" },
   { id: "deep-dives", label: "Deep dives" },
   { id: "dsa", label: "DSA" },
   { id: "system-design", label: "System design" },
@@ -65,9 +71,10 @@ export interface CatalogModule {
   onRoute: boolean; // in JOURNEY.md's route tables
   lessons: CatalogLesson[];
   // Pages that count towards finishing the module: its lessons, then its
-  // exercises, self-check and gate; or the page itself when it has none (a DSA
+  // review lab, exercises, self-check and gate; or the page itself when it has none (a DSA
   // pattern, a maths guide).
   steps: string[];
+  reviewLab?: string;
   exercises?: string;
   selfCheck?: string;
   gateUrl?: string;
@@ -170,7 +177,7 @@ function areaOf(id: string): AreaId {
   if (/^2-core\/deep-dives|^3-tracks\/[^/]+\/deep-dives/.test(id)) return "deep-dives";
   if (id.startsWith("2-core")) return "core";
   if (id.startsWith("3-tracks/shared-units")) return "shared-units";
-  for (const area of ["ai-infrastructure", "storage-engines", "cloud-and-network"] as const) {
+  for (const area of ["ai-infrastructure", "ml-systems", "data-infrastructure", "storage-engines", "cloud-and-network", "security"] as const) {
     if (id.startsWith(`3-tracks/${area}`)) return area;
   }
   if (id.startsWith("dsa")) return "dsa";
@@ -201,9 +208,9 @@ function moduleFrom(id: string, stop: Stop | undefined, stage: string): CatalogM
   ];
   const counted = lessons.filter((lesson) => lesson.number > 0 || lessons.length === 1);
   // JOURNEY.md, "What done means for a module": the gate passes, one exercise is
-  // finished, and you can explain it (self-check). Those pages count as steps
-  // after the lessons.
-  const finishing = [optional("exercises.md"), optional("self-check.md"), optional("gate/README.md")].filter((u): u is string => Boolean(u));
+  // finished, you can explain it (self-check), and the review lab passes where
+  // there is one. Those pages count as steps after the lessons.
+  const finishing = [optional("review-lab.md"), optional("exercises.md"), optional("self-check.md"), optional("gate/README.md")].filter((u): u is string => Boolean(u));
   const runsOn = RUNS_ON[id] ?? AREA_RUNS_ON[areaOf(id)];
   if (!runsOn) throw new Error(`catalog: ${id} has no entry in src/lib/hardware.ts (what it needs to run)`);
   return {
@@ -221,6 +228,7 @@ function moduleFrom(id: string, stop: Stop | undefined, stage: string): CatalogM
     onRoute: Boolean(stop),
     lessons,
     steps: counted.length > 0 || finishing.length > 0 ? [...counted.map((lesson) => lesson.url), ...finishing] : [url],
+    reviewLab: optional("review-lab.md"),
     exercises: optional("exercises.md"),
     selfCheck: optional("self-check.md"),
     gateUrl: optional("gate/README.md"),
@@ -262,7 +270,7 @@ function build(): Catalog {
 
   // Off the route: deep dives with lessons, DSA patterns, design areas, maths
   // guides and ownership.
-  const deepDives = ["2-core/deep-dives/c-for-rust-programmers", "3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda"]
+  const deepDives = ["2-core/deep-dives/a-help-desk", "2-core/deep-dives/c-for-rust-programmers", "3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda"]
     .filter((id) => fs.existsSync(path.join(ROOT, id, "README.md")));
   for (const id of deepDives) modules[id] = moduleFrom(id, undefined, "Deep dives");
   const practice = {
@@ -288,7 +296,7 @@ function build(): Catalog {
       title: line.title,
       url: urlOf(line.file),
       weeks: line.weeks,
-      needs: line.needs.map((need) => {
+      needs: line.needs.filter((need) => need !== "none").map((need) => {
         const found = byTitle(need);
         if (!found) throw new Error(`JOURNEY.md: ${line.title} needs "${need}", which isn't a shared unit`);
         return found;

@@ -1,0 +1,18 @@
+offset 0 is safe
+offset 1 is safe
+offset 2 is safe
+broker 1: 879d1136b87f90b2
+broker 2: 879d1136b87f90b2
+broker 3: 879d1136b87f90b2
+== broker 3 is frozen
+after 2 s the producer has no answer
+a reader sees 3 records
+offset 3 is safe after 2.0 s
+a reader sees 4 records
+== broker 1 dies, and its disk is lost
+   offset  records  epoch  sequence   bytes  first record
+        0        1      1         0      68  ada = 1
+        1        1      1         1      68  ben = 2
+        2        1      1         2      68  cat = 3
+        3        1      1         0      68  dan = 4
+next offset 4, 1 segments

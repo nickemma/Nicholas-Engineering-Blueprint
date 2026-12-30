@@ -1,0 +1,49 @@
+$ bash gate/review-lab.sh ~/blueprint/switchyard   # blocking
+PASS  REVIEW.md: 4 findings (3 blocking, 1 nit), each with a location and a reproduction
+PASS  gofmt -l . lists nothing
+PASS  go vet ./...
+FAIL  go test -race ./...
+      --- FAIL: TestEnqueueNeverWaits (91.86s)
+          notify_test.go:109: 1000 Enqueue calls took 1m31.762111833s; a slow receiver is slowing callers down
+      FAIL
+      FAIL	switchyard/internal/notify	92.160s
+      FAIL
+PASS  a receiver that answers was told about every finished job once (100 of 100)
+the receiver now hangs; sending 1,000 jobs over 5 s
+FAIL  jobs keep finishing while the receiver hangs
+      81 of 1000 jobs completed in 15.5 s. A notification must never hold up a job.
+PASS  the notification queue stayed within NOTIFY_QUEUE_CAPACITY (largest depth 50 of 50)
+PASS  each of the 34 requests to a hung receiver was given up within NOTIFY_TIMEOUT (longest 500 ms)
+PASS  every finished job was sent, failed or dropped, and counted (1100 = 1066 sent + 34 failed + 0 dropped)
+PASS  after recovery, a new job was run and notified in 22 ms
+PASS  goroutines came back to the baseline (31 before the hang, 32 after)
+PASS  SIGTERM stopped the control plane within the grace period (1 s)
+PASS  the race detector reported nothing
+
+== the module's gate, on the same code
+PASS  gofmt -l . lists nothing
+PASS  go vet ./...
+FAIL  go test -race ./...
+      --- FAIL: TestEnqueueNeverWaits (92.27s)
+          notify_test.go:109: 1000 Enqueue calls took 1m32.164398409s; a slow receiver is slowing callers down
+      FAIL
+      FAIL	switchyard/internal/notify	92.553s
+      FAIL
+sending 10,000 state changes from 32 clients while workers are killed; this takes a minute or two
+sent 10000 state changes in 1.6 s: 7071 creates, 1674 repeated with the same key, 1255 cancels (1025 accepted)
+settled after 22.8 s: 7071 jobs: 6046 completed, 1025 cancelled, 0 failed
+PASS  every request got an expected answer
+PASS  a repeated request with the same key returned the same job
+PASS  every job reached a final state (none lost, none stuck)
+PASS  every job cancelled with 200 ended cancelled, never completed
+PASS  every completed job has exactly one effect; every other job, none
+      workers killed with SIGKILL: 16; one paused past its lease
+      jobs handed back by the reconcile loop: 11
+PASS  goroutines came back to the baseline (29 before, 28 after)
+PASS  SIGTERM stopped the control plane and every worker within the grace period (1 s)
+PASS  the race detector reported nothing
+
+gate failed
+
+review lab failed
+[exit 1]

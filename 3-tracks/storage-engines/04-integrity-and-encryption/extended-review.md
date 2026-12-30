@@ -30,6 +30,21 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 04 | What does CRC-32C protect against, and what doesn't it? | | |
 | 04 | Why isn't a hash chain enough, and what does a witness add? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+A customer leaves, and demands that all of their data is deleted, also in backups and in old files that you can't change any more. You also keep a tamper-evident log. How do you do it?
+
+<details>
+<summary>One good answer</summary>
+
+Each tenant has a key of its own, and values are encrypted before they reach the WAL. So you delete the *key*. The bytes stay in files and backups, and nobody can read them again. That works only if the key itself isn't in the same backups, so find out where its copies are.
+
+The audit log is harder. Take an entry out, and every later root and proof stops fitting. That's what it's for. The way out had to be chosen before: only metadata from a fixed list goes in, and no personal data. If a name got in anyway, you have to choose between two duties, and that's a question for a lawyer. [lesson 02](lessons/02-encrypt-before-writing-the-wal.md) for keys, [lesson 03](lessons/03-append-events-before-offset-commit.md) for what may enter the log, [lesson 04](lessons/04-check-a-signed-merkle-root.md) for the roots.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

@@ -1,0 +1,6 @@
+[
+  {"what": "a client without the check of the address", "now": "d.client.Get(", "then": "(&http.Client{Timeout: 3 * time.Second}).Get("},
+  {"what": "a cache that forgets what's after the \"?\"", "now": "who + \" \" + from.String()\n", "then": "from.Host + from.Path\n"},
+  {"what": "a limit that believes Content-Length", "now": "len(data) > fetchLimit {", "then": "answer.ContentLength > fetchLimit {"},
+  {"what": "a file that's written before its name is checked", "now": "\tif strings.HasPrefix(name, \".\")", "then": "\tos.WriteFile(filepath.Join(d.results, who, name), data, 0o600)\n\tif strings.HasPrefix(name, \".\")"}
+]

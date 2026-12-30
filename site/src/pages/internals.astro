@@ -1,0 +1,112 @@
+---
+// "Architecture & Internals": how the lessons are tested, how the gates and the
+// simulations work, and what none of that proves. Written as a design doc.
+// The numbers are counted from the files while the site is built.
+import fs from "node:fs";
+import path from "node:path";
+import AppShell from "../layouts/AppShell.astro";
+import { allPages, ROOT } from "../lib/content.ts";
+import { DISCUSSIONS_URL, REPO } from "../lib/site.ts";
+
+const file = (name: string) => `${REPO}/blob/main/${name}`;
+const sources = [...new Set([...allPages().values()].map((page) => page.file))];
+const marks = { file: 0, edit: 0, run: 0 };
+for (const source of sources) {
+  const text = fs.readFileSync(path.join(ROOT, source), "utf8");
+  for (const [, kind] of text.matchAll(/^<!-- (file|edit|run): /gm)) marks[kind as keyof typeof marks]++;
+}
+const gates = sources.filter((s) => /\/gate\/README\.md$/.test(s) && fs.existsSync(path.join(ROOT, path.dirname(s), "run.sh"))).length;
+const simTests = fs.readdirSync("tests").reduce((sum, name) => sum + (fs.readFileSync(path.join("tests", name), "utf8").match(/^test\(/gm)?.length ?? 0), 0);
+const n = (count: number) => count.toLocaleString("en");
+---
+<AppShell title="Architecture & internals" subtitle="How the lessons are tested, how the gates and simulations work, and what that doesn't prove." description="A design doc of the Systems Blueprint: lessons that are replayed in CI, gates that break what you built, and simulations you can replay from a seed.">
+  <div class="prose">
+    <p>This is the design doc of the Blueprint itself. It has the same parts as the ones you write in the tracks: the problem, the design, what we decided against, and what's still weak.</p>
+
+    <h2 id="problem">The problem</h2>
+    <p>Lessons rot. A tool gets a new version, somebody repairs step 3 and forgets step 7, and the learner is the first to notice. Learners can't tell whether the mistake is theirs, so they lose an evening, or they stop.</p>
+    <p>There's a second problem. "I finished the course" doesn't say anything about the program that came out of it.</p>
+    <p>So the design has three goals:</p>
+    <ol>
+      <li>A lesson that doesn't work is found by a machine, and not by a learner.</li>
+      <li>A learner's own program is judged by what it does when something breaks.</li>
+      <li>Everything that judges can be read, and run at home.</li>
+    </ol>
+    <p>It's <strong>not</strong> a goal to run your code on our computers, or to prove to a stranger that you wrote it.</p>
+
+    <h2 id="overview">The whole thing at a glance</h2>
+    <pre class="plain"><code>{`            Markdown in the repository
+            text + code + hidden marks
+              │                     │
+              │ replay in CI        │ build the site
+              ▼                     ▼
+    an empty directory          static pages ◀── simulations (TypeScript)
+    files, edits, commands          │
+              │                     │ you read, and type
+              ▼                     ▼
+        red or green            your own computer
+                                    │ bash …/gate/run.sh
+                                    ▼
+                            the gate breaks your program
+                            and says what it saw`}</code></pre>
+    <p>The Markdown is the only source. No second copy of the code exists that could be right while the lesson is wrong.</p>
+
+    <h2 id="replay">Lessons that a machine works through</h2>
+    <p>Between the paragraphs are marks that you don't see on the page. They're HTML comments, and they say what a code block is for:</p>
+    <pre class="plain"><code>{`<!-- file: internal/jobs/job.go -->     the next block is this whole file
+<!-- edit: internal/jobs/job.go -->     find this block, put the next one there
+<!-- run: go test ./... -->             this has to succeed`}</code></pre>
+    <p><a href={file("scripts/replay_lessons.py")}><code>replay_lessons.py</code></a> starts with an empty directory, and does what a learner does, from the first lesson of a module to the last. At the moment it creates {n(marks.file)} files, makes {n(marks.edit)} edits, and runs {n(marks.run)} commands, many of them several steps long. If the text of an edit isn't there exactly once, the lesson is broken, and the run stops with its line number. CI does this on each push, in parts that run side by side.</p>
+    <p>A later module can continue from an earlier one. Then the earlier one is replayed first, so a change in Core 01 can turn a track red. That's annoying, and it's what we want.</p>
+    <p>The site has a check of its own: <a href={file("site/scripts/check-content.mjs")}><code>check-content.mjs</code></a> compares each paragraph and code block with the finished page, word for word. A new layout can't swallow a sentence.</p>
+
+    <h2 id="gates">Gates</h2>
+    <p>A gate is a script at the end of a module. There are {gates} of them. It doesn't read your code, except where a module says so. It builds and starts your program, uses it from outside, and then breaks something: it kills a process in the middle of a write, freezes it, cuts a connection, or sends it nonsense. Afterwards it asks the question that matters: <em>is everything that was confirmed still there?</em></p>
+    <p>Three rules keep a gate honest:</p>
+    <ul>
+      <li><strong>It has to be able to fail.</strong> Many gates plant known mistakes in a copy of your program, and run your own tests on it. If nobody notices the mistake, you don't pass, even though your program is right.</li>
+      <li><strong>It says what it saw.</strong> One line for each check, with the numbers. "FAIL" without a reason teaches nothing.</li>
+      <li><strong>It doesn't measure your computer.</strong> Where speed matters, a gate compares two numbers from the same run, or counts something that doesn't depend on the machine: queries, bytes, blocks.</li>
+    </ul>
+    <p>You can paste a gate's output on its page here. <a href={file("site/src/lib/gate-output.ts")}>The check</a> runs in your browser, and it only looks at the exit code. It would be easy to cheat, and the only person you'd fool is yourself. If somebody else has to believe it, <a href="/ownership/rerun-your-gate/">let CI run your gate in public</a>.</p>
+
+    <h2 id="simulations">Simulations</h2>
+    <p>A simulation has two halves. The first is plain TypeScript without a screen: a state, and a function that moves it forward by some milliseconds. The second draws the state. Only the first half decides what happens.</p>
+    <ul>
+      <li><strong>Chance comes from a seed.</strong> The same seed gives the same run, to the last message. So if you find something strange, somebody else can see it too.</li>
+      <li><strong>The rules are the real ones.</strong> The <a href="/labs/raft/">Raft lab</a> has one vote per term, a majority to win, the check for an up-to-date log, and the check that logs match. It has no snapshots and no changes of membership, and the top of <a href={file("site/src/sim/raft-cluster.ts")}>its file</a> says so.</li>
+      <li><strong>They're tested like a program.</strong> One test throws random crashes and splits at the Raft cluster, over and over, and looks for two leaders in one term, or two different entries that are both committed. There are {simTests} tests for the simulations and the site.</li>
+    </ul>
+    <p>A simulation shows an idea. It isn't evidence about a real system: there's no real disk in it, no real network, and no operating system that interrupts you at the wrong moment. For those, you build the real one.</p>
+
+    <h2 id="accounts">Your progress</h2>
+    <p>The pages are static files. What you've done is kept in your browser, and everything works without an account. If you sign in, the same data is also stored in a PostgreSQL database, where row-level security lets each account read and write only its own rows. <a href={file("site/supabase/README.md")}>Its schema and its functions</a> are in the repository like the rest.</p>
+    <p>Lessons are marked as done by you. Only gates ask for evidence. The site never estimates how "ready" you are, because nobody can know that from ticks in a list.</p>
+
+    <h2 id="alternatives">What we decided against</h2>
+    <table>
+      <thead><tr><th>Idea</th><th>Why not</th></tr></thead>
+      <tbody>
+        <tr><td>A folder with the finished code</td><td>It drifts away from the text. And whoever has it doesn't type.</td></tr>
+        <tr><td>Your code runs on our servers</td><td>Then we'd choose the tools, and you'd never meet your own terminal, debugger or disk. It would also cost money, so it couldn't stay free.</td></tr>
+        <tr><td>Hidden tests</td><td>They'd stop some cheating. But nobody could look at why they failed, or repair a gate that's wrong.</td></tr>
+        <tr><td>Recorded videos of the simulations</td><td>You can't ask a video "what if?".</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="weak">What's still weak</h2>
+    <ul>
+      <li>A green replay shows that the commands work. It doesn't show that the explanation is good. Only readers can tell us that.</li>
+      <li>CI has Linux, and four processors. Steps for macOS, for a GPU or for a cloud account aren't replayed there. The lessons mark them.</li>
+      <li>Some checks depend on time, and a slow computer can turn them red without a reason. We repair each one that we find by waiting for the event, and not for the clock.</li>
+      <li>A gate sees what it asks for. A program can pass, and still have a mistake that nobody has thought of.</li>
+    </ul>
+
+    <h2 id="help">Look inside, or help</h2>
+    <p>Read <a href={file("CONTRIBUTING.md")}>how to contribute</a>: a failure that you've met yourself, and that we don't teach yet, is the best thing you can bring. For questions, there are <a href={DISCUSSIONS_URL} rel="noreferrer">the discussions</a>.</p>
+  </div>
+</AppShell>
+<style>
+  /* The code font draws <!-- as an arrow. Here it has to be what you'd type. */
+  .plain, .plain code { font-variant-ligatures: none; }
+</style>

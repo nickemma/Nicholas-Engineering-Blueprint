@@ -65,6 +65,32 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 09 | Why does scale-down wait for three quiet readings, and what resets the count? | | |
 | 09 | What can the reconciler's service account do, and what can't it? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** Losing up to a minute of confirmed jobs was fine. A new contract allows five seconds. You archive PostgreSQL's WAL to a store outside the cluster. What do you change, and what will it cost?
+
+<details>
+<summary>One good answer</summary>
+
+Archiving sends whole segments, and after a set time even one that isn't full. You could force one every five seconds. Each is 16 MB, however little is in it. On a busy day, that's 17,000 segments, nearly all of them mostly empty, and one failed upload already breaks the promise.
+
+Below some point, archives are the wrong tool. Let a second PostgreSQL outside the cluster receive the WAL as a stream. It's usually behind by less than a second. If *nothing* may be lost, each commit has to wait for that copy, and then every job pays for the distance, all year, for a day that may never come. Whichever you choose, lose the cluster on purpose and measure. [lesson 11](lessons/11-lose-the-cluster-and-restore-it-in-another.md)
+
+</details>
+
+**2.** Every morning at nine, 3,000 jobs arrive at once. Each takes two seconds. Your controller allows four workers. When are they done, and what do you do if that's too late?
+
+<details>
+<summary>One good answer</summary>
+
+The rule is `min(4, 1 + backlog/3)`, so all four start at once. 3,000 × 2 / 4 = 1,500 seconds, 25 minutes. The controller does what it can, and its upper bound decides.
+
+You could raise the bound to 20, and be done in five minutes. But the bound protects somebody: each worker needs connections to PostgreSQL and room on the nodes. So look there first, then raise it, and keep a number that a bug can't exceed. If the jobs always come at nine, ask whether they have to come at once. [lesson 09](lessons/09-reconcile-worker-replicas-against-backlog.md)
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

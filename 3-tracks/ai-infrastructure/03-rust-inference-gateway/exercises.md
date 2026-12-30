@@ -1,6 +1,6 @@
 # Rust inference gateway · Exercises
 
-This page has two exercises, and none has solution code. Both extend your gateway crate, so work on a branch:
+This page has three exercises, and none has solution code. All of them extend your gateway crate, so work on a branch:
 
 ~~~bash
 git switch -c extend/gateway
@@ -62,6 +62,36 @@ All of it is optional practice. The module is done when [the gate](gate/README.m
    4. Your notes say which of the two times a latency objective should use, what the gateway's time still leaves out (the network to the client, and time before the request reached the gateway), and how you'd measure that part.
 5. **Stretch goal:** add the time between content events (inter-token latency) as a third histogram, and decide what it should record for a stream with one content event.
 6. **Hints:** lesson 02 (first content versus the role chunk that comes before it) and lesson 06 (a fixture that sends a heartbeat and controls timing, and testing at the client boundary). The relay already knows when it forwards transport data and content for the first time; pass it the arrival time and record there. Keep the histograms as arrays of atomic counters: nothing about a request can create a new metric.
+
+## Exercise 3: one answer for identical questions (about 5 hours)
+
+1. **What you're doing:** a dashboard asks for the same summary in five browser tabs, and your gateway runs the model five times. [Caching, lesson 03](../../shared-units/caching/lessons/03-collapse-concurrent-misses.md) shares one database read among concurrent readers. Here the shared thing is a stream: it takes seconds, listeners arrive in the middle, and any of them can leave.
+2. **The finished result:** two requests are identical if they come from the same tenant and ask the model for exactly the same thing. (The gateway always sends `temperature: 0`. With a higher one, each caller expects a roll of the dice of their own.) While an answer is on its way, an identical request joins it:
+   - it takes no slot and isn't charged, because it causes no work;
+   - it gets the answer from the beginning, however late it joined, then follows it live;
+   - a listener who reads slowly doesn't slow down the others;
+   - any listener can leave, including the first. When the last one leaves, the stream to the model closes and the slot is free;
+   - if the shared request is refused, everybody who waits for it gets the same refusal;
+   - a finished answer isn't kept. The next identical request starts a new one;
+   - `/metrics` counts the requests that joined.
+3. **A sample session,** the reference's tests against a model fixture that waits for permission before each word, with one slot:
+
+   ~~~text
+   $ cargo test --test shared -- --nocapture
+   B asked the same: 503, the one slot is A's
+   both left: the model's stream closed, 0 slots taken
+   two listeners, 1 generation: "one1 two1 three1 "
+   the first one left, the second got "one1 two1 three1 "
+   test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+   ~~~
+
+   In the third line, the second listener joined after two words. The tenant's budget had room for one of the two reservations, and one slot was enough. Three broken versions each failed one test: one left the tenant out of the comparison (`B listens to A's answer`), one let the generation run on after the last listener (`still generating for nobody`), and one started a late listener at the current word (`the late one missed something`).
+4. **Done when:**
+   1. Your tests cover each point above, and you saw the three broken versions fail.
+   2. The four tests passed 20 times in a row. Every test here depends on who comes first.
+   3. `gate/run.sh` and `gate/router.sh` still pass.
+5. **Stretch goal:** a listener that never reads keeps the whole answer in memory. How much can that be with 64 connections? Find the bound in your code, and test it.
+6. **Hints:** the work can't belong to the first caller any more, so give it a task of its own (`tokio::spawn`), and let the listeners share an owner that aborts the task when it's dropped. A map of `Weak` pointers finds the answer in progress without keeping it alive. `tokio::sync::watch` can hold a list that only grows, and each listener remembers how far it got. You'll have to read the body before you take a slot, because only the body says whether you need one: say in your notes what then limits the number of bodies being read. To read a `Body` part by part, `futures-util` is already in your lockfile.
 
 ## Additional practice
 

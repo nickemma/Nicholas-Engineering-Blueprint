@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question, or something you built
+    url: https://github.com/nickemma/Nicholas-Engineering-Blueprint/discussions
+    about: Ask, show and compare in the Discussions.
+  - name: A security hole
+    url: https://github.com/nickemma/Nicholas-Engineering-Blueprint/security/policy
+    about: Please report it privately. This page says how.

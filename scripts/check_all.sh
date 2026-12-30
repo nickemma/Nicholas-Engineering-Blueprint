@@ -4,15 +4,22 @@
 # crate under dsa/ is formatted, linted, and passes its tests.
 #
 # Usage, from the repository root:  bash scripts/check_all.sh
+# With the name of a folder in 3-tracks, it only runs that folder's guides, and
+# with "rest" everything else. CI runs all of these parts side by side.
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+part="${1:-}"
 failed=0
 
 echo "== lesson guides"
-python3 scripts/replay_lessons.py || failed=1
+python3 scripts/replay_lessons.py ${part:+"--part=$part"} || failed=1
+
+if [[ -n "$part" && "$part" != rest ]]; then
+  exit "$failed"
+fi
 
 echo "== links"
 python3 scripts/check_links.py || failed=1

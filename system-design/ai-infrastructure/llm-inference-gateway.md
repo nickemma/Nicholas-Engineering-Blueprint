@@ -1,6 +1,6 @@
 # Design: a multi-tenant LLM inference gateway
 
-**Track:** ai-infrastructure · **Built in:** [Tenancy and abuse control](../../3-tracks/shared-units/tenancy-and-abuse-control/README.md) (tokens, rate limits), [Serving and scaling models](../../3-tracks/ai-infrastructure/02-serving-and-scaling-models/README.md) (model serving, the admission gateway), [A Rust inference gateway](../../3-tracks/ai-infrastructure/03-rust-inference-gateway/README.md) (streaming, token buckets), [the track's capstone](../../3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) · **Time:** 45 minutes
+**Track:** ai-infrastructure · **Built in:** [Tenancy and abuse control](../../3-tracks/shared-units/tenancy-and-abuse-control/README.md) (tokens, rate limits), [Serving and scaling models](../../3-tracks/ai-infrastructure/02-serving-and-scaling-models/README.md) (model serving, the admission gateway), [A Rust inference gateway](../../3-tracks/ai-infrastructure/03-rust-inference-gateway/README.md) (streaming, token buckets, prefix-aware routing), [the track's capstone](../../3-tracks/ai-infrastructure/05-capstone-inference-gateway/README.md) · **Time:** 45 minutes
 
 This is a worked reference. Do the design yourself first, with a timer, then read this and note what you missed.
 
@@ -93,7 +93,9 @@ flowchart LR
 - **Add prefix affinity.** Many requests share a long prefix (a system prompt, a document). A worker that already holds that prefix's KV cache skips most of the prefill, so TTFT drops sharply.
   - Hash the first blocks of the prompt, and prefer the worker that served that hash recently.
   - Bound it: if that worker is overloaded, fall back to load-based choice. Consistent hashing **with bounded loads** does both.
-- **Measure, don't assume.** Whether affinity beats plain load-balancing depends on how much of the traffic shares prefixes.
+- **Measure, don't assume.** Whether affinity beats plain load-balancing depends on how much of the traffic shares prefixes. On two small CPU replicas with six shared documents, two policies that knew the prefixes read 41% and 43% of the prompt tokens, and round robin 59% ([lesson and numbers](../../3-tracks/ai-infrastructure/03-rust-inference-gateway/lessons/08-route-to-the-replica-that-remembers.md)).
+- **Count what a choice evicts.** Sending a request to a cold worker pushes someone else's prefix out, and that has to be read again.
+- **Keep tenants apart.** A reused prefix answers faster, and that tells another tenant what was asked. Make the tenant part of the prefix's hash.
 
 ### 6.2 Admission and fairness (the crux, part 2)
 
@@ -165,7 +167,7 @@ flowchart LR
 
 ## 12. Work the capstone evidence into your answer
 
-The reference build serves a pinned CPU model with an OpenAI-compatible chat stream. It checks the stream lifecycle and accounts for output only when the terminal event confirms completion. Treat the earlier GPU fleet, routing policies, and scale figures as interview design assumptions. The capstone measures the gateway and one local model server. [Capstone contract and results](../../3-tracks/ai-infrastructure/05-capstone-inference-gateway/evidence/README.md)
+The reference build serves a pinned CPU model with an OpenAI-compatible chat stream. It checks the stream lifecycle and accounts for output only when the terminal event confirms completion. Treat the earlier GPU fleet and scale figures as interview design assumptions. The routing numbers in 6.1 come from two CPU replicas. The capstone measures the gateway and one local model server. [Capstone contract and results](../../3-tracks/ai-infrastructure/05-capstone-inference-gateway/evidence/README.md)
 
 **Failure timeline.** The upstream sends content and usage, then closes before the terminal marker. The client can have seen text, so a retry after delivery starts would risk duplicate output. The gateway and benchmark distinguish premature EOF from a complete response. In the gate, that stream contributed zero completed tokens to goodput. [Lifecycle checks](../../3-tracks/ai-infrastructure/05-capstone-inference-gateway/evidence/gate.txt)
 

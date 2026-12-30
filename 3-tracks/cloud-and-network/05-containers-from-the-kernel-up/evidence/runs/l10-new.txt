@@ -1,0 +1,2 @@
+0
+ls: cannot access '$RB_CGROUP/box-*': No such file or directory

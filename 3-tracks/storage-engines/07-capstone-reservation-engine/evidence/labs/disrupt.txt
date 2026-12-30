@@ -1,0 +1,18 @@
+loaded 274 legs
+booked o1 through leader 1; the retried hold answered ticketed
+peer 1: applied 279, digest 915e001489cbf353-f9cf1744935a1d49
+peer 2: applied 279, digest 915e001489cbf353-f9cf1744935a1d49
+peer 3: applied 279, digest 915e001489cbf353-f9cf1744935a1d49
+peer 2: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140239203}}
+ticketed 1186 two-leg orders (2936 pax); 14 refused by a class limit
+a client's rebook: POST /res answered 400, POST /ops without the token 403
+published ops-dxb-1 key=DXB partition=0 offset=0
+the service died after 10 rebookings (exit 71), before committing the offset
+before the restart: applied 3876: 15 flights late, 51 orders (127 pax) still stranded
+   31 stranded orders have a flight with room, such as o1164 on F0166
+restarted: ops-dxb-1: 15 flights late, 51 orders (127 pax) stranded; moved 31 orders (73 pax) in 1 rounds, 0 refused and replanned, 20 orders (54 pax) left without a seat; handled in 503ms, 12.682s after it was published
+after the restart: applied 3908: 15 flights late, 20 orders (54 pax) still stranded
+all 274 legs: ticketed + available = booking limit; 1201 orders
+published ops-dxb-1 key=DXB partition=0 offset=1
+the same event again: ops-dxb-1: 15 flights late, 20 orders (54 pax) stranded; moved 0 orders (0 pax) in 1 rounds, 0 refused and replanned, 20 orders (54 pax) left without a seat; handled in 30ms, 105ms after it was published
+digest unchanged by the duplicate: 793847d7e2d0f51f-d337ff4affd7debb (applied 3908 -> 3909)

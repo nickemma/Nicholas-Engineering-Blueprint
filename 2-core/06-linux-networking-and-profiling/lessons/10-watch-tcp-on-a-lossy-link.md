@@ -52,7 +52,7 @@ ready fd; read b'job'
 100 Mbit/s * 40 ms / 8 = 500000 bytes
 ~~~
 
-Epoll reports eligible file descriptors. With io_uring, applications can place I/O operations on a submission ring and consume their completion entries later. Those entries carry operation results. Keep the actual readiness drill and the completion model separate when explaining latency. [Linux epoll manual](https://man7.org/linux/man-pages/man7/epoll.7.html) · [liburing manual](https://kernel.googlesource.com/pub/scm/linux/kernel/git/axboe/liburing/+/refs/heads/master/man/io_uring.7)
+Epoll reports eligible file descriptors. With io_uring, applications can place I/O operations on a submission ring and consume their completion entries later. Those entries carry operation results. Keep the actual readiness drill and the completion model separate when explaining latency. You can write a server both ways in the optional [lesson 16](16-ask-who-is-ready-or-hear-when-its-done.md). [Linux epoll manual](https://man7.org/linux/man-pages/man7/epoll.7.html) · [liburing manual](https://kernel.googlesource.com/pub/scm/linux/kernel/git/axboe/liburing/+/refs/heads/master/man/io_uring.7)
 
 ### Step 2. Put two endpoints on their own lab network
 

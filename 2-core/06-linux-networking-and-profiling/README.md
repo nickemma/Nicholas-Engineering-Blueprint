@@ -10,7 +10,7 @@ Use the USE method to narrow down a slow service. Read Go CPU, heap, mutex, and 
 
 First, diagnose five planted problems in the small Go service `hotspot`. Then add a framed probe to the real Switchyard control plane. Go sends a checked frame to the Rust data plane over TCP or a Unix socket, and Rust acknowledges the validated payload length. The Go caller bounds concurrent exchanges and forwards cancellation to the connection. The same wire contract is tested in both transports.
 
-Start with [Before you start](lessons/00-before-you-start.md). There are **15 lessons** following setup.
+Start with [Before you start](lessons/00-before-you-start.md). There are **15 lessons** following setup, and an optional 16th.
 
 Lesson 15 debugs native crashes in Rust, C, and Python with gdb and core files. For the same skills in Go, follow the [Delve build](deep-dives/debug-a-go-program.md) after it.
 
@@ -33,10 +33,13 @@ Lesson 15 debugs native crashes in Rust, C, and Python with gdb and core files. 
 | 13 | [Trace and profile the wire](lessons/13-trace-and-profile-the-wire.md) | OpenTelemetry span ancestry, a separate loopback profiler, two exact-compatible checksum builds |
 | 14 | [Measure the fix under contention](lessons/14-measure-the-fix-under-contention.md) | Actual drops, a CPU competitor, flame graphs, and a matched p99 comparison |
 | 15 | [Debug a native crash with gdb and core dumps](lessons/15-debug-a-native-crash-with-gdb-and-core-dumps.md) | Planted Rust, C, and Python crashes read from core files, a watchpoint on a corrupted counter, and a stripped binary's symbols recovered by build ID |
+| Optional 16 | [Ask who is ready, or hear when it's done](lessons/16-ask-who-is-ready-or-hear-when-its-done.md) | The same Rust server with threads, a hand-written epoll loop and io_uring, compared by system calls, processor time and p99, and random file reads 32 at a time |
 
 ## The gate
 
 The [native gate](gate/README.md) builds both variants and exercises the real Go and Rust entry points over TCP and Unix sockets. It checks split frames, corrupted headers, request bounds, and trace ancestry, then crashes the lesson 15 drill build and requires the core's backtrace to name the C line. The extended gate adds packet loss and CPU contention, identifies the CPU bottleneck in the baseline, and checks the p99 change with `kload`.
+
+Lesson 16 isn't part of the gate. Its own tests check it.
 
 ## Checkpoint
 

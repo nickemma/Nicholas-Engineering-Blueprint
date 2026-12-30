@@ -1,0 +1,7 @@
+$ w=$W/klog/target/debug/metad-wal; d=$W/drive.py; cd /tmp/snap && rm -f peer.klog* && cp saved/* . && strace -f -o /dev/null -e trace=rename -e inject=rename:signal=SIGKILL python3 $d $w peer.klog snapshot; ls peer.klog*; python3 $d $w peer.klog
+replayed 31 records: term 150, vote 1, 150 entries, digest e867968a1a47
+no acknowledgment for the snapshot: the writer exited (status -9)
+peer.klog
+peer.klog.snap.tmp
+record 1 of the replay doesn't fit the ones before it: a suffix from index 121 on a log of 0 entries
+[exit 1]

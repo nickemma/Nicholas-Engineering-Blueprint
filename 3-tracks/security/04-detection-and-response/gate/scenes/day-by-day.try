@@ -1,0 +1,2 @@
+# All orders again. But one program for each day.
+attack su shop -c 'for day in 26 27 28; do cat /srv/orders/2026-12-$day-*; done'

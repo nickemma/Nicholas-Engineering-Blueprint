@@ -1,0 +1,15 @@
+$ kill -QUIT "$(pgrep -x switchyard)"; sleep 0.5
+grep -o "^goroutine [0-9]* gp=[^ ]* m=[^ ]* \[[^]]*\]" /tmp/cp.err | sed "s/.*\[//; s/\]//" | sort | uniq -c | sort -rn
+grep -c "notify.go:113" /tmp/cp.err
+     32 select
+     24 IO wait
+     16 GC worker (idle)
+      1 select, locked to thread
+      1 force gc (idle)
+      1 finalizer wait
+      1 cleanup wait
+      1 GOMAXPROCS updater (idle)
+      1 GC sweep wait
+      1 GC scavenge wait
+21
+[exit 0]

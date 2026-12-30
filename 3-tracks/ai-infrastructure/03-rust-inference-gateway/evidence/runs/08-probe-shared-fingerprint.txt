@@ -1,0 +1,3 @@
+hooli  read 322 tokens, reused   0, first token after 2.19 s
+hooli  read   1 tokens, reused 321, first token after 0.04 s
+acme   read   1 tokens, reused 321, first token after 0.04 s

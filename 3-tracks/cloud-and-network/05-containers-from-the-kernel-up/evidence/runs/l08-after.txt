@@ -1,0 +1,8 @@
+CapEff:	00000000000004fb
+NoNewPrivs:	1
+Seccomp:	2
+dmesg: klogctl: Operation not permitted
+0
+unshare: unshare(0x10000000): Operation not permitted
+umount: can't unmount /sys/fs/cgroup: Operation not permitted
+sh: can't create /proc/sys/net/ipv4/ip_forward: Read-only file system

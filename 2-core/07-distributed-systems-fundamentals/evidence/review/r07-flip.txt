@@ -1,0 +1,7 @@
+$ w=$W/klog/target/debug/metad-wal; d=$W/drive.py; cd /tmp/snap && rm -f peer.klog* && cp saved/* . && python3 $d $w peer.klog && wc -c peer.klog.snap && dd if=peer.klog.snap bs=1 skip=9056 count=24 status=none; echo; printf g | dd of=peer.klog.snap bs=1 seek=9071 conv=notrunc status=none && dd if=peer.klog.snap bs=1 skip=9056 count=24 status=none; echo; python3 $d $w peer.klog
+replayed 31 records: term 150, vote 1, 150 entries, digest e867968a1a47
+15595 peer.klog.snap
+": "value-070-abcdefghab
+": "value-070-agcdefghab
+replayed 31 records: term 150, vote 1, 150 entries, digest 71ad0b68af08
+[exit 0]

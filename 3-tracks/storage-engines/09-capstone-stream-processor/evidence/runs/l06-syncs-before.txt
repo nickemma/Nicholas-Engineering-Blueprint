@@ -1,0 +1,7 @@
+leader    0.0 ms ###########
+copy 3    7.8 ms                 ##########
+copy 2    8.3 ms                  #########
+leader   18.9 ms                                       ###########
+copy 2   26.8 ms                                                       ###########
+copy 3   28.0 ms                                                         #################
+in 0 of 15 batches, a copy began before the leader was done

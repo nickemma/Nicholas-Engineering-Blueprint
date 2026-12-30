@@ -1,0 +1,14 @@
+loaded 274 legs
+booked o1 through leader 1; the retried hold answered ticketed
+ticketed 1186 two-leg orders (2936 pax); 14 refused by a class limit
+search on the leader: 8000 searches, 8 clients: 6937/s, p50 780µs, p99 3.45ms, max 6ms
+search on the follower: 8000 searches, 8 clients: 6898/s, p50 790µs, p99 3.38ms, max 5ms
+hold on F0003: 200 offer+hold+cancel cycles, 1 clients: 42/s, p50 22.87ms, p99 35.85ms, max 77ms; 1.0 entries per save
+hold on F0003: 800 offer+hold+cancel cycles, 8 clients: 87/s, p50 91.22ms, p99 151.58ms, max 171ms; 1.8 entries per save
+hold on F0003: 1600 offer+hold+cancel cycles, 32 clients: 230/s, p50 126.45ms, p99 241.48ms, max 248ms; 5.9 entries per save
+stopped follower 2; 400 offer+hold+cancel cycles, 8 clients: 106/s, p50 65.84ms, p99 302.51ms, max 314ms
+follower 2 restarted and caught up in 0.20 s; over its life it fetched 4 checkpoints and installed 1
+leader's last checkpoint: index=12822 bytes=493916+1385995 in=58.133ms
+published ops-dxb-1 key=DXB partition=0 offset=0
+rebook: ops-dxb-1: 15 flights late, 61 orders (149 pax) stranded; moved 41 orders (95 pax) in 1 rounds, 0 refused and replanned, 20 orders (54 pax) left without a seat; handled in 344ms, 2.52s after it was published
+all 274 legs: ticketed + available = booking limit; 4201 orders

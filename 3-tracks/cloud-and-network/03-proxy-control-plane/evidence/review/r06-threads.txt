@@ -1,0 +1,7 @@
+$ rm -rf /tmp/edge-review; mkdir -m 700 /tmp/edge-review; python3 tenants.py origins 127.0.0.1:7101 127.0.0.1:7102 > /dev/null & o=$!; target/debug/switchyard-edge managed 127.0.0.1:7100 127.0.0.1:7101 127.0.0.1:7102 /tmp/edge-review/admin.sock > /dev/null 2> /tmp/edge-review/proxy.err & proxy=$!; trap "kill $o $proxy; wait" EXIT; S=/tmp/edge-review/tenants.sock; P=127.0.0.1:7100; sleep 1; python3 tenants.py send $S 1:even && sleep 1; python3 tenants.py send $S 2-31:alt --every 0.1 > /dev/null & s=$!; sleep 1; top -H -b -w 100 -n 2 -d 1 -p $proxy | awk '/^top -/ {n++} n == 2 && ($1 == "PID" || $1 ~ /^[0-9]+$/) {printf "%-8s %6s  %s\n", $1, $9, $12}' | head -5; wait $s
+sent 1 table of 1.5 MiB in 0.0 s
+PID        %CPU  COMMAND
+478651     56.0  tokio-rt-worker
+478652     17.0  tokio-rt-worker
+478649      0.0  switchyard-edge
+[exit 0]

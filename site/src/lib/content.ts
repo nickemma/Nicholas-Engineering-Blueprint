@@ -85,7 +85,7 @@ function walk(dir: string, found: string[] = []): string[] {
 }
 
 function files(): string[] {
-  const dirs = ["1-foundations", "2-core", "3-tracks", "math", "dsa", "system-design", "ownership"];
+  const dirs = ["1-foundations", "2-core", "3-tracks", "math", "dsa", "system-design", "ownership", "review-labs"];
   return ["JOURNEY.md", ...dirs.flatMap((dir) => walk(dir))].sort();
 }
 
@@ -362,6 +362,7 @@ export function tabsOf(file: string): { label: string; url: string }[] {
   const pages = allPages();
   const tabs = [
     ["Syllabus", "README.md"],
+    ["Review lab", "review-lab.md"],
     ["Exercises", "exercises.md"],
     ["Self-check", "self-check.md"],
     ["Gate", "gate/README.md"],
@@ -405,7 +406,7 @@ function nextModule(moduleDir: string): Link | undefined {
 }
 
 // Where a module's pages sit in reading order: the syllabus, each lesson, then
-// exercises, self-check and gate, and on to the next module.
+// the review lab, exercises, self-check and gate, and on to the next module.
 export function trailOf(page: Page): { previous?: Link; next?: Link; lesson?: { number: number; total: number } } {
   const moduleDir = moduleOf(page.file);
   if (!moduleDir || page.siblings.length > 0) return {};
@@ -415,7 +416,7 @@ export function trailOf(page: Page): { previous?: Link; next?: Link; lesson?: { 
   const trail: Link[] = [
     moduleUrl,
     ...lessons.map((lesson) => lesson.url),
-    ...["exercises.md", "self-check.md", "gate/README.md"].map((name) => urlOf(moduleDir + name)),
+    ...["review-lab.md", "exercises.md", "self-check.md", "gate/README.md"].map((name) => urlOf(moduleDir + name)),
   ]
     .map((url) => pages.get(url))
     .filter((step): step is Page => step !== undefined)

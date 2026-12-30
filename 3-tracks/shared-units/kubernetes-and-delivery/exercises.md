@@ -226,6 +226,10 @@ Follow [the resource and priority build](deep-dives/requests-limits-and-priority
 
 Vary CPU and memory requests and limits. CPU time is compressible because competing tasks can receive less CPU time. Memory is incompressible in the sense that some allocations need capacity immediately. Compare CPU throttling with a memory-limit kill, kubelet node-pressure eviction, and scheduler preemption through PriorityClasses. Capture Pod and node conditions so you can distinguish all four outcomes. Compare horizontal autoscaling (replicas), vertical autoscaling (workload resources), and cluster autoscaling (nodes). Drive an HPA with queue backlog or another custom metric, then verify scale-up, scale-down, and a pending-Pod case where adding replicas alone cannot help. [Autoscaling workloads](https://kubernetes.io/docs/concepts/workloads/autoscaling/) · [Node autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/) · [Node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/) · [Pod priority and preemption](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/)
 
+### Git and other teams
+
+Follow [Let the cluster follow Git](deep-dives/let-the-cluster-follow-git.md), then [Let other teams ship by themselves](deep-dives/let-other-teams-ship.md). Then join them: put what the second one writes into the repository that the first one follows, so that a team ships with a pull request of four lines. Decide who has to agree to a change of the template, of the cluster's rules and of a team's own file, and show that nobody can agree to their own.
+
 ### API extensions and operators
 
 Follow [the Report operator build](deep-dives/report-operator.md) for the scaffolding, reconciler and cleanup check.

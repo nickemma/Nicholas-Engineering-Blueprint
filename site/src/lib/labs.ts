@@ -20,5 +20,6 @@ export const LABS: Lab[] = [
   { url: "/labs/drift/", sim: "drift", practice: "/3-tracks/ai-infrastructure/01-ml-for-infrastructure/gate/", area: "MLOps", title: "When a model drifts", blurb: "Move the live data away from the training data, and find the failure that PSI can't see." },
   { url: "/labs/anomaly/", sim: "anomaly", practice: "/3-tracks/ai-infrastructure/deep-dives/aiops/", area: "AIOps", title: "Catch the incident", blurb: "Tune three detectors against injected incidents, and trade missed outages for false alarms." },
   { url: "/labs/queue/", sim: "queue", practice: "/2-core/02-python-runtime-and-honest-measurement/gate/", area: "Performance", title: "Why queues fall off a cliff", blurb: "Push a server towards full load and watch the wait explode." },
+  { url: "/labs/flash-sale/", sim: "flash-sale", practice: "/2-core/07-distributed-systems-fundamentals/gate/", area: "Distributed systems", title: "Break a flash-sale seat engine", blurb: "Three regions sell the last two seats. Cut one region off and see which engine confirms more tickets than the booking limit." },
   { url: "/labs/raft/", sim: "raft", practice: "/2-core/07-distributed-systems-fundamentals/gate/", area: "Distributed systems", title: "Electing a leader", blurb: "Crash nodes, split the network, and watch a Raft cluster recover." },
 ];

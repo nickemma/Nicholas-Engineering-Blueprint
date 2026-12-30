@@ -1,0 +1,8 @@
+$ git switch -c pr-31 && git apply --check pr-31.patch && git apply pr-31.patch && rm pr-31.patch && git status --short
+Switched to a new branch 'pr-31'
+ M src/admin.rs
+ M src/http.rs
+ M src/lib.rs
+ M src/main.rs
+?? src/tenants.rs
+[exit 0]

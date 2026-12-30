@@ -1,0 +1,4 @@
+producers  records/s     half in      99% in
+        1      6,100     16.6 ms     27.4 ms
+        8     28,250     29.5 ms     41.1 ms
+       64    183,300     34.8 ms     47.2 ms

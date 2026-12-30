@@ -1,0 +1,10 @@
+$ tail -n 3 run/probe.jsonl; tail -n 2 run/importer.jsonl; grep -v "command status" run/gateway.log | tail -n 3
+{"attempt":35,"at":"2026-12-22T22:19:18.614407014Z","status":200,"reason":"good","total":4,"good":4,"firing":false}
+{"attempt":36,"at":"2026-12-22T22:19:19.190892977Z","status":200,"reason":"good","total":4,"good":4,"firing":false}
+{"attempt":37,"at":"2026-12-22T22:19:19.766560914Z","status":200,"reason":"good","total":4,"good":4,"firing":false}
+{"at":"22:19:18","sent":173,"statuses":{"200":173},"p50_ms":285.213,"p99_ms":382.126}
+{"at":"22:19:19","sent":160,"statuses":{"200":160},"p50_ms":289.249,"p99_ms":383.745}
+2026/12/22 22:19:18 http: TLS handshake error from 127.0.0.1:33204: EOF
+2026/12/22 22:19:18 http: TLS handshake error from 127.0.0.1:33206: EOF
+2026/12/22 22:19:19 http: TLS handshake error from 127.0.0.1:33212: EOF
+[exit 0]

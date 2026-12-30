@@ -1,0 +1,5 @@
+      nDCG@10   p50 ms   p99 ms
+A      0.3345     2.05     5.66
+B      0.3174     2.37     4.59
+B - A: -0.0170 nDCG (-0.0215 to -0.0124)
+same ten in the same order: 0%, posts in common: 8.3 of 10

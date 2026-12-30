@@ -1,0 +1,5 @@
+it reads:  hunter2
+it writes: yes, a file onto the host
+the host directory now holds:
+password
+stowaway

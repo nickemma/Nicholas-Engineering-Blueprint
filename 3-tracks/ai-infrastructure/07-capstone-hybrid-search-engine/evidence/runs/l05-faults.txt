@@ -1,0 +1,26 @@
+nDCG@10   p50 ms   p99 ms   failed   missing
+0.3350    14.30    20.53        0   map[]
+nDCG@10   p50 ms   p99 ms   failed   missing
+0.3350    14.16    22.80        0   map[]
+  sent   p50 ms   p99 ms   p99.9 ms   max ms   failed   missing
+healthy, never ask twice
+  1600      4.7      8.0        9.3      9.7        0   map[]
+healthy, ask twice
+  1600      4.9      7.9        9.6     10.0        0   map[]
+{"asked":19012,"denied":0,"extra":0}
+hiccups, never
+  1600      5.0     90.0      106.7    107.6        0   map[]
+hiccups, twice
+  1600      4.9      7.9       16.4     16.5        0   map[]
+{"asked":25412,"denied":0,"extra":7}
+frozen, never
+  1600      5.1    503.3      504.0    504.5        0   map[shard 1:49]
+frozen, twice
+  1600      4.8      7.9       15.3     17.0        0   map[]
+{"asked":31812,"denied":0,"extra":12}
+copy dead, twice
+  1600      4.8      8.1       38.5     42.4        0   map[]
+{"asked":38212,"denied":0,"extra":29}
+shard 1 dead, twice
+  1600      4.5      6.6        7.3      7.8        0   map[shard 1:1600]
+{"asked":43029,"denied":0,"extra":30}

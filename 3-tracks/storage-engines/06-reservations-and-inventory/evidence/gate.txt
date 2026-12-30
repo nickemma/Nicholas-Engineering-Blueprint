@@ -1,0 +1,61 @@
+== inventory (Rust)
+
+running 5 tests
+.....
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== trips (Go)
+?   	switchyard/trips/cmd/rebookbench	[no test files]
+?   	switchyard/trips/cmd/schedule	[no test files]
+?   	switchyard/trips/cmd/search	[no test files]
+?   	switchyard/trips/cmd/searchbench	[no test files]
+?   	switchyard/trips/internal/inv	[no test files]
+ok  	switchyard/trips/internal/orders	1.048s
+ok  	switchyard/trips/internal/rebook	1.083s
+ok  	switchyard/trips/internal/schedule	1.035s
+ok  	switchyard/trips/internal/search	1.309s
+== seats, search and rebooking on the generated schedule
+floor: 98.3 µs per round trip to cat
+load: 274 flights, 15553 round trips in 1.985s (127.6 µs each)
+search only  201313 queries/s  p50     2.4 µs  p99    33.9 µs  max    36.9 µs  0.0 round trips/query  259 itineraries
+per leg       4229 queries/s  p50   230.1 µs  p99  1153.4 µs  max  1331.2 µs  1.6 round trips/query  259 itineraries
+batched       7932 queries/s  p50   174.5 µs  p99   340.4 µs  max   561.9 µs  0.6 round trips/query  259 itineraries
+per-leg and batched kept the same itineraries
+20000 bookings, 49545 passengers on 868 flights
+
+LHR closed 1h: 541 groups, 1351 passengers stranded
+  greedy            4.49 ms  cost  3245981  no seat  381  paths     0  arcs scanned         0
+  bellman-ford     35.83 ms  cost  3077807  no seat  381  paths   608  arcs scanned   9890623
+  dijkstra         35.35 ms  cost  3077807  no seat  381  paths   593  arcs scanned   2347094
+
+LHR closed 4h: 727 groups, 1806 passengers stranded
+  greedy            6.33 ms  cost  5697881  no seat  700  paths     0  arcs scanned         0
+  bellman-ford     68.25 ms  cost  5176333  no seat  700  paths   849  arcs scanned  20036270
+  dijkstra         65.04 ms  cost  5176333  no seat  700  paths   857  arcs scanned   4427262
+
+LHR closed 8h: 1040 groups, 2615 passengers stranded
+  greedy           10.61 ms  cost  9245642  no seat 1196  paths     0  arcs scanned         0
+  bellman-ford    125.63 ms  cost  8551820  no seat 1196  paths  1206  arcs scanned  34802675
+  dijkstra        116.34 ms  cost  8551820  no seat 1196  paths  1203  arcs scanned   8242956
+ 10000 holds:       6.4 ms     0.32 µs per command
+ 20000 holds:      16.0 ms     0.40 µs per command
+ 40000 holds:      27.2 ms     0.34 µs per command
+== negative controls
+negative control: own-nest availability -> seed 1:
+negative control: wall clock in apply -> replicas gave clients different answers
+negative control: no compensation -> the failed hold kept seats on the first leg
+negative control: no MCT -> want only F3
+negative control: wait only at the origin -> brute force:
+negative control: no reverse room -> passengers placed
+negative control: no potentials -> negative reduced cost
+reservations gate: pass

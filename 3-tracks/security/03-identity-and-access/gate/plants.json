@@ -1,0 +1,16 @@
+[
+  {"what": "another user may be the worker", "file": "cmd/agent/main.go", "now": "e.User == peer.Uid && ", "then": "", "test": "./cmd/agent"},
+  {"what": "four letters of a hash are enough for the agent", "file": "cmd/agent/main.go", "now": "e.SHA256 == hex.EncodeToString(hash.Sum(nil))", "then": "e.SHA256[:4] == hex.EncodeToString(hash.Sum(nil))[:4]", "test": "./cmd/agent"},
+  {"what": "a token for somebody else is good, too", "file": "internal/token/token.go", "now": "if c.Audience != audience {", "then": "if c.Audience == \"\" {", "test": "./internal/token"},
+  {"what": "a token can be used twice", "file": "cmd/broker/main.go", "now": "b.used[c.ID] = c.Expires", "then": "b.used[c.ID] = now", "test": "./cmd/broker"},
+  {"what": "the policy isn't asked about the role", "file": "cmd/broker/main.go", "now": "On: \"role/\" + role, Now: now", "then": "On: \"role/can_work\", Now: now", "test": "./cmd/broker"},
+  {"what": "the password is in the broker's log", "file": "cmd/broker/main.go", "now": "log.Printf(\"%s is %s until", "then": "log.Printf(\"%s \"+l.Password+\" is %s until", "test": "./cmd/broker"},
+  {"what": "the sweep comes an hour late", "file": "internal/logins/logins.go", "now": "rolvaliduntil <= now()", "then": "rolvaliduntil <= now() - interval '1 hour'", "test": "./internal/logins"},
+  {"what": "a window over midnight is always open", "file": "internal/policy/policy.go", "now": "inside = w.From <= now || now < w.To", "then": "inside = true", "test": "./internal/policy"},
+  {"what": "whoever knows a key's ID has the key", "file": "cmd/api/main.go", "now": "subtle.ConstantTimeCompare(e.hash, apikey.Hash(key)) != 1", "then": "subtle.ConstantTimeCompare(e.hash, apikey.Hash(key)) > 1", "test": "./cmd/api"},
+  {"what": "a key lives longer than 90 days", "file": "cmd/api/main.go", "now": "time.Now().After(e.ends)", "then": "time.Now().Before(e.ends.AddDate(-1, 0, 0))", "test": "./cmd/api"},
+  {"what": "the API believes its memory while it's deaf", "file": "cmd/api/main.go", "now": "ok = ok && a.hears", "then": "ok = ok && (a.hears || a.keep > 0)", "test": "./cmd/api"},
+  {"what": "a challenge works twice", "file": "cmd/door/main.go", "now": "\tdelete(d.asked, string(challenge))\n\tif !ok", "then": "\tif !ok", "test": "./cmd/door"},
+  {"what": "Bob's passkey signs for Ada", "file": "cmd/door/main.go", "now": "if wanted != \"\" && who != wanted {", "then": "if wanted != \"\" && who == \"\" {", "test": "./cmd/door"},
+  {"what": "whoever stays busy stays logged in for a year", "file": "internal/session/session.go", "now": "now.Sub(x.Began) > Whole", "then": "now.Sub(x.Began) > 700*Whole", "test": "./internal/session"}
+]

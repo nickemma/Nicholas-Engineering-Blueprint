@@ -26,3 +26,5 @@ Record whether completion, quota refusal, admission refusal, stream timeout, or 
 | A disconnect leaves the slot active | Check which object owns the permit and upstream body after headers return. |
 | A stream ends without a terminal marker | Inspect the terminal SSE event and the fixture's content and usage frames. |
 | An exhausted tenant gets a different tenant's budget | Confirm the key is chosen by the configured credential and each bucket is independent. |
+
+Next: [Route to the replica that remembers](08-route-to-the-replica-that-remembers.md).

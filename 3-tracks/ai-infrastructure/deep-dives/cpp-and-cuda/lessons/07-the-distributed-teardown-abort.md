@@ -48,6 +48,7 @@ Create `py/threads.py`. It lists the process's native threads, by the names Linu
 # destroy_process_group(). With --ddp, a DDP model uses the group first.
 import os
 import sys
+import time
 
 import torch
 import torch.distributed as dist
@@ -55,7 +56,9 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 
 
 def threads():
-    # Linux names every thread in /proc/self/task/<id>/comm.
+    # Linux names every thread in /proc/self/task/<id>/comm. It may still list
+    # one that ended a moment ago, so give it time to tidy up.
+    time.sleep(0.2)
     names = (open(f"/proc/self/task/{t}/comm").read().strip() for t in os.listdir("/proc/self/task"))
     return sorted(n for n in names if n != "python")
 
@@ -70,7 +73,7 @@ print("after destroy: ", threads())
 
 `torch.distributed.run`, which you may know as `torchrun`, starts the ranks and gives each one its rank and the address to meet at. One rank is enough to see the threads:
 
-<!-- run: .venv/bin/python -m torch.distributed.run --standalone --nproc-per-node=1 py/threads.py 2>/dev/null | grep -qx 'after destroy:  \[\]' -->
+<!-- run: .venv/bin/python -m torch.distributed.run --standalone --nproc-per-node=1 py/threads.py > threads.txt 2>&1 && grep -qx 'after destroy:  \[\]' threads.txt || { cat threads.txt; false; } -->
 
 ~~~bash
 ./tools/lab .venv/bin/python -m torch.distributed.run --standalone --nproc-per-node=1 py/threads.py 2>/dev/null

@@ -58,3 +58,5 @@ What this module's skills look like at three levels of experience. The gate chec
 ## Next
 
 [04 Rust foundations](../04-rust-foundations/README.md) starts Switchyard's data plane with `klog`, a crash-safe log.
+
+If you want to build an ordinary application first, with accounts, lists, a search and a page, there's an optional deep dive: [A help desk](../deep-dives/a-help-desk/README.md) (about 2 weeks).

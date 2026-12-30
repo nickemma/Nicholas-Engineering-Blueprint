@@ -101,8 +101,8 @@ export default function Welcome({ tracks, capstones }: { tracks: TrackOption[]; 
           <div className="choices" role="radiogroup" aria-label="Track">
             {tracks.map((t) => (
               <button key={t.id} type="button" role="radio" className="choice" aria-checked={track === t.id} aria-pressed={track === t.id} onClick={() => setTrack(t.id)}>
-                <span className="choice-icon"><Icon name={t.id === "ai-infrastructure" ? "cpu" : t.id === "storage-engines" ? "database" : "cloud"} /></span>
-                <span className="choice-body"><strong>{t.title}</strong><span>Capstone: {capstones[t.title]} · {t.weeks}</span></span>
+                <span className="choice-icon"><Icon name={t.id === "ai-infrastructure" ? "cpu" : t.id === "ml-systems" ? "activity" : t.id === "data-infrastructure" ? "chart" : t.id === "storage-engines" ? "database" : t.id === "security" ? "shield" : "cloud"} /></span>
+                <span className="choice-body"><strong>{t.title}</strong><span>Capstone: {capstones[t.title]} · {t.weeks.replace(/ with units$/, ", shared units included")}, at 12–15 h/week</span></span>
                 <span className="choice-box round">{track === t.id && <Icon name="check" size={14} />}</span>
               </button>
             ))}

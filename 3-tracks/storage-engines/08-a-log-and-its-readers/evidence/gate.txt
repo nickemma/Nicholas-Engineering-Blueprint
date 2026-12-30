@@ -1,0 +1,31 @@
+== stream (Rust)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.14s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+== from outside, with a client in Python
+  513 records in 7 files, and the answers are the files, byte for byte
+  400 bad messages: 145 refused, 255 times hung up, and the log is as it was
+  30 batches sent twice or more, through 2 restarts, and 30 are there
+  24329 bytes became 3533, all 598 offsets are covered, and the table is the same
+  47 new segments, and each time the old one was synced before
+  4 syncs worked, and 4 batches were promised
+== the labs
+  sent 20, killed 6 times, found 20, 0 of them twice
+  killed 40 times, 140 totals, 0 of them twice
+== negative controls
+negative control: served before the sync -> served before the sync
+negative control: answered before the sync -> batches were promised, and
+negative control: cleaned from the end -> after a crash at
+negative control: sealed without a sync -> was created before the one before it was synced
+negative control: producers forgotten -> producer 1
+negative control: old epochs accepted -> old.epoch, 0).is_err()
+negative control: a watermark that goes back -> a revision is missing
+negative control: a count that lies -> took one record that said it was
+negative control: pending output not saved -> revision of
+log gate: pass

@@ -1,0 +1,24 @@
+$ 
+nc -lk 127.0.0.1 7070 > /dev/null &
+NOTIFY_URL=http://127.0.0.1:7070/events NOTIFY_TIMEOUT=500ms bin/switchyard > /tmp/cp.log 2> /tmp/cp.err &
+sleep 0.5
+bin/worker > /tmp/worker.log 2>&1 &
+sleep 1
+curl -s localhost:8080/metrics | grep -E "^(go_goroutines|notify_)"
+go run ./cmd/loadjobs -rate 100 -for 5s -job 1ms > /dev/null
+curl -s localhost:8080/metrics | grep -E "^(go_goroutines|notify_)"
+sleep 5
+curl -s localhost:8080/metrics | grep -E "^(go_goroutines|notify_)"
+go_goroutines 17
+notify_failed_total 0
+notify_queue_depth 0
+notify_sent_total 0
+go_goroutines 42
+notify_failed_total 10
+notify_queue_depth 489
+notify_sent_total 0
+go_goroutines 62
+notify_failed_total 20
+notify_queue_depth 479
+notify_sent_total 0
+[exit 0]

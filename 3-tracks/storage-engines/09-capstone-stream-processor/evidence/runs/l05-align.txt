@@ -1,0 +1,2 @@
+seed 3: 2 × cut off, 4 × fire, 4 × freeze, 1 × freeze a meter, 3 × kill, 3 × kill a peer
+AssertionError: waited too long for equal files

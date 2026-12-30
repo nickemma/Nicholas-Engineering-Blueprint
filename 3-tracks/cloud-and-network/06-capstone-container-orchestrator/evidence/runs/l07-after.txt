@@ -1,0 +1,6 @@
+BenchmarkStep/place/100-16         	       1	   5822047 ns/op
+BenchmarkStep/rest/100-16          	       1	    153332 ns/op
+BenchmarkStep/place/1000-16        	       1	  15413882 ns/op
+BenchmarkStep/rest/1000-16         	       1	   2813044 ns/op
+BenchmarkStep/place/3000-16        	       1	  61535227 ns/op
+BenchmarkStep/rest/3000-16         	       1	  13320641 ns/op

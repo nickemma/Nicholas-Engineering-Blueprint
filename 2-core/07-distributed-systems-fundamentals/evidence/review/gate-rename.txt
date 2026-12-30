@@ -1,0 +1,30 @@
+$ bash "$blueprint/2-core/07-distributed-systems-fundamentals/gate/review-lab.sh" "$PWD"   # rename
+PASS  REVIEW.md: 3 findings (3 blocking, 0 nit), each with a location and a reproduction
+PASS  cargo fmt and cargo clippy are clean
+PASS  cargo test
+PASS  gofmt -l . lists nothing
+PASS  go vet and go test -race, with the Rust writer
+PASS  120 saves, a snapshot and 30 more saves replay as term 150, vote 1, 150 entries
+PASS  killed before each of the snapshot's 13 file system calls, the writer restarted with the full state every time
+FAIL  the snapshot's syncs are in the order a power cut needs
+      the log is changed (ftruncate(3<peer.klog>, 0)) before the directory is synced: after a power cut the rename can be lost while the emptied log survives
+FAIL  a damaged snapshot is refused, wherever the damage is
+      byte 4 of 18135 (epoch) flipped: accepted, and replayed the same state
+      byte 9067 of 18135 (a letter in a value, mid-file) flipped: accepted, and replayed a different state: entry 75's value "value-075-abcdefghabcdefghabcdefghabcdefghabcdegghabcdefgh" instead of "value-075-abcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"
+      byte 18082 of 18135 (a letter in a value, near the end) flipped: accepted, and replayed a different state: entry 150's value "value-150-accdefghabcdefghabcdefghabcdefghabcdefghabcdefgh" instead of "value-150-abcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"
+FAIL  a log newer than its snapshot is refused
+      the previous snapshot with the log written after the next one: accepted, and replayed term 155, vote 2, 120 entries, as if nothing were missing. Saves 121 to 150 are in neither file.
+
+== the module's gate, on the same code
+isolation: local append completed, but the client timed out without success
+SIGKILL: interrupted append left a 12-byte header and no client success
+partition: the connected pair elected a higher-term leader and committed a write
+heal: trimmed the torn header, preserved the prefix, and agreed on elections and applied entries
+client reads: both acknowledged writes survived and the interrupted key is absent
+disk: all three peer logs passed the Rust integrity check
+corruption: startup refused a complete damaged frame and preserved its bytes
+FAIL isolated leader acknowledged after local append
+negative control: caught acknowledgment before quorum commit
+
+review lab failed
+[exit 1]

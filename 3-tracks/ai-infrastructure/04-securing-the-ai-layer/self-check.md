@@ -51,7 +51,6 @@ Answer from your own code and your own evidence. For each answer, predict a fail
 
 ## From memory
 
-
 Close the lessons. Use your own diagrams, code and retained evidence.
 
 1. Draw the assistant's trust boundaries. Mark every place untrusted text enters and every place a decision is enforced, and say which of them the model can influence.
@@ -68,5 +67,31 @@ Close the lessons. Use your own diagrams, code and retained evidence.
 12. Load a pickle in a locked-down container; sign a release; show the agent refusing changed tool descriptions.
 13. Run the adversarial suite scripted and live, with a reviewer who declines and one who approves everything. Explain what each number does and doesn't support.
 14. Defend your report: one row that held, one that held with limits, one you didn't test, and the evidence that would change each.
+
+## When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** A new model is said to resist 99% of all injection attacks. Your product manager wants to drop the approval step, because users find it annoying. What do you answer?
+
+<details>
+<summary>One good answer</summary>
+
+99% is a rate, and an attacker can try as often as they like. With 100,000 poisoned texts, a thousand still get through. In your own test, 7 of 32 attacks worked with the plain prompt, and 6 with the hardened one, and those were *other* six. In some of them, the model even claimed to have refused.
+
+The approval doesn't depend on what the model believes. It's checked in the tool server, for one exact call. So keep it for what can't be undone, and drop it where nothing can happen: reading needs none, and neither does a change that's easily taken back. Fewer questions make people read the ones that are left. [lesson 06](lessons/06-direct-prompt-injection.md) for the numbers, [lesson 07](lessons/07-indirect-injection-and-approval-for-side-effects.md) for approval.
+
+</details>
+
+**2.** The agent should work at night too, when nobody is there to approve anything. What do you allow it?
+
+<details>
+<summary>One good answer</summary>
+
+Only what would be fine if an attacker were giving the orders. Because at night, a poisoned job description may well do that, and nobody looks.
+
+So it reads, compares and prepares. It writes down what it *would* do, and somebody approves that in the morning. If some actions must run at night, name them one by one: a fixed list, safe to repeat, easy to undo, with a token that allows only these. Add a limit for tokens and steps for each night, or a loop will use the whole budget until breakfast. And don't let it approve itself through a second agent. Two models that read the same poisoned text aren't two opinions. [lesson 05](lessons/05-authorization-outside-the-model.md), [lesson 07](lessons/07-indirect-injection-and-approval-for-side-effects.md) and [lesson 11](lessons/11-resource-abuse-and-per-tenant-limits.md)
+
+</details>
 
 Pass when you can predict each result, reproduce its evidence, and explain its limits without claiming more than you measured. Return to the [module](README.md) for any lesson you can't yet defend. Question 14 applies if you did the optional red team.

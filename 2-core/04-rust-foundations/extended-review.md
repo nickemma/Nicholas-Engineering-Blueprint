@@ -76,6 +76,21 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 08 | Why refuse to open after mid-file corruption? | | |
 | 09 | When is a write durable? What does `fsync` cost? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+On the new cloud disk, a sync takes 20 ms instead of 4. A colleague says: "Then leave it out. On the test machine it made no difference." What do you answer?
+
+<details>
+<summary>One good answer</summary>
+
+Ask where the test machine's files were. In memory, a sync has nothing to wait for: there, 250 records took 1.3 ms with a sync each and 1.1 ms in groups. On a real disk it was 1,027 ms against 47 ([evidence](evidence/README.md)).
+
+So the sync is the whole price, and it's also the whole promise: without it, a power cut takes back what you've confirmed. Pay for it less often instead. With 20 ms, 250 records need five seconds one by one, and 0.2 seconds in ten groups. Each record waits a little longer for its group, and gets its "yes" only after the sync. [lesson 07](lessons/07-append-a-record-and-sync-it.md) for the promise, [lesson 09](lessons/09-measure-syncs-and-prove-recovery.md) for the numbers.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

@@ -1,0 +1,39 @@
+== the lesson's code, model frozen
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.155393 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.154083 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.153008 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.003499 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.001719 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.001557 s
+== no breaker
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.155092 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.153082 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.153203 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.153174 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.152918 s
+{"posts":[{"id":19954,"title":"Show human readable file size in du","score":0.016393442}],"missing":["meaning"]}
+ 200 0.153684 s
+== no time limit
+search isn't possible right now
+ 503 1.002382 s
+search isn't possible right now
+ 503 1.001660 s
+search isn't possible right now
+ 503 1.002060 s
+search isn't possible right now
+ 503 1.002145 s
+search isn't possible right now
+ 503 1.002048 s
+search isn't possible right now
+ 503 1.001988 s

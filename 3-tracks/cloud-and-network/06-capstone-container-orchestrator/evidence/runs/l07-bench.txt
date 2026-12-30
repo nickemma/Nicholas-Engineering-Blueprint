@@ -1,0 +1,9 @@
+direct             p50 0.9 ms, p99 1.6 ms, slowest 1.8 ms
+through the door   p50 1.2 ms, p99 2.0 ms, slowest 2.4 ms
+roll out  3 replicas  1.6 s
+roll out  6 replicas  2.8 s
+roll out 12 replicas  5.0 s
+replace a dead node  2.2 2.2 2.2 2.3 2.4 2.4 s
+asked for 300, neighbour   -  p50 5.8 ms, p99 6.5 ms, slowest 7.2 ms, restarts 0
+asked for 300, neighbour 600  p50 6.1 ms, p99 10.9 ms, slowest 14.7 ms, restarts 0
+asked for  50, neighbour 600  p50 33.4 ms, p99 69.3 ms, slowest 169.3 ms, restarts 0

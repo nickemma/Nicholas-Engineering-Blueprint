@@ -146,6 +146,32 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 15 | Why are protobuf field numbers permanent? | | |
 | 15 | Map three gRPC codes to the HTTP statuses this API uses | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** Jobs used to take half a second, and now they take ten. Ten jobs still arrive every second, and you have 20 workers. A colleague suggests a longer queue. What do you say?
+
+<details>
+<summary>One good answer</summary>
+
+Little's law first: 10 jobs a second × 10 seconds = 100 jobs in progress at any moment. With 20 workers, only 2 jobs a second get done, so the queue grows by 8 every second. A queue of 200 is full after 25 seconds, and one of 2,000 after four minutes. Then you're refusing jobs anyway, and everyone in the queue has waited longer for nothing.
+
+A queue helps against a burst, and never against too much work. What helps: about 100 workers, faster jobs, or fewer arrivals. Until then, a short queue and an early `503` are the kindest answer. [lesson 13](lessons/13-worker-pools-and-backpressure.md)
+
+</details>
+
+**2.** Your workers move to another building. About once an hour, the connection is gone for five seconds. Leases last three seconds, with a heartbeat every second. What happens, and what do you change?
+
+<details>
+<summary>One good answer</summary>
+
+In each outage, *every* running job loses its lease and is handed to somebody else, though no worker has died. The results stay right: the old workers wake up with an old token, and are refused. But all that work is done twice.
+
+Make the lease longer than an ordinary outage, for example ten seconds. The price is that a job whose worker really died now waits ten seconds and not three. That's the choice behind every lease: how long are you willing to wait for the dead, to be fair to the slow? The fencing token isn't up for discussion, because any lease can end while its owner still works. [lesson 16](lessons/16-the-reconciliation-loop.md), and the [evidence](evidence/README.md) for 15 killed workers.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

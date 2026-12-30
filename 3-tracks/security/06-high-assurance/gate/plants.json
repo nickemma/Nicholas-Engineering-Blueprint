@@ -1,0 +1,74 @@
+[
+  {
+    "what": "an answer that's too late is kept",
+    "file": "keys/keys.go",
+    "now": "if a.drops == n.drops {",
+    "then": "if a.drops >= 0 {"
+  },
+  {
+    "what": "the time counts from the answer",
+    "file": "keys/keys.go",
+    "now": "a.since.Add(n.lease)",
+    "then": "n.now().Add(n.lease)"
+  },
+  {
+    "what": "only one of the two clocks is asked",
+    "file": "keys/keys.go",
+    "now": "return now.Before(until) && now.Round(0).Before(until.Round(0))",
+    "then": "return now.Before(until)"
+  },
+  {
+    "what": "Check asks the store first, and then looks at the clock",
+    "file": "keys/keys.go",
+    "now": "\ta := n.ask(k)\n\tyes := n.store.Valid(k)",
+    "then": "\tyes := n.store.Valid(k)\n\ta := n.ask(k)"
+  },
+  {
+    "what": "what's remembered is the key itself, a little hidden",
+    "file": "keys/keys.go",
+    "now": "return sha256.Sum256([]byte(key))",
+    "then": "_ = sha256.New; var n Name; copy(n[:], key); return n"
+  },
+  {
+    "what": "the promise forgets that dead keys must be refused",
+    "file": "keys/promise.go",
+    "now": "if dead && c.Yes {",
+    "then": "if dead && c.Yes && c.Key == \"\" {"
+  },
+  {
+    "what": "the promise forgets that good keys must work",
+    "file": "keys/promise.go",
+    "now": "if !dying && !c.Yes {",
+    "then": "if !dying && !c.Yes && c.Key == \"\" {"
+  },
+  {
+    "what": "nobody asks for a dead key in the model",
+    "file": "model/Keys.tla",
+    "now": "/\\ check[n].at = \"idle\" /\\ ~Remembers(n)",
+    "then": "/\\ check[n].at = \"idle\" /\\ ~Remembers(n) /\\ revoke # \"done\""
+  },
+  {
+    "what": "the model's promise says less",
+    "file": "model/Keys.tla",
+    "now": "revoke = \"done\" => \\A n \\in Nodes : ~Remembers(n)",
+    "then": "revoke = \"no\" => \\A n \\in Nodes : now < until[n] => valid"
+  },
+  {
+    "what": "the test takes each step, and doesn't look",
+    "file": "keys/model_test.go",
+    "now": "!did || !reflect.DeepEqual(w.look(), s.to)",
+    "then": "!did || !reflect.DeepEqual(w.look(), w.look())"
+  },
+  {
+    "what": "an assumption has run out, and nobody has looked at it",
+    "file": "case.json",
+    "now": "\"who looks\": \"The alarm on clock drift, on each machine.\", \"until\": \"",
+    "then": "\"who looks\": \"The alarm on clock drift, on each machine.\", \"until\": \"2026-01-31\", \"before\": \""
+  },
+  {
+    "what": "a claim has lost its evidence",
+    "file": "case.json",
+    "now": "\"evidence\": [\"steps\"]",
+    "then": "\"evidence\": []"
+  }
+]

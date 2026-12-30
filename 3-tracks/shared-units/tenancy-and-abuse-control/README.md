@@ -1,6 +1,6 @@
 # Tenancy and abuse control
 
-> Shared unit · Time: 4 weeks at 12–15 hours a week · Builds on [Core 03 Docker and Postgres](../../../2-core/03-docker-and-postgres/README.md) and [Core 08 Shipping safely](../../../2-core/08-shipping-safely/README.md); lessons 09–10 also on [Kubernetes and delivery](../kubernetes-and-delivery/README.md) · Used by all three tracks · Status: ready
+> Shared unit · Time: 4 weeks at 12–15 hours a week · Builds on [Core 03 Docker and Postgres](../../../2-core/03-docker-and-postgres/README.md) and [Core 08 Shipping safely](../../../2-core/08-shipping-safely/README.md); lessons 09–10 also on [Kubernetes and delivery](../kubernetes-and-delivery/README.md) · Used by the AI infrastructure, storage, cloud and security tracks · Status: ready
 
 Build a shared Switchyard jobs API for two tenant fixtures. Issue short-lived tokens and publish public keys, then verify tokens and enforce an explicit route policy. Bind tenant context to a PostgreSQL transaction and enforce it with row-level security. Start with an in-process token bucket and move its state to Redis so API instances share the same allowance. Then give the services themselves identities: move the Kubernetes lab's metadata path from hand-issued certificates to short-lived SPIFFE identities issued by SPIRE, and finish with an access review that removes what nothing uses.
 

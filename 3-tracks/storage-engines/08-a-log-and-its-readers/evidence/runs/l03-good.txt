@@ -1,0 +1,5 @@
+03.5  producer: sends ada=17
+04.0  reader:   asks
+05.5  producer: offset 0 is safe
+06.0  reader:   asks
+06.0  reader:   0: ada = 17

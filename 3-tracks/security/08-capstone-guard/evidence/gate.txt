@@ -1,0 +1,40 @@
+== your own check
+PASS  ./check.sh
+== what may leave
+      200000 messages, 88892 times yes
+      3000000 messages from your fuzzer, 1302 times yes, 437 of them alarms
+PASS  every yes is right, and no good message is refused
+== the two halves
+PASS  an alarm comes to the office, once, and the worst one counts
+PASS  the last line of each frame counts the lines before it
+PASS  nothing is lost while the office says no, an alarm neither
+PASS  on the wire, a loud factory looks like a silent one
+PASS  the factory hears nothing
+PASS  a strange answer stops the guard
+PASS  a frame is never longer than 4,096 bytes, or the kernel may cut it
+PASS  300 connections don't make 300 threads
+PASS  and when they're gone, there's room again
+== two networks
+PASS  a taken-over low side can read the wire and write the way back, and nothing else
+PASS  each side reaches its own network, and nothing else
+PASS  an office that's away and then a flood: 28 frames, 0 missing, 7 came twice
+== mistakes that the gate has made
+PASS  no mistake at all, and your check passes
+PASS  something after the end is fine
+PASS  a field can be there twice
+PASS  a reading can be from next week
+PASS  the low side believes every value
+PASS  a value is rounded twice
+PASS  two machines can have the same name
+PASS  the low side can write on the wire
+PASS  the low side can read the way back
+PASS  a strange answer is ignored
+PASS  the first answer counts instead of the last
+PASS  the turn stays the same
+PASS  the queue has no end
+PASS  the low side says yes when the office has said no
+PASS  when the factory is silent, the guard is silent, too
+PASS  anybody can open as many connections as they like
+PASS  a line has no end
+PASS  the factory gets an answer
+guard gate: pass

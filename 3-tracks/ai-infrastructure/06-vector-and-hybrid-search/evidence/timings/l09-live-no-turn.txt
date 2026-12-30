@@ -1,0 +1,9 @@
+opened in 5.3 s
+segments: [10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 6961]
+nothing else       2000 searches: p50  2.23 ms, p99   4.06 ms, max    7.0 ms
+0 writes/s
+while writing      4618 searches: p50  2.31 ms, p99   4.28 ms, max   10.1 ms
+merged in 66.1 s
+while merging     23079 searches: p50  2.79 ms, p99   5.96 ms, max   18.1 ms
+segments: [110000, 6968]
+after the merge    2000 searches: p50  1.28 ms, p99   5.16 ms, max    8.3 ms

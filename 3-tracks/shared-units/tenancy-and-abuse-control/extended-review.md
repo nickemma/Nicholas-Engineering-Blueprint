@@ -56,6 +56,32 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 06 | Why is the quota store's failure answered with `503`, and what's the trade-off? | | |
 | 08 | Why did only `database_policy` catch the session-level `set_config`? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** The Redis that holds the quotas hangs, on your busiest day. Every protected request now gets a `503` after 300 ms. Sales says: "Then let everyone through!" What do you suggest?
+
+<details>
+<summary>One good answer</summary>
+
+Both extremes hurt. With `503`, a helper has taken down the whole product. Without quotas, one tenant can take all the capacity, on the very day when it's short.
+
+There's something in between, and you've built it: the local bucket of each instance. With four instances, give each one a quarter of the allowance. It's rough, because the requests of a tenant don't spread evenly. Forget the quarter, and each tenant gets four times as much. In the [evidence](evidence/README.md), two instances with separate buckets let 4 of 16 requests through where 2 were allowed. And decide it for each route: for creating expensive jobs, refusing may still be right. [lesson 05](lessons/05-authorize-routes-and-budget-each-tenant.md) for the local bucket, [lesson 06](lessons/06-share-a-bucket-across-api-instances.md) for the shared one.
+
+</details>
+
+**2.** A team asks for tokens that live 24 hours and not five minutes, "to take load off the issuer". What do you tell them?
+
+<details>
+<summary>One good answer</summary>
+
+That the lifetime is the answer to three questions, and load is the smallest of them. How long can somebody use a stolen token? How long does a person who has left still get in? And how long must the old key stay published when you rotate? All three go from five minutes to a day. Your database doesn't look at each token again, that's the point of tokens, so nothing else stops them earlier.
+
+If the issuer really is too busy, measure how much of it is needless: clients that fetch a new token for each request, and don't keep it until shortly before it expires. [lesson 03](lessons/03-rotate-signing-keys-with-overlap.md) for rotation, [lesson 02](lessons/02-verify-the-token-at-the-api.md) for what the API checks.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

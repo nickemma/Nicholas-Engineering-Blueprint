@@ -1,0 +1,7 @@
+answer    how         MB/s   processor time per GB
+  16 KB   copy       1176     850 ms
+  16 KB   sendfile   2344     426 ms
+ 128 KB   copy       1315     758 ms
+ 128 KB   sendfile   4332     106 ms
+1024 KB   copy       1481     671 ms
+1024 KB   sendfile   4636      85 ms

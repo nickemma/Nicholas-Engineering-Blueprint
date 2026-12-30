@@ -14,7 +14,8 @@ export type SimName =
   | "agent"
   | "audit-log"
   | "drift"
-  | "anomaly";
+  | "anomaly"
+  | "flash-sale";
 
 export interface Placement {
   after: string; // the text of the "## " heading the simulation follows

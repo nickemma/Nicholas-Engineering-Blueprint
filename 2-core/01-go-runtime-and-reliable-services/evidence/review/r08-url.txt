@@ -1,0 +1,11 @@
+$ 
+NOTIFY_URL=127.0.0.1:7070 bin/switchyard > /tmp/cp.log 2>&1 &
+sleep 0.5
+bin/worker > /tmp/worker.log 2>&1 &
+sleep 1
+go run ./cmd/jobsctl create "one job" 1 > /dev/null
+sleep 1
+grep -m1 "notification failed" /tmp/cp.log
+pkill -x switchyard
+{"time":"2026-12-21T08:42:07.040736068Z","level":"WARN","msg":"notification failed","job_id":1,"err":"parse \"127.0.0.1:7070\": first path segment in URL cannot contain colon"}
+[exit 0]

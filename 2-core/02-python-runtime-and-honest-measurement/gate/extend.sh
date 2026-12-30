@@ -159,9 +159,10 @@ if [ "$only" = all ] || [ "$only" = arrivals ]; then
     exit 1
   fi
   start_target() { # LOG
+    rm -f "$work/target.out"
     "$work/target" -addr 127.0.0.1:0 -delay 1ms -log "$1" > "$work/target.out" 2>&1 &
     target_pid=$!
-    for _ in $(seq 50); do grep -q listening "$work/target.out" && break; sleep 0.1; done
+    for _ in $(seq 50); do grep -qs listening "$work/target.out" && break; sleep 0.1; done
     url="http://$(sed -n 's/^listening on //p' "$work/target.out")"
   }
   stop_target() { kill -TERM "$target_pid" 2>/dev/null; wait "$target_pid" 2>/dev/null; target_pid=""; }

@@ -58,3 +58,28 @@ All runs used [Dockerfile](Dockerfile): a fresh Ubuntu 24.04 with the Foundation
 
 The gate's chaos loop kills workers while jobs run, so with the default of 3 attempts a job can, rarely, run out of attempts during the gate. The gate accepts that: `failed` is a final state, and a failed job must have no effect.
 
+
+## Review lab
+
+[review/](review/) holds the runs behind the [review lab](../review-lab.md) and [its gate](../gate/review-lab.md), from [capture-review.sh](capture-review.sh), captured on 2026-12-21 the same way as the lessons, with `netcat-openbsd` and `iproute2` installed as Foundations 04 installs them. The module came from replaying lessons 01–16, and the pull request was applied to it with `git apply`, as the lab does.
+
+- `r01`–`r02`: the pull request applies cleanly, and `go vet` and its tests pass under `-race`.
+- `r03`–`r08`: the reproductions in the worked review, run against the pull request as written, with `nc -lk` as a receiver that never answers.
+- `gate-*.txt`: the lab's gate against the pull request as written (`gate-pr`), a reference fix (`gate-fixed`), and four partial fixes. The lab publishes no solution, so the fixes themselves aren't kept here, only their gate output.
+
+| Run | Fixed how | Fails |
+|---|---|---|
+| `gate-pr.txt` | Not fixed, no `REVIEW.md` | `REVIEW.md`, the queue bound (989 of 50), the hung requests (14 of 14 still open), goroutines (32 before, 48 after). The module's gate passes |
+| `gate-fixed.txt` | Bounded channel with drops counted, a request deadline from `Run`'s context, no extra goroutine | Nothing |
+| `gate-deadline.txt` | Only a deadline on the request | The queue bound; goroutines (31 before, 46 after) |
+| `gate-leak.txt` | Only a buffered `done` channel | The queue bound; the hung requests |
+| `gate-queue.txt` | Only the bounded queue | The hung requests; goroutines (32 before, 48 after) |
+| `gate-blocking.txt` | Everything, but `Enqueue` waits for room | `TestEnqueueNeverWaits` (1,000 calls took 92 s); only 81 of 1,000 jobs finished while the receiver hung |
+
+### Findings while building the lab
+
+- **A timeout around a call isn't a timeout on the call.** With `nc` never answering, 21 requests were open five seconds after a five-second load: 3 connected and 18 still in `SYN-SENT`, because `nc` accepts one connection at a time. The goroutine dump showed 21 stacks inside `http.Post` at `notify.go:113` ([r05-ss.txt](review/r05-ss.txt), [r06-dump.txt](review/r06-dump.txt)).
+- **The leak shows only after the requests end.** While the receiver hung, the leaked goroutines were still in `http.Post`, so they looked like the missing deadline. After `nc` was killed, every request failed, and 17 goroutines stayed behind in `[chan send]` at `notify.go:120`, with `go_goroutines` at 42 against 17 before the load ([r07-gone.txt](review/r07-gone.txt)). The worked review uses both runs to separate the two findings.
+- **The wrong fix for the queue stalls the whole control plane.** `Finish` runs inside `coord.Complete` while the coordinator's mutex is held, so an `Enqueue` that waits for room holds that lock. Leases, heartbeats and completions all wait behind it: 81 of 1,000 jobs finished in 15.5 s ([gate-blocking.txt](review/gate-blocking.txt)). That's why the lab asks the learner to find out where `Finish` is called from before choosing what a full queue does.
+- **The module's gate can't see any of it.** It never sets `NOTIFY_URL`, so the pull request passes it unchanged ([gate-pr.txt](review/gate-pr.txt)). That's the point of the lab, and why it has a gate of its own.
+- **The pull request's first test was flaky.** `TestSendsEventsInOrder` checked `Stats().Sent` right after the receiver had recorded the third event, before the sender had counted it, and failed 2 times in 20 under `-race`. The published version waits for the count instead; a flaky test in the pull request would have been a distraction from the findings that matter.

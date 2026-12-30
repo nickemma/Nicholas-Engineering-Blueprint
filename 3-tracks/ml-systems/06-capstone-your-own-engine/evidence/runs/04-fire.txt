@@ -1,0 +1,8 @@
+$ for n in 1 4 16; do python3 py/fire.py 8080 $n 200; done
+   1 people: 200 of 200 answered,    349 tokens/s, first token     8 ms (p95    30), between two   2.6 ms (p99     4)
+   4 people: 200 of 200 answered,    682 tokens/s, first token    18 ms (p95    61), between two   4.9 ms (p99    17)
+  16 people: 200 of 200 answered,    527 tokens/s, first token   127 ms (p95   305), between two  25.0 ms (p99    62)
+$ for n in 1 4 16; do python3 py/fire.py 8081 $n 200; done
+   1 people: 200 of 200 answered,   1650 tokens/s, first token     5 ms (p95     9), between two   0.5 ms (p99     1)
+   4 people: 200 of 200 answered,   1691 tokens/s, first token     9 ms (p95    17), between two   2.1 ms (p99     8)
+  16 people: 200 of 200 answered,   1779 tokens/s, first token    24 ms (p95    44), between two   7.8 ms (p99    21)

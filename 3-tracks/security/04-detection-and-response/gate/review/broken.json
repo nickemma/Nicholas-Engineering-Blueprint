@@ -1,0 +1,9 @@
+[
+  {"what": "a program that only has our name in its path", "file": "quiet.py", "now": "    return bool(ours) and all(p.startswith(SYSTEM) for p in programs[ours[-1] + 1 :])", "then": "    return any(k in (chain or \"\") for k in KNOWN)"},
+  {"what": "a memory that doesn't know who it was", "file": "quiet.py", "now": "{call[0]['rule']} {call[0]['chain']} {call[0]['what']}", "then": "{call[0]['rule']} {call[0]['what']}"},
+  {"what": "a day that begins again with each look", "file": "quiet.py", "now": "    memory.write_text(json.dumps(sent))\n", "then": "    sent |= {f\"{c[0]['rule']} {c[0]['chain']} {c[0]['what']}\": now for c in calls if f\"{c[0]['rule']} {c[0]['chain']} {c[0]['what']}\" in sent}\n    memory.write_text(json.dumps(sent))\n"},
+  {"what": "calls that disappear in \"and more\"", "file": "quiet.py", "now": "for key, _ in new[:AT_MOST]}", "then": "for key, _ in new}"},
+  {"what": "low calls that push a high one aside", "file": "quiet.py", "now": "    calls.sort(key=lambda c: LEVELS.index(c[0][\"level\"]))\n", "then": ""},
+  {"what": "a broken rule that nobody hears about", "file": "rules.py", "now": "            found.append({\"rule\": rule.stem, \"level\": \"high\"", "then": "            [].append({\"rule\": rule.stem, \"level\": \"high\""},
+  {"what": "a store that drops the write after a read", "file": "quiet.py", "now": "r.get(\"what\"), r.get(\"writes\"))", "then": "r.get(\"what\"))"}
+]

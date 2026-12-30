@@ -20,8 +20,11 @@ Each track then adds a shipped system, published with reproducible benchmarks, b
 | Track | What you ship | What you can then talk about in depth |
 |---|---|---|
 | AI infrastructure | An OpenAI-compatible inference gateway | Model serving, KV caches, batching, time to first token, GPU memory, distributed training, MLOps, multi-tenant token budgets, securing AI agents |
+| ML systems | Your own LLM inference engine, served in OpenAI's format | GPU kernels in CUDA and Triton, attention, model compilers, all-reduce, checkpoints, paged KV caches, continuous batching, quantisation, profiling |
+| Data infrastructure and engineering | A small data platform: a pipeline, a file format, a query engine and tables on object storage, on several workers | SQL and dimensional tables, late events and backfills, dbt, Airflow, columnar formats, query plans, vectorised execution, shuffles and skew, Iceberg, data quality, cost |
 | Storage engines | A distributed key-value store on your own LSM-tree engine | Write-ahead logs, compaction, MVCC, isolation levels, replication, sharding, crash recovery, linearizability |
 | Cloud and network | A programmable edge proxy with its own control plane | L4/L7 proxying, HTTP/2 and HTTP/3, congestion control, Kubernetes, Terraform on AWS, mTLS rotation, eBPF |
+| Defensive security engineering | A runtime security agent: a guard in the kernel, and a control plane that isn't trusted | Threat models, fuzzing and triage, workload identity, policy engines, passkeys, eBPF sensors, detection rules, incident reports, signed builds, agent security, model checking |
 
 ## 2. Roles to target
 
@@ -32,22 +35,85 @@ Search for each of these titles. The **level** to aim for depends on you:
 
 | Family | Titles to search | Best prepared by |
 |---|---|---|
-| Backend | Backend Software Engineer; Software Engineer, Backend | The core (Go services, Docker, PostgreSQL); the storage track |
-| Platform | Platform Engineer; Developer Infrastructure / Developer Productivity Engineer | Cloud and network track (Kubernetes and delivery) |
+| Backend | Backend Software Engineer; Software Engineer, Backend | The core (Go services, Docker, PostgreSQL) with the [help desk](2-core/deep-dives/a-help-desk/README.md); the storage track |
+| Platform | Platform Engineer; Developer Infrastructure / Developer Productivity Engineer | [A route of its own](#platform-engineer), or the cloud and network track |
 | Infrastructure and cloud | Infrastructure Engineer; Cloud Infrastructure Engineer; Cloud Engineer; Compute Infrastructure Engineer | Cloud and network track (Kubernetes, AWS and Terraform) |
-| Reliability | Site Reliability Engineer; Production Engineer | The core's last module (SLOs, runbooks, postmortems), plus Kubernetes and delivery; any track |
+| Reliability | Site Reliability Engineer; Production Engineer | [A route of its own](#site-reliability-engineer), or any track |
 | Distributed systems | Distributed Systems Engineer; Systems Software Engineer | The core (Raft, Rust for systems); the storage track |
 | Storage and databases | Storage Engineer; Database Engineer; Data Infrastructure Engineer | Storage track; event streams |
 | ML infrastructure | ML Infrastructure Engineer; ML Platform Engineer; MLOps Engineer | AI infrastructure track (ML for infrastructure, serving) |
 | AI infrastructure | AI Infrastructure Engineer; Inference Engineer; LLM Serving Engineer; GPU Platform Engineer; AI Systems Engineer | AI infrastructure track |
+| ML systems and GPU performance | ML Systems Engineer; GPU Performance Engineer; ML Compiler Engineer; Distributed Training Engineer; Inference Engineer | ML systems track |
+| Data engineering | Data Engineer; Analytics Engineer; Data Platform Engineer | Data infrastructure track, part 01; event streams |
+| Data infrastructure and query engines | Data Infrastructure Engineer; Database Engineer (query engines); Software Engineer, Data | Data infrastructure track |
 | Networking | Network Software Engineer; Edge Engineer | Cloud and network track |
+| Security | Security Engineer; Infrastructure or Cloud Security Engineer; Application Security Engineer; Product Security Engineer; Detection and Response Engineer | Security track |
+| AI security | AI Security Engineer; Security Engineer, AI or ML | Security track, part 05; AI infrastructure track (securing the AI layer) |
+| High assurance | Software Engineer in defence, aerospace, rail, medical devices or energy; Formal Methods Engineer | Security track, part 06 and the guard capstone; the core's Rust modules |
 | DevOps | DevOps Engineer | Cloud and network track. Prefer roles that build systems over ticket-driven operations |
+
+### Application, platform or infrastructure?
+
+Job titles are a mess: the same words mean different work in different companies. It helps to ask what somebody is woken up for.
+
+| | You build | Your users are | You're woken up because | Interviews ask about |
+|---|---|---|---|---|
+| **Application** | What a customer sees and uses: accounts, orders, tickets, a search | Customers | An order is lost, or somebody sees what isn't theirs | Coding, APIs, a data model, SQL, and how you'd design a product |
+| **Platform** | What other teams ship with: pipelines, templates, clusters | Engineers in your company | Nobody can deploy | Kubernetes, delivery, permissions, and how you bring people to use it |
+| **Infrastructure** | What everything runs on: databases, networks, storage, schedulers, GPUs | Programs | A disk is full, a leader is gone, the p99 has doubled | Operating systems, networks, distributed systems, and a design at scale |
+
+Most jobs are in the first row. The Blueprint prepares you above all for the third one, and for the second. But the rows need each other. An infrastructure engineer who has never written an application builds things that nobody wants to use. And an application engineer who knows what a lock, an index and a retry do underneath is rare, and is asked first when something is slow.
+
+- **You want to build applications.** Do the core, with [the help desk](2-core/deep-dives/a-help-desk/README.md) after part 03. After that you need something that the Blueprint doesn't teach: a frontend framework like React, if the job wants full stack, and a product of your own that real people use.
+- **You want infrastructure, and have never built an application.** The help desk takes two weeks, and lesson 07 alone will change how you talk to your users.
+- **You don't know yet.** Do it after core 03, and look at which part you'd have liked to do longer: the page, or what the database did.
+
+**In a job advertisement,** look past the title. "You'll own features end to end" is application work. "You'll help our engineers move faster" is platform. "You'll own the reliability, latency or cost of…" is infrastructure. "Backend engineer" can be any of the three, so ask who the users are.
+
+### Two routes without a track of their own
+
+Site reliability and platform engineering have no track here, because the Blueprint teaches most of both already. What's missing isn't material but an order. These are two. Each takes a beginner about 55 to 57 weeks without a capstone, and 8 fewer with the test-out.
+
+#### Site reliability engineer
+
+You keep a service running that others have built, and you change it so that it needs you less. In interviews, expect Linux and networking in depth, a broken system to repair while somebody watches, and coding.
+
+1. **The core** (35 weeks). For this work, [Linux, networking and profiling](2-core/06-linux-networking-and-profiling/README.md) and [Shipping safely](2-core/08-shipping-safely/README.md) are the heart of it. Do all of their exercises.
+2. **[Kubernetes and delivery](3-tracks/shared-units/kubernetes-and-delivery/README.md)** (6 weeks), with these deep dives: [throttling, memory kills and preemption](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/requests-limits-and-priority.md), [recovering Consul and PostgreSQL](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/stateful-recovery.md) and [Let the cluster follow Git](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/let-the-cluster-follow-git.md).
+3. **[Messaging and resilience](3-tracks/shared-units/messaging-and-resilience/README.md)** (2 weeks) and **[AWS and Terraform](3-tracks/shared-units/aws-and-terraform/README.md)** (2 weeks).
+4. **Practice for the night:** the [triage lab](ownership/triage-lab.md), the [tabletop](ownership/README.md), and two guides from the maths: [queueing](math/01-queueing/README.md) and [capacity planning](math/04-capacity-planning/README.md).
+5. **If you want a capstone,** take the [container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) and the part before it (7.5 weeks more). It loses nodes on purpose, and has to keep its promises.
+
+**Show an employer:** the postmortem of your game day, the triage note with what you did *not* repair and why, the cluster that you lost and restored, with its RPO and RTO, and a flame graph before and after. Most applicants say "I know Prometheus". You can say what your alert missed.
+
+#### Platform engineer
+
+Other engineers are your customers. You build what they ship with, and you're good at it when they stop asking you. In interviews, expect Kubernetes in depth, a design for many teams, and the question of how you'd bring people to use it.
+
+1. **The core** (35 weeks). For this work, [Go](2-core/01-go-runtime-and-reliable-services/README.md) matters most, because most of the tools are written in it.
+2. **[Kubernetes and delivery](3-tracks/shared-units/kubernetes-and-delivery/README.md)** (6 weeks), with these deep dives: [Let the cluster follow Git](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/let-the-cluster-follow-git.md), [Let other teams ship by themselves](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/let-other-teams-ship.md) and [an operator with Kubebuilder](3-tracks/shared-units/kubernetes-and-delivery/deep-dives/report-operator.md).
+3. **[AWS and Terraform](3-tracks/shared-units/aws-and-terraform/README.md)** (2 weeks) and **[Tenancy and abuse control](3-tracks/shared-units/tenancy-and-abuse-control/README.md)** (4 weeks): many teams on one platform are tenants, too.
+4. **Design practice:** the [platform designs](system-design/platform/README.md), above all the internal developer platform and multi-tenant Kubernetes.
+5. **If you want a capstone,** the same [container orchestrator](3-tracks/cloud-and-network/06-capstone-container-orchestrator/README.md) shows what's under Kubernetes. If your company builds a lot from other people's software, [Supply chain and AI security](3-tracks/security/05-supply-chain-and-ai-security/README.md) fits, too.
+
+**Show an employer:** a new team that ships with one line, and the bad template that stopped after two teams instead of thirty. Then your answer to "Flux or Argo CD?", with what you've tried yourself. And one thing that you left out of the platform, and why.
 
 ## 3. Where: Canada and the USA
 
 - Search both countries, and remote roles in each.
 - **Check work authorisation first.** For every posting, note whether the role sponsors a visa or work permit, or needs existing authorisation. Many "remote" roles are remote within one country only, so read the location line before tailoring anything.
 - Both countries have public wage data by occupation: Canada's [Job Bank](https://www.jobbank.gc.ca/) and the US [Bureau of Labor Statistics](https://www.bls.gov/ooh/).
+
+### Defence and government roles
+
+The security track, Rust and distributed systems lead to these roles, too: secure gateways, communication, embedded and high-assurance software. Before you prepare for one, check whether you can be hired for it.
+
+- **USA, cleared work:** a clearance [requires US citizenship](https://www.rand.org/pubs/research_reports/RRA3461-2.html), by birth or naturalisation. You can't apply for one alone: an employer or an agency has to sponsor you.
+- **USA, export-controlled work:** many postings ask for a "US person". By [the rule's definition](https://www.law.cornell.edu/cfr/text/22/120.62) that covers more than citizens: permanent residents and some protected people, such as refugees, count as well.
+- **Canada:** the employer [asks for your screening](https://www.canada.ca/en/public-services-procurement/services/industrial-security/security-requirements-contracting/personnel-security-screening/overview.html), and how deep it goes depends on the contract. Read what the posting asks for, and ask the recruiter who's eligible.
+- **Elsewhere,** the rules differ from country to country and change. Look them up at the source, and don't rely on a forum.
+
+If you can't or don't want to work there, the same skills are wanted in aerospace, cars, rail, energy, medical devices, banks and anything else that must not fail quietly.
 
 ## 4. Target companies
 
@@ -115,7 +181,7 @@ Don't keep a fixed list. Look each month on Wellfound, Work at a Startup and Hac
 A routine that works. Use it, change it, or skip it.
 
 - **Each week:** five to eight tailored applications, not thirty generic ones. Aim to reach one or two of them through a referral or a direct message to someone on the team.
-- **Tailor with evidence:** for each requirement in the posting, write one line: "I didn't know X; I closed it in module N by doing Y; here's the evidence: Z". Link the exact lesson, gate result or benchmark, not your repository's front page.
+- **Tailor with evidence:** for each requirement in the posting, write one line: "I didn't know X; I closed it in module N by doing Y; here's the evidence: Z". Link the exact gate run or benchmark, not your repository's front page. [Let CI rerun your gate](ownership/rerun-your-gate.md) shows how to get a run you can link to, and how to say what it proves and what it doesn't.
 - **Lead with the right project:** your track's capstone first for roles in that domain; the core's Raft and Rust work for distributed-systems roles; your postmortem and SLO work for reliability roles.
 - **Keep a private tracker:** a spreadsheet, not a public file.
 
@@ -162,6 +228,9 @@ Then the design problems (an LRU cache, a rate limiter, consistent hashing). Str
 | Isolation levels, storage engines, MVCC, sharding, linearizability | Storage engines track |
 | Congestion control, HTTP/3, CDNs, proxies, eBPF/XDP | Cloud and network track |
 | Model serving, KV caches, batching, GPU memory, distributed training, agent security | AI infrastructure track |
+| GPU kernels, model compilers, collective operations, paged KV caches, quantisation, speculative decoding | ML systems track |
+| SQL, data modelling, pipelines, columnar formats, query execution, shuffles, table formats | Data infrastructure track |
+| Threat modelling, secure code review, authentication, detection, incident response, supply chain | Security track |
 | Queueing theory, tail latency, capacity planning | [math/](math/README.md) |
 
 "Design a system for 10 million requests a second" is a system-design question: estimate first, find the crux, then partition, cache and balance.

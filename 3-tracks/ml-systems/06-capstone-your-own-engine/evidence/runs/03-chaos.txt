@@ -1,0 +1,23 @@
+$ ./tools/lab .venv/bin/python py/chaos.py 20 3
+  980 server was away
+  514 too full, asked to come back
+  114 hung up
+   91 nonsense, refused with a reason
+   88 whole answers
+   41 cut off by a kill
+back after a kill: 3.0 s, 3.1 s, 3.4 s
+at the end 22 of 22 pages are free, and 0 people are counted as inside; 15 evictions on the way
+the last client is reading while the server is told to stop: it gets everything
+0 promises broken
+$ ./tools/lab .venv/bin/python py/chaos.py 15 0
+ 1373 too full, asked to come back
+  209 hung up
+  202 nonsense, refused with a reason
+   70 whole answers
+back after a kill: nobody was killed
+at the end 22 of 22 pages are free, and 20 people are counted as inside; 8 evictions on the way
+the last client is reading while the server is told to stop: it's cut off, with status 429
+2 promises broken
+  ('nobody is here, and the server counts 20', 1)
+  ('nobody is here, and the last client gets 429', 1)
+exit 1

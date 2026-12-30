@@ -57,6 +57,32 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 05 | After the restore, what did the audit log tell you, and why move the identity forward? | | |
 | 05 | What does `invalid record length ... got 0` mean in the recovery log? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+**1.** "At least one operator stays on call" is protected by your Serializable transaction. Now another team writes a second program for the same table, with the default isolation level. Is the rule still safe?
+
+<details>
+<summary>One good answer</summary>
+
+No. PostgreSQL finds the dangerous pattern only among transactions that are Serializable themselves. The other program isn't, so its half of the write skew goes unnoticed. In the [evidence](evidence/README.md), the weaker level left no operator at all.
+
+A rule that depends on every program behaving is a wish. Put it where nobody gets around it: a function in the database that is the only one allowed to change the column, or a row that everyone has to lock first, and `UPDATE` rights taken away. If it stays with Serializable, both programs need it, and both must try again after an error. [lesson 01](lessons/01-reproduce-isolation-anomalies.md)
+
+</details>
+
+**2.** At 14:03, somebody deleted 500 rows. It's noticed at 17:00, and in the three hours since, thousands of good orders came in. You can recover to any point. To which one, and then what?
+
+<details>
+<summary>One good answer</summary>
+
+To just before 14:03, but not *in place*. That would bring back 500 rows and throw away three hours of orders. Recover into a second database, next to the live one. Copy the 500 rows from there, and check whether something else has changed or replaced them since.
+
+Recovery to a point answers "what did it look like then?" Bringing that together with the present is your work, and it needs somebody who understands the data. Practise it once: in lesson 06, the marker from before the delete comes back, and the later write is missing, exactly as it should be. [lesson 06](lessons/06-recover-to-a-named-point.md)
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

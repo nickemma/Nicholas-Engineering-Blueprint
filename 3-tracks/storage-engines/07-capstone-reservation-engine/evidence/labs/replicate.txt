@@ -1,0 +1,6 @@
+loaded 274 legs
+booked o1 through leader 2; the retried hold answered ticketed
+peer 1: applied 279, digest 2bb0a58cc07e5a0a-eb091368bec3acbf
+peer 2: applied 279, digest 2bb0a58cc07e5a0a-eb091368bec3acbf
+peer 3: applied 279, digest 2bb0a58cc07e5a0a-eb091368bec3acbf
+peer 3: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798140159197}}

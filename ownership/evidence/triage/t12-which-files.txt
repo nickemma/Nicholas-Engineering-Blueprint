@@ -1,0 +1,4 @@
+$ gw=$(awk '$1=="gateway"{print $2}' run/pids); ls -l /proc/$gw/fd | grep -o "socket:" | wc -l; ss -xp 2>/dev/null | grep -c "pid=$gw,"
+4090
+4040
+[exit 0]

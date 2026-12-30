@@ -1,0 +1,25 @@
+---
+// The flash-sale lab: the same simulation that sits on the landing page,
+// beside the Raft sandbox.
+import FlashSaleLab from "../../islands/FlashSaleLab.tsx";
+import Lab from "../../layouts/Lab.astro";
+---
+<Lab title="Break a flash-sale seat engine" area="Distributed systems" lede="Three regions sell the last two seats on one flight, while buyers in Lagos, London and New York check out at once. The booking limit is two. Cut Lagos off from the others and find out which engine keeps it.">
+  <div class="sim-slot"><FlashSaleLab client:visible /></div>
+  <h2>Things to try</h2>
+  <ul>
+    <li><strong>Last-write-wins, no fault.</strong> This sale confirms two tickets. Select Run again a few times: often it confirms three or more. Two regions that sell within one network delay of each other each think they sold the first seat. When their counts meet, the later write wins and the other sale stops being counted anywhere, although its buyer still has a ticket.</li>
+    <li><strong>Last-write-wins, isolate LOS.</strong> Now it's certain. Lagos can't hear the others and they can't hear Lagos, so each side sells both seats. When the cut heals, the copies agree on a count of two, and at least four buyers hold tickets.</li>
+    <li><strong>Raft quorum, no fault.</strong> Exactly two tickets, every run. Every checkout waits for the leader in Lagos and one follower, so the slowest one takes 280 ms instead of 4.</li>
+    <li><strong>Raft quorum, isolate LOS.</strong> Lagos still thinks it leads but can't reach a majority, so its buyers wait and give up. London and New York elect a new leader after their election timeout and keep selling. Still exactly two tickets.</li>
+    <li><strong>Raft quorum, crash the leader.</strong> London and New York wait about 400 ms for the election, and Lagos's own buyers give up, because their region is down. Nothing is oversold; some checkouts are slow or refused.</li>
+  </ul>
+  <h2>Why a quorum can't oversell</h2>
+  <p>Two majorities of three regions always share a region. A sale counts only once a majority has it, and a new leader can only be elected by a majority, so it always learns of every sale that counted. A region on its own can't form a majority, so it can't sell. Last-write-wins has no such overlap: each region decides alone, and merging the counts afterwards can't take back a ticket.</p>
+  <h2>Go deeper</h2>
+  <ul>
+    <li><a href="/2-core/07-distributed-systems-fundamentals/lessons/02-elect-a-leader-with-a-quorum/">Core 07, lessons 02 to 04</a>: elect a leader, replicate a log and decide what's committed, in Go, with simulation tests.</li>
+    <li><a href="/labs/raft/">Electing a leader</a>: the same election, one node at a time.</li>
+  </ul>
+  <p class="note">A model, not a benchmark. Delays are typical one-way times between the three cities, each waiting room lets a buyer through about every 140 ms, and Lagos leads at the start. Real seat engines also hold a seat while a buyer pays, retry, and deduplicate with idempotency keys. None of that changes which engine can oversell.</p>
+</Lab>

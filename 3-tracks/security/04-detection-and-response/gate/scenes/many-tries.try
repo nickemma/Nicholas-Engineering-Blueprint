@@ -1,0 +1,3 @@
+# Somebody in the shop tries one door after the other, and all of them are locked.
+stand_in
+attack su shop -c '/srv/shop read /etc/shadow /truth/locked/open /truth/locked/openat /truth/locked/openat2 /truth/locked/relative'

@@ -1,0 +1,17 @@
+loaded 274 legs
+booked o1 through leader 1; the retried hold answered ticketed
+peer 1: applied 279, digest 75da7b0417a46108-6cfacf9fbb017cdf
+peer 2: applied 279, digest 75da7b0417a46108-6cfacf9fbb017cdf
+peer 3: applied 279, digest 75da7b0417a46108-6cfacf9fbb017cdf
+peer 2: {"applied":279,"order":{"ID":"o1","Segments":[{"Leg":"F0001","Class":"M"}],"Pax":2,"State":"ticketed","Holds":[1],"Seats":null,"Deadline":1798139294697}}
+killed leader 1
+cut off leader 2
+partition: cut-off peer 2 answered the write with 409 and searched at applied 551, then 551
+killed leader 3
+480 orders by 24 buyers in 15.939s: map[cancelled:29 expired:16 refused:300 ticketed:135]
+hold latency p50 197.4 ms, p99 904.3 ms, max 969.2 ms
+F0003: 126 ticketed + 0 available = booking limit 126
+F0004: 126 ticketed + 0 available = booking limit 126
+F0005: 126 ticketed + 0 available = booking limit 126
+final orders: 29 cancelled/declined, 16 expired/refunded, 300 offered/none, 135 ticketed/captured
+no held orders, no open payments; captured 216700.00 = owed by tickets; all three peers at applied 1645

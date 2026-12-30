@@ -2311,6 +2311,7 @@ How it holds a job:
 
 - `loop` leases, runs, repeats. If the control plane forgot it (it was paused past its lease, say), the lease call answers `NotFound`, and the worker registers again under a new ID.
 - `runJob` runs the work under `jobCtx`, which isn't cancelled by SIGTERM: on SIGTERM, the job gets up to `SHUTDOWN_GRACE` to finish, like lesson 12's requests. Two helper goroutines run next to it: the heartbeats, and the grace timer. Both end when `done` closes, and `runJob` waits for them, so no goroutine outlives its job.
+- A SIGTERM can also land while the answer to `Lease` is still on its way. The control plane has marked the job as running by then, but the worker never hears of it. Nothing is lost: the job goes to another worker when the lease runs out, as after a crash.
 - `context.WithCancelCause` records *why* a job stopped (`the control plane said stop`, or the grace period ran out), and `context.Cause` reads it back for the log.
 - A stopped job is **not reported**. If it was cancelled, the control plane already knows. If the worker lost its lease, the job has been, or will be, handed to someone else.
 - The report uses lesson 14's retry policy, and lesson 14's `chaos.LoseResults` when `FAIL_RATE` is set: this time it loses the *answer to `Complete`*, and the retry proves `Complete` is safe to repeat.
@@ -2449,6 +2450,18 @@ func waitForEffect(t *testing.T, effects *ledger.Ledger, id jobs.ID) {
 	t.Fatalf("job %d has %d effects, want 1", id, effects.EffectsFor(id))
 }
 
+func waitForLog(t *testing.T, logs *syncBuffer, want string) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if strings.Contains(logs.String(), want) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("log never says %q:\n%s", want, logs)
+}
+
 func TestWorkerRunsJobs(t *testing.T) {
 	cp := startControlPlane(t, 3*time.Second)
 	startWorker(t, cp.addr, nil)
@@ -2482,10 +2495,12 @@ func TestWorkerStopsACancelledJob(t *testing.T) {
 
 func TestWorkerFinishesItsJobWhenStopped(t *testing.T) {
 	cp := startControlPlane(t, 3*time.Second)
-	_, stop := startWorker(t, cp.addr, nil)
+	logs, stop := startWorker(t, cp.addr, nil)
 
 	job, _ := cp.svc.Create(context.Background(), "resize", 300*time.Millisecond)
-	waitForState(t, cp.svc, job.ID, jobs.StateRunning)
+	// Ask the worker, not the control plane: that one says "running" before
+	// its answer has reached the worker.
+	waitForLog(t, logs, "job started")
 	stop() // SIGTERM in the middle of the job
 	if got, _ := cp.svc.Get(context.Background(), job.ID); got.State != jobs.StateCompleted {
 		t.Fatalf("after a graceful stop, job is %s, want completed", got.State)

@@ -59,6 +59,21 @@ Fill this in as you go, with evidence: commands and their output, test names, ca
 | 06 | What went wrong when two instances migrated at once, and how does the advisory lock fix it? | | |
 | 08 | What does `condition: service_healthy` wait for that `depends_on` alone doesn't? | | |
 
+### When conditions change
+
+Interviewers like to change one condition and ask what you'd do now. Decide first, and only then open the answer.
+
+PostgreSQL moves to another region, and each round trip now takes 30 ms. Completing a job is a transaction with four round trips, and your pool has four connections. How many jobs can be completed in a second? Your colleague wants to make the pool bigger.
+
+<details>
+<summary>One good answer</summary>
+
+A transaction keeps its connection for 4 × 30 = 120 ms. Four connections manage 4 / 0.12 ≈ 33 a second, even if the database itself does nothing. When more arrive, they wait for a connection until their deadline is over, and get a `503`. In the [evidence](evidence/README.md), that took 51 ms.
+
+A bigger pool helps a little, and costs a server process for each connection. Fewer round trips help more: put the update and its effect into one statement, and the same pool does several times as much. But don't split the transaction to save time. The two writes belong together, and [lesson 05](lessons/05-complete-a-job-in-one-transaction.md) shows a completed job with no effect when they aren't. [lesson 04](lessons/04-a-connection-pool-has-a-limit.md) for the pool.
+
+</details>
+
 ### Evidence checklist
 
 | Claim | Command, test or capture | Result |

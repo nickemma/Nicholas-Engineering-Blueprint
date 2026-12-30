@@ -27,3 +27,7 @@ bash "$module/gate/run.sh" "$PWD" xdp
 ~~~
 
 The XDP run checks five byte-identical objects and an increase in both the packet counter and the origin's request count. [Reference evidence](../evidence/README.md)
+
+## The review lab's gate
+
+The [review lab](../review-lab.md) has its own gate, `gate/review-lab.sh`. Its checks are on [a separate page](review-lab.md), because each one is named after the problem it looks for: read it after you've written your review.

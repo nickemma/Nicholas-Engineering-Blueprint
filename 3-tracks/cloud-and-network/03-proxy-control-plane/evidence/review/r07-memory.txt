@@ -1,0 +1,13 @@
+$ rm -rf /tmp/edge-review; mkdir -m 700 /tmp/edge-review; python3 tenants.py origins 127.0.0.1:7101 127.0.0.1:7102 > /dev/null & o=$!; target/debug/switchyard-edge managed 127.0.0.1:7100 127.0.0.1:7101 127.0.0.1:7102 /tmp/edge-review/admin.sock > /dev/null 2> /tmp/edge-review/proxy.err & proxy=$!; trap "kill $o $proxy; wait" EXIT; S=/tmp/edge-review/tenants.sock; P=127.0.0.1:7100; sleep 1; python3 tenants.py send $S 1:even && sleep 1 && grep VmRSS /proc/$proxy/status && python3 tenants.py send $S 100-195:alt --conns 8 && grep VmRSS /proc/$proxy/status && for i in 1 2 3 4 5 6; do sleep 5; grep VmRSS /proc/$proxy/status; done && awk "/ applied/ { if (\$3 < last) n++; last = \$3 } END { print n + 0, \"tables applied after a newer one\" }" /tmp/edge-review/proxy.err
+sent 1 table of 1.5 MiB in 0.0 s
+VmRSS:	    9516 kB
+sent 96 tables of 1.5 MiB over 8 connections in 0.4 s
+VmRSS:	  165676 kB
+VmRSS:	  114392 kB
+VmRSS:	   15876 kB
+VmRSS:	   15876 kB
+VmRSS:	   15876 kB
+VmRSS:	   15876 kB
+VmRSS:	   15876 kB
+43 tables applied after a newer one
+[exit 0]

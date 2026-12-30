@@ -1,0 +1,33 @@
+== GPU
+Tesla T4, 580.82.07, 15360 MiB
+== our server
+   1 people: 96 of 96 answered,     38 tokens/s, first token    37 ms (p95    82), between two  24.2 ms (p99    39)
+   8 people: 96 of 96 answered,    229 tokens/s, first token    70 ms (p95   215), between two  28.4 ms (p99    60)
+  32 people: 96 of 96 answered,    514 tokens/s, first token   152 ms (p95   476), between two  40.4 ms (p99   133)
+3433 MiB
+== vLLM 0.36.0
+   1 people: 96 of 96 answered,     90 tokens/s, first token    29 ms (p95    38), between two  10.1 ms (p99    15)
+   8 people: 96 of 96 answered,    562 tokens/s, first token    49 ms (p95   112), between two  11.8 ms (p99    24)
+  32 people: 96 of 96 answered,   1204 tokens/s, first token   146 ms (p95   260), between two  16.7 ms (p99    46)
+12689 MiB
+== where.py
+this GPU does 20494 GFLOP/s and reads 230 GB/s: 8.99 ms for 2069 MB of weights
+requests   operations   one step   per token   its sums alone
+       1         1506   20.39 ms    20.39 ms      0.101 ms
+       4         1487   23.54 ms     5.88 ms      0.404 ms
+      16         1595   25.19 ms     1.57 ms      1.615 ms
+      32         1739   25.13 ms     0.79 ms      3.230 ms
+== the same words? 1, 8 and 32 people
+  request 27, after 109 letters: ' of laughter and the sight of children p' and 's of magic. The castle is filled with th'
+  request 37, after 91 letters: 'ree and sat on the branch.\nLucy was very' and 'op of the ladder and saw the sun. The su'
+  request 44, after 10 letters: 'very happy to see her mom. She was very ' and 'scared, but she wanted to know how herse'
+  request 82, after 239 letters: 'always one step ahead. The frog was tire' and 'getting closer and closer. Suddenly, the'
+92 of 96 answers are the same
+  request 37, after 91 letters: 'ree and sat on the branch.\nLucy was very' and 'op of the ladder and saw the sun. The su'
+  request 44, after 10 letters: 'very happy to see her mom. She was very ' and 'scared, but she wanted to know how herse'
+94 of 96 answers are the same
+  request 27, after 109 letters: ' of laughter and the sight of children p' and 's of magic. The castle is filled with th'
+  request 37, after 91 letters: 'ree and sat on the branch.\nLucy was very' and 'op of the ladder and saw the sun. The su'
+  request 44, after 10 letters: 'very happy to see her mom. She was very ' and 'scared, but she wanted to know how herse'
+  request 80, after 73 letters: '\nLily and Timmy went to the park. Lily s' and ' She climbed the tree and asked her dadd'
+92 of 96 answers are the same

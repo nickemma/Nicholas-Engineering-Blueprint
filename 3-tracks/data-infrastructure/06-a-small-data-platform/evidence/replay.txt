@@ -1,0 +1,1 @@
+ok   3-tracks/data-infrastructure/06-a-small-data-platform (378 steps, 1038 s)

@@ -1,0 +1,11 @@
+clients  server   questions/s   p50 us   p99 us   processor us   system calls
+                                                 per question   per question
+      1  threads         9984       94      174           48.7           2.01
+      1  epoll          10038       93      161           48.8           3.01
+      1  uring           9347       98      193           55.6           2.01
+     64  threads        86782      676     2239           11.5           2.11
+     64  epoll         118788      502      996            8.4           2.07
+     64  uring         114019      529     1094            8.7           0.04
+    512  threads        62804     6632    26096           16.2           2.92
+    512  epoll         109652     4481     6073            9.1           2.24
+    512  uring         113337     4472     5114            8.6           0.04
