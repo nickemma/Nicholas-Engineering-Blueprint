@@ -143,6 +143,8 @@ _robots_lock = threading.Lock()
 def read_robots(parts: SplitResult) -> RobotFileParser:
     """A site's robots.txt, or permissive rules when it cannot be read.
 
+    Asked under our own name, like the pages: rules that turn away the
+    client library's own name would read as the whole site refusing us.
     A robots.txt that turns us away with HTTP 401 or 403 forbids the whole
     site: it refuses robots. Anything else that goes wrong, a missing
     robots.txt above all, is treated as allowing us: a parser that was
@@ -150,8 +152,9 @@ def read_robots(parts: SplitResult) -> RobotFileParser:
     """
     rules = RobotFileParser()
     try:
-        with urlopen(f"{parts.scheme}://{parts.netloc}/robots.txt",
-                    timeout=EXTERNAL_TIMEOUT) as page:
+        with urlopen(Request(f"{parts.scheme}://{parts.netloc}/robots.txt",
+                             headers={"User-Agent": USER_AGENT}),
+                     timeout=EXTERNAL_TIMEOUT) as page:
             rules.parse(page.read().decode("utf-8", "replace").splitlines())
     except HTTPError as failure:
         if failure.code in (401, 403):
@@ -257,12 +260,11 @@ def check_external(files: list[Path]) -> tuple[list[str], list[str], int]:
 
 
 def self_test() -> int:
-    """Ask a badly behaved local server, and check the answer.
+    """Ask badly behaved local servers, and check the answers.
 
-    The server plays the one part the real web plays without warning: it
-    serves its robots.txt, then drops the connection when the page is
-    asked with HEAD. The GET retry is what must save the address from
-    being called gone.
+    Each server plays a part the real web plays without warning, and
+    every part is played on a loopback port: the checks run without
+    leaving the machine.
     """
 
     class Probe(BaseHTTPRequestHandler):
@@ -300,8 +302,18 @@ def self_test() -> int:
                 return
             super().answer(method)
 
+    class AnswersOnlyOurName(Probe):
+        """403 to every client that does not say our name."""
+
+        def answer(self, method):
+            if self.headers.get("User-Agent") != USER_AGENT:
+                self.reply(403)
+                return
+            super().answer(method)
+
     parts = [
         ("the connection drops on the page's HEAD", DropsTheHeadsAsk, "ok"),
+        ("the site answers 403 to every other name", AnswersOnlyOurName, "ok"),
     ]
     failed = 0
     for part, probe, verdict in parts:
