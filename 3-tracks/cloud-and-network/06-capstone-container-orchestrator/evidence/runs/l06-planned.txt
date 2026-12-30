@@ -1,0 +1,46 @@
+The faults of seed 4109, planned: containers on each node, then the answers under 100 GETs a second.
+
+== orchd stays
+  0.1  start                  {'a': 2, 'b': 2, 'c': 1}
+  4.9  c was frozen, is back  {'a': 3, 'b': 2, 'c': 0}
+  7.4  b was plugged, is back {'a': 3, 'b': 2, 'c': 0}
+  7.4  a plugged              {'a': 3, 'b': 2, 'c': 0}
+ 11.4  later                  {'a': 3, 'b': 2, 'c': 0}
+1600 requests: p50 2.2 ms, p99 3.3 ms, slowest 3004.5 ms
+   1600  v1
+
+== orchd is away
+  0.0  start                  {'a': 2, 'b': 2, 'c': 1}
+  4.8  c was frozen, is back  {'a': 3, 'b': 2, 'c': 0}
+  4.8  orchd killed           {'a': 3, 'b': 2, 'c': 0}
+  7.3  b was plugged, is back {'a': 3, 'b': 0, 'c': 0}
+  7.8  orchd is back          {'a': 0, 'b': 0, 'c': 0}
+ 11.3  later                  {'a': 3, 'b': 2, 'c': 0}
+1600 requests: p50 2.1 ms, p99 3.6 ms, slowest 3003.3 ms
+   1541  v1
+     59  FAILED: 502 Bad Gateway
+
+The same without orchd again, but now the chaos script chooses the next node to unplug.
+
+== the script before step 4
+   4.9  c was frozen: a 3, b 2, c 0
+   4.9  crash web-3gkjex
+   8.9  orchd is away, and b is back: a 3, b 0, c 0
+   8.9  plug node a
+   8.9  the script was asked to plug a node: a 3, b 0, c 0
+   9.9  a is back
+  12.4  later: a 3, b 2, c 0
+1300 requests: p50 2.1 ms, p99 3.5 ms, slowest 3003.0 ms
+   1231  v1
+     69  FAILED: 502 Bad Gateway
+
+== the script after step 4
+   4.9  c was frozen: a 3, b 2, c 0
+   5.1  crash web-5oflgb
+   9.1  orchd is away, and b is back: a 3, b 0, c 0
+   9.1  plug node b
+   9.1  the script was asked to plug a node: a 3, b 0, c 0
+  10.1  b is back
+  12.6  later: a 3, b 2, c 0
+1300 requests: p50 2.1 ms, p99 3.0 ms, slowest 3004.0 ms
+   1300  v1

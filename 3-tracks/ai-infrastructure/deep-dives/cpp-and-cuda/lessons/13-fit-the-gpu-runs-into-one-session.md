@@ -471,7 +471,14 @@ files.upload()
 !nvidia-smi
 ~~~
 
-A line that starts with `!` is a shell command. `nvidia-smi` must show a Tesla T4. If Colab has no GPU for you today, it says so. Try again later: the free ones are given out as they come.
+A line that starts with `!` is a shell command. `nvidia-smi` must show a Tesla T4.
+
+**If Colab says "You cannot currently connect to a GPU due to usage limits"**, nothing is wrong with your code. We got it ourselves, the day after several GPU sessions. The free GPUs have a limit for each account, and Colab doesn't publish it or say when it resets.
+
+- Choose **Close**, not **Connect without GPU**: these runs need the T4. Try again the next day. It may take longer.
+- Close your other Colab tabs, and end old sessions under **Runtime**, then **Manage sessions**. Only choose a GPU when you're about to use it.
+- Don't switch to a second Google account. Colab's [rules](https://research.google.com/colaboratory/faq.html) forbid using several accounts to get around its limits.
+- Go on without it. Everything up to the dry run works on your own machine, and so does the module's gate. The numbers in lessons 09 to 12 are ours, so you can read on and measure yours later.
 
 ### Step 6. Set up, and run
 

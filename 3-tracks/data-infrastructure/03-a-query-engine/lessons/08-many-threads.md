@@ -590,7 +590,7 @@ side by side: 1672 ms
 each on a cache line of its own: 10 ms
 ~~~
 
-No thread ever touches another's number, and still they're in each other's way, because a core can only own a whole cache line of 64 bytes. It's called *false sharing*. In our engine, each thread's totals are in arrays that it made itself, far away from the others.
+No thread ever touches another's number, and still they're in each other's way, because a core can only own a whole cache line of 64 bytes. It's called *false sharing*, and you met it in your own ring in [Core 06, lesson 16](../../../../2-core/06-linux-networking-and-profiling/lessons/16-what-the-processor-does-behind-your-back.md). In our engine, each thread's totals are in arrays that it made itself, far away from the others.
 
 ## Check it
 

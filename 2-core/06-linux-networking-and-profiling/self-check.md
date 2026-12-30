@@ -29,6 +29,8 @@ Fill this in as you go, with evidence: commands, outputs, profiles and flame gra
 | 15 | Why did one panic cost a connection and the other the whole process, and what does exit status 134 say? | | |
 | 15 | Which two lines wrote the connection counter for one bad connection, and how did you find them? | | |
 | 15 | Why did reading past the 16 MiB buffer fault 6.5 MB later instead of at its end? | | |
+| 16 | Two runs executed the same instructions, and one took five times as long. Which counter explained it? | | |
+| 16 | Which of your changes to the ring made it slower, and when did it start to help? | | |
 
 ## What surprised me
 
@@ -97,7 +99,8 @@ Answer from memory, then check yourself against [the lesson](lessons/00-before-y
 | 12 | Why can only one exchange use a connection at a time? How does a cancellation interrupt the active read? |
 | 13 | How does an inbound trace ID relate to the Go client span? Which CPU profile showed the work the optimizer removed? |
 | 14 | What evidence confirms the contender ran and the link dropped packets? What would an interval including zero mean for the p99 claim? |
-| 16 (optional) | What does "ready" promise, and what does "done"? A server answers one question, but a hundred arrived together: why does it now wait forever? Why was io_uring no faster for sockets, and 12 times as fast for files? |
+| 16 | Why does one read cost 1.6 ns and another 160? What does a core need before it writes to a line? Which part of the ring's cost was false sharing, and which was true sharing? |
+| 17 (optional) | What does "ready" promise, and what does "done"? A server answers one question, but a hundred arrived together: why does it now wait forever? Why was io_uring no faster for sockets, and 12 times as fast for files? |
 
 Close the lessons. Draw the request path from `kload` through Go and into Rust. Label the buffer owners, framing checks, deadlines, span boundary, and impaired interface. Then design a matched run that would falsify your preferred performance explanation.
 

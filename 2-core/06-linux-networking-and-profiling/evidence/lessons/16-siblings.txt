@@ -1,0 +1,19 @@
+processors 2,3
+two, pause 1: 17.4 ns for each value (16.4 to 18.2)
+         214483646      ls_dmnd_fills_from_sys.int_cache:u                                      
+       3.150158276 seconds time elapsed
+       6.263553000 seconds user
+       0.000000000 seconds sys
+processors 2,4
+two, pause 1: 16.8 ns for each value (14.8 to 17.9)
+         206250282      ls_dmnd_fills_from_sys.int_cache:u                                      
+       3.003131089 seconds time elapsed
+       5.987566000 seconds user
+       0.000000000 seconds sys
+CPU CORE
+  0    0
+  1    0
+  2    1
+  3    1
+  4    2
+  5    2

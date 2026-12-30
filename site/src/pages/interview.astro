@@ -17,8 +17,15 @@ const designs = designAreas
   .filter((m) => !m.id.endsWith("fundamentals"))
   .flatMap((area) => pagesUnder(area.url).map((p) => ({ url: p.url, title: p.title, area: area.name })));
 const fundamentals = c.modules["system-design/fundamentals"];
-const rehearsal = pages.get("/system-design/interview-rehearsal/");
 const scorecard = pages.get("/system-design/scorecard/");
+const practice = pages.get("/interviews/")!;
+// Every page that can be taken as a round, in the order of the interview day.
+const rounds = [
+  ...pagesUnder("/interviews/coding/").filter((p) => p.url !== "/interviews/coding/").map((p) => ({ url: p.url, title: p.title.replace(/^Round \d+: (an? )?(.)/, (_, _article, first) => first.toUpperCase()), kind: "Practical coding" })),
+  { url: "/interviews/design-drills/", title: "Eight trade-off drills", kind: "System design" },
+  { url: "/interviews/behavioural/", title: "Six stories and the second question", kind: "Behavioural" },
+];
+const roundSteps = JSON.stringify(rounds.map((r) => r.url));
 const coreFoundations = c.stages.filter((s) => s.name === "Foundations" || s.name === "The core").flatMap((s) => s.modules);
 const stepsOf = (ids: string[]) => JSON.stringify(ids.flatMap((id) => c.modules[id].steps));
 const designSteps = JSON.stringify(designs.map((d) => d.url));
@@ -27,7 +34,7 @@ const path = [
   { label: "Fundamentals", sub: "Foundations and the core", steps: stepsOf(coreFoundations), url: "/path/" },
   { label: "DSA", sub: `${dsa.length} patterns`, steps: JSON.stringify(dsa.flatMap((m) => m.steps)), url: "/dsa/" },
   { label: "System design", sub: `${designs.length} worked designs`, steps: designSteps, url: "/system-design/" },
-  { label: "Rehearsal", sub: "Timed, scored, cold", steps: JSON.stringify(rehearsal ? [rehearsal.url] : []), url: rehearsal?.url ?? "/system-design/" },
+  { label: "Timed rounds", sub: "Drawn, scored, cold", steps: roundSteps, url: practice.url },
 ];
 ---
 <AppShell title="Interview prep" heading="Assessments & interview preparation" subtitle="Test your understanding, practise the problems, and rehearse for technical interviews." wide>
@@ -38,7 +45,7 @@ const path = [
       <p class="project-lede">Answer each module's self-check from memory, solve problems by pattern, and rehearse designs against a scorecard.</p>
       <div class="hero-actions">
         <a class="btn primary" href={dsa[0].url} data-continue={JSON.stringify(dsa.flatMap((m) => m.steps))}><Icon name="play" size={16} /><span>Start DSA practice</span></a>
-        {rehearsal && <a class="btn" href={rehearsal.url}><Icon name="briefcase" size={16} />Interview rehearsal</a>}
+        <a class="btn" href={practice.url}><Icon name="briefcase" size={16} />Take a timed round</a>
       </div>
       <svg class="hero-art" width="190" height="150" viewBox="0 0 190 150" aria-hidden="true">
         <rect x="70" y="6" width="104" height="120" rx="12" fill="#2d2775" stroke="#6d5ff5" />
@@ -64,10 +71,29 @@ const path = [
         <li data-steps={JSON.stringify(selfChecks.map((m) => m.selfCheck))}><Icon name="list-checks" size={18} /><span>Self-checks</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
         <li data-steps={JSON.stringify(dsa.flatMap((m) => m.steps))}><Icon name="code" size={18} /><span>DSA patterns</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
         <li data-steps={designSteps}><Icon name="network" size={18} /><span>System designs</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
+        <li data-steps={roundSteps}><Icon name="briefcase" size={18} /><span>Timed rounds</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
         <li data-steps={JSON.stringify(fundamentals?.steps ?? [])}><Icon name="layers" size={18} /><span>Design fundamentals</span><span class="bar"><i data-bar></i></span><b data-count>0</b></li>
       </ul>
     </section>
   </div>
+
+  <section class="section" aria-labelledby="rounds-h">
+    <div class="section-head">
+      <div>
+        <h2 id="rounds-h">Timed rounds</h2>
+        <p>Start the clock when you open one. A checker tests the coding rounds, in any language.</p>
+      </div>
+    </div>
+    <div class="grid auto">
+      {rounds.map((r) => (
+        <a class="tile check-tile" href={r.url} data-steps={JSON.stringify([r.url])}>
+          <span class="lib-top"><span class="tile-icon"><Icon name={r.kind === "System design" ? "network" : r.kind === "Behavioural" ? "briefcase" : "code"} /></span><span class="badge status" data-status-label="Done">Not started</span></span>
+          <h3>{r.title}</h3>
+          <span class="tile-foot"><span>{r.kind}</span></span>
+        </a>
+      ))}
+    </div>
+  </section>
 
   <section class="section" aria-labelledby="checks-h">
     <div class="section-head">

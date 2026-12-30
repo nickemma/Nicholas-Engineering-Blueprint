@@ -4,7 +4,7 @@
 
 This is a path to systems and infrastructure engineering roles, from your first program to shipping a system of your own. Everyone builds the same core: **Switchyard**, a Go control plane running a Rust data plane on Linux. Then you pick a domain, **AI infrastructure**, **storage engines** or **cloud and network**, and ship that domain's system as your capstone.
 
-This is the **only roadmap** in the repository. Everything else is a module (`1-foundations/`, `2-core/`, `3-tracks/`), interview practice (`dsa/`, `system-design/`), maths you check against real systems (`math/`), or the careers page ([career.md](career.md)).
+This is the **only roadmap** in the repository. Everything else is a module (`1-foundations/`, `2-core/`, `3-tracks/`), interview practice (`dsa/`, `system-design/`, `interviews/`), maths you check against real systems (`math/`), or the careers page ([career.md](career.md)).
 
 **Contents**
 
@@ -201,13 +201,13 @@ Each module's lessons say exactly what to install, with a command to check it wo
 
 ### Milestones: when you can start applying
 
-You don't have to finish everything before you apply. These are the points where you have enough to show for a role family. Weeks are for the beginner path at 12–15 hours a week; take off 8 if you took the test-out. Titles and what each role expects are on the [careers page](career.md).
+You don't have to finish everything before you apply. These are the points where you have enough to show for a role family. Weeks are for the beginner path at 12–15 hours a week; take off 8 if you took the test-out. Titles and what each role expects are on the [careers page](career.md). If you already work as a developer, read [You're changing specialty, not starting over](career.md#youre-changing-specialty-not-starting-over) before you aim too low.
 
 | After | About week | You can apply for | Because you've built |
 |---|---|---|---|
-| Core 03 | 20 | Junior backend roles | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
-| Core 07 | 41 | Junior distributed-systems and systems-software roles | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
-| Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering) | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
+| Core 03 | 20 | Junior backend roles, or backend roles on a platform or infrastructure team if you already work as a developer | A tested Go service with deadlines, idempotency and graceful shutdown, honest load measurements, and PostgreSQL in Docker |
+| Core 07 | 41 | Junior distributed-systems and systems-software roles, or mid-level ones if you already work as a backend developer | A crash-safe Rust log, a zero-copy wire, profiling on Linux, and your own Raft that survives killed peers and partitions |
+| Core 08 and Kubernetes and delivery | 49 | Junior reliability roles (SRE, production engineering), or mid-level ones if you already run services in production | Alerts, a runbook, a postmortem and a game day, plus canary rollouts and rollback on Kubernetes |
 | Your track | 69–83 | Roles in your track's domain: AI infrastructure, ML systems, data, storage and databases, platform, cloud and networking, or security | Your track's capstone, the project you lead with in applications |
 
 **Status** says how far each module is written: **Ready** (lessons, exercises and self-check written and checked), **In progress** (some lessons are in place), or **Planned** (includes outlines awaiting review). A gate marked "set at outline" is defined when that module is outlined.
@@ -240,7 +240,7 @@ For everyone. Each module builds on the one before it.
 
 **Optional deep dive, after core 03:** [A help desk](2-core/deep-dives/a-help-desk/README.md) (~2 weeks, Ready). An ordinary application with accounts, lists, a search and a page, and what it does to the systems underneath. Take it if you want to build applications, or work closely with people who do.
 
-**Optional deep dive, after core 05:** [C for Rust programmers](2-core/deep-dives/c-for-rust-programmers/README.md) (~2 weeks, Ready).
+**Optional deep dive, after core 05:** [C for Rust programmers](2-core/deep-dives/c-for-rust-programmers/README.md) (~2 weeks, Ready). The core doesn't need it. We **strongly recommend** it before three tracks, because much of what they stand on is written in C: PostgreSQL and SQLite for storage, CUDA for ML systems (its [C++ and CUDA deep dive](3-tracks/ai-infrastructure/deep-dives/cpp-and-cuda/README.md) requires it), and the kernel and most memory bugs for security.
 
 ### When to take the extensions
 
@@ -396,8 +396,9 @@ These run alongside the modules. The modules don't teach them, but they reuse wh
 |---|---|---|---|
 | Algorithms and data structures | Foundations 03 | 3 sessions a week, pattern by pattern, in Go and Python | [dsa/](dsa/README.md) |
 | System design | Core 03 | 1 session a week, scored against a rubric | [system-design/](system-design/README.md) |
+| Interview rounds | Core 01 | One a week, against the clock. More when interviews are near | [interviews/](interviews/README.md) |
 | Maths | Queueing with core 02; probability and statistics after core 02; proofs with core 07; linear algebra before the AI track; capacity planning from Core 08 | One guide at a time, when its module needs it | [math/](math/README.md) |
-| Production ownership | Core 08 | One tabletop after the game day, then an optional [triage lab](ownership/triage-lab.md) on a live system. From Core 01 on, [let CI rerun your gate](ownership/rerun-your-gate.md) | [Production ownership](ownership/README.md) |
+| Production ownership | Core 08 | One tabletop after the game day, then an optional [triage lab](ownership/triage-lab.md) on a live system. From Core 01 on, [let CI rerun your gate](ownership/rerun-your-gate.md). After Core 07, [contribute to a project that isn't yours](ownership/contribute-to-open-source.md) | [Production ownership](ownership/README.md) |
 | Writing | Core 01 | One essay per module, drawn from your failures and decisions | Your own blog |
 | Paper reading | Core 06; weekly from core 07 | Three-pass method; one-page notes | Your own repository |
 | Job applications | During your track (earlier for backend roles) | Tailored, with links to your evidence | [career.md](career.md) |

@@ -414,7 +414,144 @@ go -C control vet ./... && go -C control test -race ./...
 
 <!-- run: test -z "$(gofmt -l control)" && go -C control vet ./... && go -C control test -race ./... -->
 
-### Step 4: Again
+### Step 4: Chaos that asked for too much
+
+This one hid for longer. Dozens of runs passed, and then one failed on a machine in CI. Here is its end, without the crashes and rollouts:
+
+~~~text
+seed 4109
+  22.1  freeze node c
+  25.4  c is back
+  25.9  kill orchd
+  27.4  plug node b
+  27.5  orchd is back
+  28.5  kill orchd
+  29.4  b is back
+  31.1  plug node a
+  31.2  orchd is back
+4500 requests: p50 1.0 ms, p99 3.0 ms, slowest 2589.4 ms
+    120  FAILED: 502 Bad Gateway
+~~~
+
+Never more than one node away, so nothing should be lost. Before you read on, write down for each line which nodes have containers.
+
+You can't wait for dice to show you that again. So **plan the same faults** and count the containers on each node:
+
+~~~text
+                               orchd stays      orchd is away
+c was frozen, and is back      a 3, b 2, c 0    a 3, b 2, c 0
+b lost its power, and is back  a 3, b 2, c 0    a 3, b 0, c 0
+a loses its power              0 of 1,600 lost  59 of 1,600 lost
+~~~
+
+While c was frozen, its replicas moved to a and b. Then b lost its power and came back **empty**. An agent that has just started knows nothing. It asks `orchd` what to run, and `orchd` wasn't there. So b was back, and still as good as away. Then a went, with the last three.
+
+Whose bug is that? We promised to survive the loss of one node. Here a second one was lost before the first was repaired, and the one who repairs was away too. No answer was left to give. The chaos script counted nodes with power, and it should have counted **who can still answer**.
+
+It's tempting to change a check until it's quiet, so ask two things first. Can you say exactly which promise it asked for that you never made? And does the planned run show that this is the whole reason? Here it does: the same three faults lose nothing if `orchd` stays.
+
+Now the script asks the replicas themselves, because `orchd` may be away, or may still believe in a node that's just been lost:
+
+<!-- edit: lab/chaos.py -->
+~~~python
+import time
+from pathlib import Path
+~~~
+
+Replace it with:
+
+~~~python
+import time
+import urllib.request
+from pathlib import Path
+~~~
+
+<!-- edit: lab/chaos.py -->
+~~~python
+        self.count = dict.fromkeys(EVENTS, 0)
+~~~
+
+Replace it with:
+
+~~~python
+        self.count = dict.fromkeys(EVENTS, 0)
+        self.listed: list[dict] = []  # the ready replicas, when orchd last told us
+~~~
+
+<!-- edit: lab/chaos.py -->
+~~~python
+    def event(self, what: str) -> None:
+        """Lets one thing happen, unless it's too much at once: one node, and orchd, may be away."""
+~~~
+
+Replace it with:
+
+~~~python
+    def serving(self) -> dict[str, str]:
+        """The replicas that answer when we ask them ourselves, and their nodes."""
+        if ready := [r for r in self.lab.replicas() if r["report"]["state"] == "ready"]:
+            self.listed = ready
+            time.sleep(0.2)  # by now, the door has the same list
+        return {r["id"]: r["node"] for r in self.listed if _well(r["report"]["address"])}
+
+    def event(self, what: str) -> None:
+        """Lets one thing happen, unless it's too much at once: one node, and orchd, may be away,
+        and somebody has to be left who can answer."""
+~~~
+
+<!-- edit: lab/chaos.py -->
+~~~python
+        if what in ("plug", "freeze") and len(nodes) < len(self.lab.nodes):
+            return
+~~~
+
+Replace it with:
+
+~~~python
+        if what in ("plug", "freeze"):
+            serving = set(self.serving().values())
+            nodes = [n for n in nodes if serving - {n}] if not away & set(self.lab.nodes) else []
+            if not nodes:
+                return
+~~~
+
+<!-- edit: lab/chaos.py -->
+~~~python
+        if what in ("crash", "stick") and not ready:
+            return
+~~~
+
+Replace it with:
+
+~~~python
+        if what in ("crash", "stick") and (not ready or len(self.serving()) < 2):
+            return
+~~~
+
+<!-- edit: lab/chaos.py -->
+~~~python
+def _read(file: Path) -> str:
+~~~
+
+Replace it with:
+
+~~~python
+def _well(address: str) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://{address}/healthz", timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
+def _read(file: Path) -> str:
+~~~
+
+Give the old script the planned faults and let it choose a node, and it takes a. The new one leaves a alone. With only `plug` and `orchd` as faults, the old script lost 602 of 2,500 requests with one of ten seeds. The new one lost none with the same ten.
+
+What's left is a real limit, and it belongs in your `DESIGN.md`: a node that restarts while `orchd` is away stays empty until `orchd` is back. What would the agent have to keep on its disk to do better, and what could go wrong if that list is old?
+
+### Step 5: Again
 
 ~~~bash
 lab/build.sh
@@ -477,7 +614,7 @@ ok: nothing is left
 
 The reference did that with ten seeds: 198 faults and 35,000 questions, and every one of them got an answer. The slowest took 3 seconds. That's how long the door waits for a frozen replica before it asks another one.
 
-### Step 5: What we don't promise
+### Step 6: What we don't promise
 
 Now the same with `POST`s, which the door may not send twice:
 
@@ -511,6 +648,7 @@ A check that cries wolf is worse than none. After the third false alarm, you'd n
 - Both new tests fail without their fix and pass with it.
 - `chaos.py --only rollout --method POST` ends with `ok: nothing is left`.
 - Three runs in a row with everything do, too.
+- You can say which promise seed 4109 asked for that nobody had made.
 
 ## If it goes wrong
 

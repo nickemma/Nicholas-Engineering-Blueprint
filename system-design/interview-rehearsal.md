@@ -8,6 +8,8 @@ Use this loop when interviews are near and implementation is already your streng
 | System design · 45 minutes | Clarify two requirements, estimate the bottleneck, and choose a design. Ask a partner to change one assumption at minute 25. Practise an incident or recovery timeline as part of the answer. | Defend a choice against a viable alternative. Trace what the user sees when a dependency fails. State the signal that would trigger rollback and say what new evidence would reverse your decision. [Scorecard](scorecard.md) · [Sharding drill](fundamentals/sharding.md) |
 | Maths · 15 minutes | Derive a rough capacity result by hand from the same design. Keep units, use the appropriate average for concurrency, and test a burst or loss scenario. | Explain which decision the estimate supports and name one assumption that could make it misleading. Compare with a measurement or calculate a sensitivity case. [Capacity worksheet](../math/04-capacity-planning/README.md) |
 
+For rounds that are ready to take, see [interview practice](../interviews/README.md): practical coding with a checker, 15-minute trade-off drills, behavioural questions, and a script that draws one for you.
+
 ## During the interview
 
 The [DSA loop](../dsa/README.md#the-loop-for-every-problem) and the [45-minute design script](README.md#the-45-minute-script) give the full order. Under time pressure, keep these five:

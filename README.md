@@ -67,10 +67,11 @@ Each track ends with a capstone. Pick one:
 
 Do these alongside the modules:
 
+- [**Interview rounds**](interviews/README.md): timed coding rounds with a checker, design drills, a behavioural round, and a script that draws the question for you.
 - [**DSA**](dsa/README.md): algorithm patterns in Go and Python, linked to the real systems that use them. Start early.
 - [**System design**](system-design/README.md): a rubric, an interview script and designs by track. Start from core 03.
 - [**Maths**](math/README.md): queueing, proofs, linear algebra and probability, checked against something real.
-- [**Ownership**](ownership/README.md): incidents, handoffs and postmortems, and [a passing gate run you can link to](ownership/rerun-your-gate.md).
+- [**Ownership**](ownership/README.md): incidents, handoffs and postmortems, [a passing gate run you can link to](ownership/rerun-your-gate.md), and [your first open source contribution](ownership/contribute-to-open-source.md).
 
 ## What's in the repository
 
@@ -80,6 +81,7 @@ Do these alongside the modules:
 | [2-core/](2-core) | For everyone: eight modules that build Switchyard, plus optional deep dives |
 | [3-tracks/](3-tracks) | Six tracks, their capstones, and the units they share |
 | [site/](site) | The source of [systemsblueprint.tech](https://www.systemsblueprint.tech) |
+| [interviews/](interviews) | Timed rounds to practise with, and how to score them |
 | [scripts/](scripts) | The checks CI runs, which you can run too |
 
 Every module has the same shape: a `README.md`, `lessons/`, `gate/`, `exercises.md` and `self-check.md`. Its `evidence/` folder holds the raw runs behind the outputs. You don't need it to learn.

@@ -1,0 +1,45 @@
+seed 4109
+   0.1  stick web-ecbhu6
+   2.1  crash web-mwnrmv
+   3.4  crash web-cunzjy
+   4.6  plug node a
+   6.9  a is back
+   7.1  roll out v2
+   8.5  crash web-mwnrmv
+   8.9  kill orchd
+  10.8  plug node c
+  13.3  orchd is back
+  13.7  kill orchd
+  14.6  c is back
+  17.0  plug node c
+  18.1  orchd is back
+  18.6  roll out v1
+  19.3  kill orchd
+  21.5  c is back
+  22.1  freeze node c
+  22.8  orchd is back
+  25.4  c is back
+  25.9  kill orchd
+  27.4  plug node b
+  27.5  orchd is back
+  28.5  kill orchd
+  29.4  b is back
+  31.1  plug node a
+  31.2  orchd is back
+  31.8  crash web-bx7wa7
+  32.2  a is back
+  32.6  freeze node b
+  34.7  roll out v2
+  35.2  b is back
+  36.6  stick web-vo5b3h
+  36.9  stick web-b6uobg
+  38.3  plug node a
+  39.4  roll out v1
+  41.0  a is back
+  41.1  quiet: as it was asked for after 0.1 s
+4500 requests: p50 1.0 ms, p99 3.0 ms, slowest 2589.4 ms
+   2215  v2
+   2165  v1
+    120  FAILED: 502 Bad Gateway
+events: 4 rollout, 4 crash, 3 stick, 6 plug, 2 freeze, 5 orchd
+FAILED: requests were lost

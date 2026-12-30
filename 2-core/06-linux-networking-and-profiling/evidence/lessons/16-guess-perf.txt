@@ -1,0 +1,18 @@
+random if, 65536 lengths: 2.94 ns each (sum 112626957589)
+ Performance counter stats for 'taskset -c 2 target/release/examples/guess random if':
+        3374757422      cycles:u                                                              
+        2401797986      instructions:u                   #    0.71  insn per cycle            
+         750150770      branches:u                                                            
+         121673863      branch-misses:u                  #   16.22% of all branches           
+sorted if, 65536 lengths: 0.55 ns each (sum 112626957589)
+ Performance counter stats for 'taskset -c 2 target/release/examples/guess sorted if':
+         619041984      cycles:u                                                              
+        2408509451      instructions:u                   #    3.89  insn per cycle            
+         750566265      branches:u                                                            
+             66874      branch-misses:u                  #    0.01% of all branches           
+random math, 65536 lengths: 0.52 ns each (sum 112626957589)
+ Performance counter stats for 'taskset -c 2 target/release/examples/guess random math':
+         606366781      cycles:u                                                              
+        2701284148      instructions:u                   #    4.45  insn per cycle            
+         300088918      branches:u                                                            
+             12878      branch-misses:u                  #    0.00% of all branches           

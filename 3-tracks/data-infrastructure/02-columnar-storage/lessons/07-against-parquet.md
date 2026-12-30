@@ -309,6 +309,7 @@ A file can be small and still need a lot of reading. Ask both formats for one ho
 <!-- file: py/reads.py -->
 ~~~python
 """How much of a Parquet file does PyArrow read to find the events of one hour?"""
+import os
 import sys
 
 import pyarrow.parquet as pq
@@ -336,7 +337,14 @@ for path in sys.argv[1:]:
     hour = [("happened", ">=", 1793530800000000), ("happened", "<=", 1793534400000000)]
     rows = pq.read_table(file, columns=["happened"], filters=hour).num_rows
     print(f"{path}: {rows} rows, {file.bytes / 1000:.0f} kB in {file.reads} reads")
+
+# PyArrow's threads may still be letting go of our files. If Python shuts down just then, both
+# can wait for each other forever. So print everything, and leave without the shutdown.
+sys.stdout.flush()
+os._exit(0)
 ~~~
+
+The last two lines look odd, and they're there for a reason. Without them, about 1 run in 500 printed everything and then never ended. PyArrow reads with threads of its own, and they need Python to let go of a file that's a Python object. Once Python is shutting down, it stops any thread that asks for it, and PyArrow waits for that thread.
 
 <!-- run: uv run -q python py/reads.py data/plain.parquet data/delta.parquet data/duckdb.parquet && strace -f -e trace=pread64 -o /tmp/trace target/release/col count data/events.col happened 1793530800000000 1793534400000000 && awk '{ bytes += $NF } END { print bytes / 1000 " kB in " NR " reads" }' /tmp/trace -->
 

@@ -1,0 +1,16 @@
+   memory  in order  at random
+   16 KiB    1.6 ns     1.6 ns
+   32 KiB    1.6 ns     1.6 ns
+   64 KiB    1.6 ns     3.6 ns
+  128 KiB    1.6 ns     3.6 ns
+  256 KiB    1.6 ns     3.7 ns
+  512 KiB    1.6 ns     5.9 ns
+    1 MiB    1.6 ns    13.0 ns
+    2 MiB    1.7 ns    15.1 ns
+    4 MiB    1.6 ns    14.2 ns
+    8 MiB    1.6 ns    26.8 ns
+   16 MiB    3.8 ns   108.5 ns
+   32 MiB    4.3 ns   124.8 ns
+   64 MiB    6.2 ns   146.3 ns
+  128 MiB    5.7 ns   148.1 ns
+  256 MiB    4.3 ns   159.1 ns

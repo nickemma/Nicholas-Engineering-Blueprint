@@ -85,7 +85,7 @@ function walk(dir: string, found: string[] = []): string[] {
 }
 
 function files(): string[] {
-  const dirs = ["1-foundations", "2-core", "3-tracks", "math", "dsa", "system-design", "ownership", "review-labs"];
+  const dirs = ["1-foundations", "2-core", "3-tracks", "math", "dsa", "system-design", "ownership", "review-labs", "interviews"];
   return ["JOURNEY.md", ...dirs.flatMap((dir) => walk(dir))].sort();
 }
 

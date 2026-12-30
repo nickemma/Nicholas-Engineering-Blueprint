@@ -97,8 +97,11 @@ SINGLE_FILES = (
     "3-tracks/*/*/review-lab.md",
     "ownership/triage-lab.md",
     "ownership/rerun-your-gate.md",
+    "ownership/contribute-to-open-source.md",
     "2-core/deep-dives/*/deep-dives/*.md",
     "system-design/classic/*-lab.md",
+    "interviews/README.md",
+    "interviews/coding/00-counter.md",
     "2-core/02-python-runtime-and-honest-measurement/go-benchmark-comparison.md",
     "3-tracks/shared-units/tenancy-and-abuse-control/retention-and-aggregate-privacy.md",
 )

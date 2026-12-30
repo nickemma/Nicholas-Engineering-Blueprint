@@ -24,7 +24,7 @@ Each track then adds a shipped system, published with reproducible benchmarks, b
 | Data infrastructure and engineering | A small data platform: a pipeline, a file format, a query engine and tables on object storage, on several workers | SQL and dimensional tables, late events and backfills, dbt, Airflow, columnar formats, query plans, vectorised execution, shuffles and skew, Iceberg, data quality, cost |
 | Storage engines | A distributed key-value store on your own LSM-tree engine | Write-ahead logs, compaction, MVCC, isolation levels, replication, sharding, crash recovery, linearizability |
 | Cloud and network | A programmable edge proxy with its own control plane | L4/L7 proxying, HTTP/2 and HTTP/3, congestion control, Kubernetes, Terraform on AWS, mTLS rotation, eBPF |
-| Defensive security engineering | A runtime security agent: a guard in the kernel, and a control plane that isn't trusted | Threat models, fuzzing and triage, workload identity, policy engines, passkeys, eBPF sensors, detection rules, incident reports, signed builds, agent security, model checking |
+| Defensive security engineering | A runtime security agent: a guard in the kernel, and a control plane that isn't trusted | Threat models, fuzzing and triage, workload identity, policy engines, passkeys, privileged access management (emergency access that two people sign and that ends by itself), eBPF sensors, detection rules, incident reports, signed builds, agent security, model checking |
 
 ## 2. Roles to target
 
@@ -51,6 +51,37 @@ Search for each of these titles. The **level** to aim for depends on you:
 | AI security | AI Security Engineer; Security Engineer, AI or ML | Security track, part 05; AI infrastructure track (securing the AI layer) |
 | High assurance | Software Engineer in defence, aerospace, rail, medical devices or energy; Formal Methods Engineer | Security track, part 06 and the guard capstone; the core's Rust modules |
 | DevOps | DevOps Engineer | Cloud and network track. Prefer roles that build systems over ticket-driven operations |
+
+### You're changing specialty, not starting over
+
+If you already work as a developer, the Blueprint adds a specialty to your experience. It doesn't reset it. You've shipped code that people pay for, repaired it at a bad moment, reviewed other people's work, and said no to a deadline. No course teaches that, and a new graduate doesn't have it.
+
+So don't apply as a beginner:
+
+- **Look for the bridge.** The easiest first step isn't "Distributed Systems Engineer". It's a backend role on a team that builds systems: the team behind the storage, the deployments, the queues or the API gateway. Your experience gets you in, and your projects show why you want to be there.
+- **Look inside your own company first.** Somebody there owns the database, the clusters or the slow service. Ask for one of their problems. A flame graph of your company's own service is worth more than any project here, and nobody has to believe a CV.
+- **Aim at the level you have.** Apply for mid-level if you've worked at that level, and let them say no. If the only offer is a step down, decide with open eyes: what do you learn there, and how long until you're back?
+- **Be exact about what's new.** "Six years of backend work in production, and a year of building storage systems on my own" is strong and true. "Seven years of systems engineering" isn't, and the second question will show it.
+
+### How to choose a direction
+
+You don't have to know it before you start. The core is the same for everybody, so you have until core 08. Then don't choose by the title or by the salary, but by the work:
+
+1. **Read ten job advertisements** for each field you're curious about. Don't apply yet. Write down which tools and problems come up in most of them, and which of those you'd like to be asked about for an hour. Ten for each field also shows whether there *are* ten where you can work.
+2. **Look at a normal week,** and not at the best day:
+
+   | Field | Much of the week is |
+   |---|---|
+   | Storage and databases | Finding out why something is slow or wrong *sometimes*. Long tests, crash recovery, small careful changes |
+   | Cloud and network | Traffic, configuration, upgrades that mustn't be noticed, and incidents that start somewhere else |
+   | AI infrastructure | Getting models served and trained within a budget: GPUs, queues, failed jobs, and tools that change every month |
+   | ML systems | Measuring, changing one kernel or one memory layout, and measuring again. Much maths, few users |
+   | Data infrastructure | Pipelines that others depend on in the morning, late or wrong data, and the cost of a query |
+   | Security | Reading other people's code and designs, saying what can go wrong, and helping them to repair it |
+
+   Ask somebody who does the work what they did last Tuesday. That's a better question than whether they like it.
+3. **Try one lesson** from each of your last two candidates, for example the first one with code. Notice which one you went on with after the time was up.
+4. **Pick one, and stay for its whole length.** One finished capstone that you can defend in every detail beats three beginnings. You can change later: the tracks share units, and most of what you've learned moves with you.
 
 ### Application, platform or infrastructure?
 
@@ -176,7 +207,19 @@ Don't keep a fixed list. Look each month on Wellfound, Work at a Startup and Hac
 | [Hacker News "Who is hiring?"](https://news.ycombinator.com/submitted?id=whoishiring) | Both | A monthly thread, posted on the first weekday. Search it for your country, `remote`, `infrastructure` |
 | [We Work Remotely](https://weworkremotely.com/) | Both | Remote roles |
 
-## 6. Applying, week by week (optional)
+## 6. Your CV, and applying week by week (optional)
+
+### Your CV
+
+- **The systems project comes first,** before the web shop and the to-do list. Whoever reads it decides in seconds what you are.
+- **Your paid work stays easy to find.** Company, title and years at a glance, on the first page. Projects explain your direction, and paid work shows that people have relied on you. If a job had any systems work in it, say that first: a slow query you repaired, a migration, an incident.
+- **One line for each project, with a number that you measured:** what you built, what you did to it, what came out. For example: "Go service with my own Raft. No acknowledged write lost while its leader was killed *N* times, in a lab", with your own *N*.
+- **Say where a number comes from.** "In a lab", "on one laptop", "with 8 clients". It doesn't make the line weaker. It tells an engineer that you know the difference, and it saves you from a question that you couldn't answer.
+- **No numbers that you haven't measured.** Not "improved performance by 40%", if you don't know 40% of what. If you left a job without numbers, describe the change and the reason instead.
+- **Open source, if you have it:** one line that says what you found and links to the thread. A confirmed cause counts, also without a merge. [Contribute to open source](ownership/contribute-to-open-source.md) shows the way there.
+- **Only what you can talk about for ten minutes.** Everything on the page is an invitation to ask.
+
+### Week by week
 
 A routine that works. Use it, change it, or skip it.
 
@@ -190,14 +233,15 @@ A routine that works. Use it, change it, or skip it.
 
 ## 7. Interview preparation
 
-The loop has four parts, each prepared in a different place.
+The loop has five parts, each prepared in a different place. [Interview practice](interviews/README.md) puts them together, draws the questions for you, and has a whole interview day to try.
 
 | Part | Prepare with |
 |---|---|
-| Coding | [dsa/](dsa/README.md): the pattern guides, worked problems and practice sets |
+| Coding, algorithms | [dsa/](dsa/README.md): the pattern guides, worked problems and practice sets |
+| Coding, practical | [interviews/coding/](interviews/coding/README.md): build a limiter, a pool, a cache or a log reader in 45 to 60 minutes, with a checker |
 | System design | [system-design/](system-design/README.md): the fundamentals first, then the designs for your track |
 | Domain deep dive | Your track and its capstone. Be able to rebuild any part of it on a whiteboard |
-| Behavioural | Your postmortems, ADRs and gate failures, told as stories: what broke, how you found it, what you changed |
+| Behavioural | Your postmortems, ADRs and gate failures, told as stories: what broke, how you found it, what you changed. [How to prepare them](interviews/behavioural.md) |
 
 For upcoming interviews, use the [timed interview rehearsal](system-design/interview-rehearsal.md) to practise decisions, tradeoffs, and failure reasoning across DSA, design, and maths.
 

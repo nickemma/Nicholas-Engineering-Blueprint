@@ -49,10 +49,18 @@ if wants labs; then
     [ "$(grep -c " requests: " "$work/rollout")" = 5 ] || fail "not all five rollouts ran"
     echo "== chaos"
     lab lab/chaos.py --only rollout --method POST --seconds 15 | tee "$work/rollouts" | keep chaos-rollouts
-    lab lab/chaos.py --seconds 40 | tee "$work/chaos" | keep chaos
-    for event in rollout crash stick plug freeze orchd; do
-        grep -q "^events:.* $event" "$work/chaos" || fail "this chaos run proved little: no $event. Run it again"
+    # The dice may leave out a kind of fault. That says nothing about the system, so roll again.
+    # A run that loses a request ends the gate at once.
+    for try in 1 2 3; do
+        lab lab/chaos.py --seconds 40 | tee "$work/chaos" | keep chaos
+        missing=
+        for event in rollout crash stick plug freeze orchd; do
+            grep -q "^events:.* $event" "$work/chaos" || missing="$missing $event"
+        done
+        [ -n "$missing" ] || break
+        echo "run $try had no$missing"
     done
+    [ -z "$missing" ] || fail "three chaos runs proved little: the last one had no$missing. Run it again"
 fi
 
 # Each negative control copies the sources, makes one change, and requires a named
