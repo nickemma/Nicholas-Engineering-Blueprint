@@ -68,20 +68,41 @@ export interface NextStep {
   title: string;
   lessonNumber?: number;
   lessonTotal?: number;
+  step?: string; // "Exercises", "Self-check", "Gate" or "Review lab"
 }
 
 // Where "Continue learning" goes: the lesson the learner last opened if it
 // isn't done, else the next unfinished step of that module, else the first
 // unfinished step on their route.
+// The pages after a module's lessons. Undefined for a lesson.
+function stepName(module: CatalogModule, url: string): string | undefined {
+  if (url === module.reviewLab) return "Review lab";
+  if (url === module.exercises) return "Exercises";
+  if (url === module.selfCheck) return "Self-check";
+  if (url === module.gateUrl) return "Gate";
+  return undefined;
+}
+
+// How long a module takes, in words. A module with one lesson takes as long as
+// its lesson, so the lesson's own time is the honest answer.
+export function moduleTime(module: Pick<CatalogModule, "weeks" | "lessons">): string | undefined {
+  if (module.lessons.length === 1 && module.lessons[0].time) return module.lessons[0].time.replace("~", "About ").replace(/ h$/, " hours").replace(/ min$/, " minutes");
+  if (!module.weeks) return undefined;
+  if (module.weeks === "<1") return "Under a week";
+  return `${module.weeks} week${module.weeks === "1" ? "" : "s"}`;
+}
+
 export function nextStep(catalog: ClientCatalog, state: LearnerState): NextStep | undefined {
   const modules = Object.values(catalog.modules);
   const describe = (module: CatalogModule, url: string): NextStep => {
     const lesson = module.lessons.find((l) => l.url === url);
     const counted = module.lessons.filter((l) => l.number > 0).length;
+    const step = stepName(module, url);
     return {
       module,
       url,
-      title: lesson?.title ?? module.title,
+      title: lesson?.title ?? step ?? module.title,
+      step,
       lessonNumber: lesson && lesson.number > 0 ? lesson.number : undefined,
       lessonTotal: lesson ? counted : undefined,
     };

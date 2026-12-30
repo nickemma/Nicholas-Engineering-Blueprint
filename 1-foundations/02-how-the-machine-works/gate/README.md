@@ -12,7 +12,7 @@ Your folder must hold `monitor.sh` (lesson 05) and `rotate.sh` (lesson 07).
 ## Run it
 
 ~~~bash
-bash gate/run.sh ~/blueprint/machine
+bash ~/Nicholas-Engineering-Blueprint/1-foundations/02-how-the-machine-works/gate/run.sh ~/blueprint/machine
 ~~~
 
 It needs `shellcheck` (`sudo apt install -y shellcheck`, or `brew install shellcheck`) and takes about 10 seconds. It works on Linux and macOS.

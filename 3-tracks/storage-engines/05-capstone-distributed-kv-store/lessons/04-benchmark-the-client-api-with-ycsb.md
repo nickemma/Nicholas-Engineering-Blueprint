@@ -182,6 +182,8 @@ echo "$classes:$classpath"
 
 Map reads to point requests and inserts and updates to one-field writes. Preserve the request identity within one retry loop.
 
+Wait a little between two tries, and longer each time. While the three servers choose a new leader, each of them answers "not me" at once, so six tries without a pause are over in a few milliseconds. We cut the servers off from each other four times for half a second, during a run of 400 operations. A client that doesn't wait lost 198 of them. With the pauses below, it lost none.
+
 <details>
 <summary>Hint</summary>
 
@@ -303,6 +305,14 @@ public final class SwitchyardDB extends DB {
         }
       }
       preferred = next;
+      if (attempt < 5) {
+        try {
+          Thread.sleep(50L << attempt); // 50, 100, 200, 400, 800 ms: time to choose a new leader
+        } catch (InterruptedException stop) {
+          Thread.currentThread().interrupt();
+          return new Reply(Status.ERROR, null);
+        }
+      }
     }
     return new Reply(Status.ERROR, null);
   }

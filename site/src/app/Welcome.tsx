@@ -4,6 +4,7 @@
 // this browser, and in the account when signed in.
 import { useState } from "react";
 import { getState, setOnboarding, type Onboarding } from "../lib/learner.ts";
+import { useHydrated } from "./hooks.ts";
 import { Icon } from "./Icon.tsx";
 import type { IconName } from "../lib/icons.ts";
 
@@ -24,8 +25,18 @@ const LEVELS: { id: NonNullable<Onboarding["level"]>; title: string; text: strin
 
 const STEPS = ["Goal", "Experience", "Track", "Done"];
 
-export default function Welcome({ tracks, capstones }: { tracks: TrackOption[]; capstones: Record<string, string> }) {
-  const saved = getState().onboarding;
+interface Props { tracks: TrackOption[]; capstones: Record<string, string[]> }
+
+// The page is built without anybody's answers. Start from the same empty form,
+// and take the saved answers once the browser's state can be read.
+export default function Welcome(props: Props) {
+  const hydrated = useHydrated();
+  return <Questions key={hydrated ? "saved" : "empty"} saved={hydrated ? getState().onboarding : { goals: [] }} {...props} />;
+}
+
+const oneOf = (titles: string[]) => (titles.length > 1 ? `Capstone, your choice of ${titles.length}: ${titles.join(" · ")}` : `Capstone: ${titles[0]}`);
+
+function Questions({ tracks, capstones, saved }: Props & { saved: Onboarding }) {
   const [step, setStep] = useState(0);
   const [goals, setGoals] = useState<string[]>(saved.goals ?? []);
   const [level, setLevel] = useState<Onboarding["level"]>(saved.level);
@@ -97,12 +108,12 @@ export default function Welcome({ tracks, capstones }: { tracks: TrackOption[]; 
       {step === 2 && (
         <section>
           <h1>Which track interests you?</h1>
-          <p className="muted">Everyone takes the core first. You can change this later in Settings.</p>
+          <p className="muted">Everyone takes the core first. The weeks below are for the track alone, at 12–15 hours a week: Foundations and the core come before it. You can change this later in Settings.</p>
           <div className="choices" role="radiogroup" aria-label="Track">
             {tracks.map((t) => (
               <button key={t.id} type="button" role="radio" className="choice" aria-checked={track === t.id} aria-pressed={track === t.id} onClick={() => setTrack(t.id)}>
                 <span className="choice-icon"><Icon name={t.id === "ai-infrastructure" ? "cpu" : t.id === "ml-systems" ? "activity" : t.id === "data-infrastructure" ? "chart" : t.id === "storage-engines" ? "database" : t.id === "security" ? "shield" : "cloud"} /></span>
-                <span className="choice-body"><strong>{t.title}</strong><span>Capstone: {capstones[t.title]} · {t.weeks.replace(/ with units$/, ", shared units included")}, at 12–15 h/week</span></span>
+                <span className="choice-body"><strong>{t.title}</strong><span>{t.weeks.replace(/ with units$/, ", shared units included")}. {oneOf(capstones[t.title])}</span></span>
                 <span className="choice-box round">{track === t.id && <Icon name="check" size={14} />}</span>
               </button>
             ))}
@@ -120,7 +131,7 @@ export default function Welcome({ tracks, capstones }: { tracks: TrackOption[]; 
       )}
 
       {step === 3 && (
-        <section className="center">
+        <section className="center" data-done>
           <span className="auth-done"><Icon name="circle-check" size={40} /></span>
           <h1>Your path is set</h1>
           <p className="muted">We'll use this to pick your next step on the dashboard. Change it any time in Settings.</p>

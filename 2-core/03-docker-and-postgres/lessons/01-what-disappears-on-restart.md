@@ -28,9 +28,53 @@ Follow the data to the thing that stores it. Restarting a process, restarting a 
 
 ## Build it
 
-### Step 1. Check your tools
+### Step 1. Install Docker and psql
 
-Run `docker version`, `docker compose version`, and `psql --version`. Both the Docker client and server should answer. Compose will run the whole stack in lesson 08. Here you'll start containers directly so you can see the image, network, and mount separately.
+If you have both already, go on to the check at the end of this step.
+
+**Windows (inside Ubuntu) and Linux with Ubuntu.** These are the steps from [Docker's own guide](https://docs.docker.com/engine/install/ubuntu/), which also has other Linux systems. First tell `apt` where Docker's packages are, and which key they're signed with:
+
+~~~bash
+sudo apt update && sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+~~~
+
+Then install Docker with Compose, and `psql`, the command-line client for PostgreSQL:
+
+~~~bash
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin postgresql-client
+~~~
+
+Only the administrator may talk to Docker. Add yourself to the group that may, too:
+
+~~~bash
+sudo usermod -aG docker $USER
+~~~
+
+Everybody in that group can become administrator through Docker, so do this on your own computer and not on a shared server. It works from your next login: close Ubuntu's window, run `wsl --shutdown` in PowerShell, and open Ubuntu again. On Linux, log out and in.
+
+**macOS.** Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) and start it. For `psql`, run `brew install libpq`, and then the line about `PATH` that it prints.
+
+**Check, on every system:**
+
+~~~bash
+docker version
+docker compose version
+psql --version
+~~~
+
+`docker version` prints two parts, `Client` and `Server`, and both must be there. If you see only the client and "Cannot connect to the Docker daemon", Docker isn't running: `sudo systemctl start docker`, or start Docker Desktop. "Permission denied" means the group isn't active yet, so log in again. Compose will run the whole stack in lesson 08. Here you'll start containers directly so you can see the image, network, and mount separately.
 
 ### Step 2. Restart Switchyard
 

@@ -10,12 +10,12 @@ So far, every program you've written has talked only to files and to your termin
 
 ~~~text
  your laptop                                                         a server
- ┌───────────────────────┐                                     ┌───────────────────────┐
+ ┌────────────────────────┐                                     ┌───────────────────────┐
  │ program ──▶ port 51234 │                                     │ port 443 ──▶ program  │
  │ address 192.168.0.23   │                                     │ address 104.20.23.154 │
- └──────────┬────────────┘                                     └──────────▲────────────┘
-            │ packet: from 192.168.0.23:51234, to 104.20.23.154:443, data   │
-            ▼                                                               │
+ └──────────┬─────────────┘                                     └──────────▲────────────┘
+            │ packet: from 192.168.0.23:51234, to 104.20.23.154:443, data  │
+            ▼                                                              │
        home router ───▶ your provider's routers ───▶ ... ───▶ the server's network
        each router reads only the "to" address and passes the packet one hop closer
 ~~~

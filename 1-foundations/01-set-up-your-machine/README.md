@@ -17,13 +17,13 @@ Your first program: it prints your operating system, CPU architecture and number
 
 | # | Lesson | What it teaches | Time |
 |---|---|---|---|
-| 01 | [From a new laptop to a running program](lessons/01-from-a-new-laptop-to-a-running-program.md) | Five steps, each with tabs for Windows, macOS and Linux: a Linux environment, Git, Go, the editor, and the first program. Each step ends with one command that proves it worked | ~45 min |
+| 01 | [From a new laptop to a running program](lessons/01-from-a-new-laptop-to-a-running-program.md) | Five steps, with instructions for Windows, macOS and Linux: a Linux environment, Git, Go, the editor, and the first program. Each step ends with one command that proves it worked | ~45 min |
 
-Every install step is **Run locally**: CI can't install an operating system. The Linux and WSL2 outputs are captured from real runs; the macOS steps are written from Apple's and Homebrew's own instructions, with the output you should see.
+You do every install step on your own computer. The Linux and WSL2 outputs are captured from real runs; the macOS steps are written from Apple's and Homebrew's own instructions, with the output you should see.
 
 ## The gate
 
-`gate/run.sh` checks your machine, not your knowledge:
+Every module ends with a **gate**: a small program that checks your work, so you know that you can go on. This one, `gate/run.sh`, checks your machine, not your knowledge:
 
 1. `go version` reports Go 1.26 or newer.
 2. `git config user.name` and `user.email` are set.

@@ -122,7 +122,7 @@ ElectionSafety ==
 
 ### Step 2 — Check a small model and its control
 
-Use Java 21 and verify it with `java -version`. The gate downloads a checksum-pinned TLC jar, or you can pass its local path in `TLA2TOOLS_JAR`.
+Use Java 21: install it with `sudo apt install -y openjdk-21-jdk-headless`, and verify it with `java -version`. The gate downloads a checksum-pinned TLC jar, or you can pass its local path in `TLA2TOOLS_JAR`.
 
 <details>
 <summary>Hint 1</summary>

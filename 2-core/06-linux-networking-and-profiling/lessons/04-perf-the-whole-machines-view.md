@@ -62,6 +62,20 @@ func main() {
 
 <!-- run: test -z "$(gofmt -l .)" && go vet ./... && go build -o bin/ ./cmd/... -->
 
+`perf` comes with Linux's own source code, and Ubuntu has it as a package. Install it, and give it a name that works on WSL too, where Ubuntu's `perf` command looks for a package that doesn't exist ("perf not found for kernel"):
+
+~~~bash
+sudo apt update && sudo apt install -y linux-tools-generic
+sudo ln -sf "$(ls -d /usr/lib/linux-tools/*/perf | head -1)" /usr/local/bin/perf
+perf --version
+~~~
+
+~~~text
+perf version 6.8.12
+~~~
+
+macOS has no `perf`: do this lesson and the next in a Linux virtual machine.
+
 `perf stat` runs a program and reads the CPU's hardware counters:
 
 ~~~bash

@@ -12,12 +12,12 @@ Two things trip up nearly everyone moving to async Rust, and both come from what
 
 ~~~text
  Tokio runtime (current_thread flavour: one thread)
-   ┌──────────────────────────────────────────────────────────┐
+   ┌───────────────────────────────────────────────────────────┐
    │ ready queue: [ task A ][ task B ]                         │
    │   poll A until it returns Pending at an .await,           │
    │   then poll B, and so on; a waker puts a task back in     │
    │   the queue when its timer fires or its channel has room  │
-   └──────────────────────────────────────────────────────────┘
+   └───────────────────────────────────────────────────────────┘
    a task that BLOCKS instead of awaiting never returns Pending: nobody else runs
 
  why futures are pinned:

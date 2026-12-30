@@ -37,11 +37,11 @@ This lesson prepares for that and then does it on purpose: it kills the cluster'
 
 ~~~text
                      outside both clusters
-   ┌───────────────────────────────────────────────────────────────┐
+   ┌────────────────────────────────────────────────────────────────┐
    │ Git (chart, ops/values-lab.yaml)   lab registry (images by     │
    │ .lab/ (keys, passwords)            digest, signatures, mirror) │
    │ backup store (S3): base backups, WAL segments, voter log copy  │
-   └───────────▲──────────────────────────────────┬────────────────┘
+   └───────────▲──────────────────────────────────┬─────────────────┘
                │ archive, copy                    │ install, pull, restore
    ┌───────────┴───────────┐            ┌─────────▼─────────────┐
    │ cluster A (lost)      │            │ cluster B (standby)   │

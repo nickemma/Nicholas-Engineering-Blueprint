@@ -12,7 +12,7 @@
 //     with no checklist (exercises, self-checks, guides).
 //   data-continue='["/a/","/b/"]'  a link that goes to the first of those
 //     pages not done, and says "Continue" once one is done.
-import { getState, isComplete, setComplete, subscribe, toggleBookmark } from "../lib/learner.ts";
+import { getState, isComplete, recordStudy, setComplete, subscribe, toggleBookmark } from "../lib/learner.ts";
 
 const LABELS = { done: "Completed", "in-progress": "In progress", "not-started": "Not started" } as const;
 
@@ -85,3 +85,7 @@ document.addEventListener("click", (event) => {
 
 subscribe(paint);
 paint();
+
+// Exercises, gates and guides count as studying too. Lessons record their own visit.
+const study = document.querySelector<HTMLElement>("[data-study]");
+if (study) recordStudy(location.pathname.replace(/\/?$/, "/"), study.dataset.study!);

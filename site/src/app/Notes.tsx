@@ -29,7 +29,7 @@ export default function Notes({ url }: { url: string }) {
 
   const save = (value: string) => {
     clearTimeout(timer.current);
-    setNote(url, value);
+    setNote(url, value, document.title.split(" · ")[0]);
     editing.current = false;
   };
   const change = (value: string) => {

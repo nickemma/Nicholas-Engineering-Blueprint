@@ -428,7 +428,7 @@ You have a cage since lesson 02. That's where a stranger's files belong:
                     command = ["docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL", "--user", f"{os.getuid()}:{os.getgid()}",
                                "-v", f"{work}:/work", "-v", f"{cache}:/cache", "-w", "/work", "-e", "CACHE=/cache", "ship-cage", *command]  # fmt: skip
                 env = {"PATH": os.environ["PATH"], "TITLE": title, "CACHE": str(cache), **secrets}
-                done = subprocess.run(command, cwd=work, env=env, capture_output=True, text=True, timeout=20)
+                done = subprocess.run(command, cwd=work, env=env, capture_output=True, text=True, timeout=90)  # a busy machine needs a while to start a cage
 ~~~
 
 <!-- run: python3 ci/strangers.py -->

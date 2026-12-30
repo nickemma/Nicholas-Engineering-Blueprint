@@ -2,7 +2,7 @@
 import type { ClientCatalog } from "../lib/catalog.ts";
 import { activeDays, localDay, toggleBookmark, weekOf, type LearnerState } from "../lib/learner.ts";
 import { AREA_ICONS } from "../lib/icons.ts";
-import { modulesProgress, moduleProgress, nextStep, upNext, type Status } from "../lib/progress.ts";
+import { modulesProgress, moduleProgress, moduleTime, nextStep, upNext, type Status } from "../lib/progress.ts";
 import { useCatalog } from "./catalog.ts";
 import { displayName, useAccount, useHydrated, useLearner } from "./hooks.ts";
 import { Icon } from "./Icon.tsx";
@@ -29,22 +29,24 @@ export default function Dashboard() {
   if (!catalog || !hydrated) return <Loading label="Loading your dashboard…" />;
 
   return (
-    <div className="split">
-      <div className="stack">
-        {!state.onboarding.done && (
-          <div className="notice">
-            <Icon name="compass" />
-            <p>Tell us your goal and experience, and the dashboard will point you at the right starting module. <a href="/welcome/">Set up your learning path</a></p>
-          </div>
-        )}
-        <ContinueCard catalog={catalog} state={state} />
-        <PathCards catalog={catalog} state={state} />
-        <TrackCards catalog={catalog} state={state} />
+    <div className="dash">
+      <div className="split">
+        <div className="stack">
+          {!state.onboarding.done && (
+            <div className="notice">
+              <Icon name="compass" />
+              <p>Tell us your goal and experience, and the dashboard will point you at the right starting module. <a href="/welcome/">Set up your learning path</a></p>
+            </div>
+          )}
+          <ContinueCard catalog={catalog} state={state} />
+          <PathCards catalog={catalog} state={state} />
+        </div>
+        <div className="stack">
+          <WeekCard state={state} />
+          <UpNext catalog={catalog} state={state} />
+        </div>
       </div>
-      <div className="stack">
-        <WeekCard state={state} />
-        <UpNext catalog={catalog} state={state} />
-      </div>
+      <TrackCards catalog={catalog} state={state} />
     </div>
   );
 }
@@ -71,8 +73,8 @@ function ContinueCard({ catalog, state }: { catalog: ClientCatalog; state: Learn
       <h2 id="continue">{module.stage === "The core" ? `Core ${module.number}` : module.stage} · {module.name}</h2>
       <p className="hero-lesson">{next.title}</p>
       <p className="hero-meta">
-        {next.lessonNumber ? `Lesson ${next.lessonNumber} of ${next.lessonTotal}` : module.lessons.length ? "Before you start" : "Guide"}
-        {module.weeks && <> · About {module.weeks === "<1" ? "a few days" : `${module.weeks} weeks`} for the module</>}
+        {next.lessonNumber ? `Lesson ${next.lessonNumber} of ${next.lessonTotal}` : next.step ? "After the lessons" : module.lessons.length ? "Before you start" : "Guide"}
+        {moduleTime(module) && <> · {moduleTime(module)} for the module</>}
       </p>
       <div className="meter hero-meter">
         <Bar percent={progress.percent} label={`${module.title} progress`} />
@@ -104,7 +106,7 @@ function PathCards({ catalog, state }: { catalog: ClientCatalog; state: LearnerS
     { n: "02", icon: "workflow" as const, title: "Switchyard core", text: `Build and test Switchyard, a Go control plane running a Rust data plane (${stage("The core")?.modules.length ?? 8} modules).`, ids: stage("The core")?.modules ?? [], url: "/path/#the-core" },
     track
       ? { n: "03", icon: AREA_ICONS[track.id], title: track.title, text: `Your track, with the shared units it needs (${track.weeks}).`, ids: [...track.needs, ...track.modules], url: `/path/#${track.id}` }
-      : { n: "03", icon: "layers" as const, title: "Specialize", text: "Go deeper in AI infrastructure, storage engines, or cloud and network.", ids: [], url: "/path/#tracks" },
+      : { n: "03", icon: "layers" as const, title: "Specialize", text: "Go deeper in one of six tracks, from AI infrastructure to security.", ids: [], url: "/path/#tracks" },
   ];
   return (
     <section aria-labelledby="your-path">
@@ -149,14 +151,14 @@ function TrackCards({ catalog, state }: { catalog: ClientCatalog; state: Learner
       </div>
       <div className="grid three">
         {catalog.tracks.map((track) => {
-          const capstone = catalog.capstones.find((c) => c.track === track.title);
+          const capstones = catalog.capstones.filter((c) => c.track === track.title);
           const chosen = state.onboarding.track === track.id;
           return (
             <a key={track.id} className="tile" href={track.url}>
               <span className="tile-icon"><Icon name={AREA_ICONS[track.id]} /></span>
               <span className="tile-arrow"><Icon name="arrow-right" size={16} /></span>
               <h3>{track.title}</h3>
-              <p>{capstone ? `Capstone: ${capstone.title}. Benchmarked for: ${capstone.benchmarked}.` : ""}</p>
+              <p>{capstones.length > 1 ? `Capstone, your choice of ${capstones.length}: ${capstones.map((c) => c.title).join(" · ")}` : capstones[0] ? `Capstone: ${capstones[0].title}. Benchmarked for: ${capstones[0].benchmarked}.` : ""}</p>
               <span className="tile-foot">
                 <span><Icon name="clock" size={14} />{track.weeks}</span>
                 {chosen && <span className="badge progress">Your track</span>}

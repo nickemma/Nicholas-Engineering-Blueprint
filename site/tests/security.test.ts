@@ -53,7 +53,7 @@ test("on a shared computer, one learner's work never moves into another's accoun
   Object.defineProperty(globalThis, "window", { value: { localStorage: storage, addEventListener: () => {} }, configurable: true });
   try {
     const { claimLocal, clearLocal, getState, setNote } = await import("../src/lib/learner.ts");
-    setNote("/a/", "made without an account");
+    setNote("/a/", "made without an account", "A page");
     claimLocal("anna");
     assert.equal(getState().notes["/a/"].body, "made without an account", "guest work moves into the first account");
     claimLocal("anna");
@@ -61,7 +61,7 @@ test("on a shared computer, one learner's work never moves into another's accoun
     claimLocal("ben");
     assert.deepEqual(getState().notes, {}, "the next learner doesn't get it");
     assert.ok(![...kept.values()].join().includes("without an account"), "and it's gone from the browser");
-    setNote("/b/", "Ben's");
+    setNote("/b/", "Ben's", "A page");
     clearLocal();
     assert.equal(kept.size, 0, "nothing is left after clearing");
   } finally {

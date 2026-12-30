@@ -22,7 +22,7 @@ The gate builds both with `-race`. It starts the control plane with `LEASE_TTL=1
 ## Run it
 
 ~~~bash
-bash gate/run.sh ~/blueprint/switchyard
+bash ~/Nicholas-Engineering-Blueprint/2-core/01-go-runtime-and-reliable-services/gate/run.sh ~/blueprint/switchyard
 ~~~
 
 It needs Go and `curl`, and nothing else listening on port 18080. It takes about a minute when it passes, and up to three when jobs get stuck, because it waits 90 seconds for them to settle. The numbers (jobs, cancels, kills) differ on every run.
