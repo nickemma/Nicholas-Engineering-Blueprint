@@ -1,12 +1,22 @@
 name: Lessons
 
+# A pull request replays only the lessons that its change could break, and checks
+# every link. After the merge, main replays everything.
 on:
   push:
-    branches: [main] # a branch is checked once, by its pull request
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
+
+concurrency: # a newer push replaces the run of an older one
+  group: lessons-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: true
+
+env:
+  # The checkout of a pull request is its merge into main, so the first parent is main.
+  CHANGED_SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
 
 jobs:
   # One part for each folder in 3-tracks, and one for everything else. The list is read from the folders, so a new track can't be forgotten.
@@ -16,8 +26,18 @@ jobs:
       parts: ${{ steps.list.outputs.parts }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2 # to compare with main
       - id: list
-        run: echo "parts=$( (ls 3-tracks; echo rest) | grep -v '\.md$' | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ -n "$CHANGED_SINCE" ]; then
+            parts=$(python3 scripts/changed_guides.py "$CHANGED_SINCE" --parts)
+            python3 scripts/changed_guides.py "$CHANGED_SINCE" | sed 's/^/replays /'
+          else
+            parts=$( (ls 3-tracks; echo rest) | grep -v '\.md$' | jq -Rnc '[inputs]')
+          fi
+          echo "$parts"
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
   test:
     needs: parts
     name: ${{ matrix.part }}
@@ -110,6 +130,8 @@ jobs:
       DISRUPT_BROKERS: localhost:9092
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
@@ -180,3 +202,10 @@ jobs:
           SWITCHYARD_PG_DEPTH_LIVE: '1'
           SWITCHYARD_CONSENSUS_PG_LIVE: '1'
         run: bash scripts/check_all.sh "${{ matrix.part }}"
+  # One name for the rule on main to ask for: the parts of a pull request differ.
+  all-lessons:
+    needs: [parts, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.parts.result }} ${{ needs.test.result }}" = "success success"
