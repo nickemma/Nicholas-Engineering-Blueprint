@@ -222,7 +222,7 @@ def table(meta, snapshot):
     fields = next(s for s in meta["schemas"] if s["schema-id"] == meta["current-schema-id"])["fields"]
     parts = []
     for file in files(snapshot["manifest-list"]):
-        rows = pq.read_table(io.BytesIO(read(file["file_path"])))
+        rows = pq.read_table(file["file_path"].removeprefix("file://"))  # by its path: see below
         places = {int(field.metadata[b"PARQUET:field_id"]): i for i, field in enumerate(rows.schema)}
         parts.append(pa.table({f["name"]: rows.column(places[f["id"]]) if f["id"] in places else pa.nulls(len(rows)) for f in fields}))
     return pa.concat_tables(parts, promote_options="permissive")
@@ -259,6 +259,8 @@ lowest job in a file: 2000  lowest tenant: tenant-001
 ~~~
 
 The last version has as many rows as the library says. The old file calls the last column `units`, and we show `seconds`, because we went by the number. And the bounds are there, too, as bytes.
+
+Why does `table()` give PyArrow a path, when `read()` could give it the bytes? PyArrow reads with threads of its own. If those threads hold an object of Python's, they need Python once more to give it back. If Python is already closing at that moment, since version 3.14 it stops such a thread for ever, and the program waits for the thread and never ends. Our first version gave it the bytes, and once it hung like that, after it had printed every correct result. We then repeated only the reading, in a small program of its own: with the bytes, 10 of 796 runs hung, and with a path 0 of 1,260.
 
 ## Break it
 
