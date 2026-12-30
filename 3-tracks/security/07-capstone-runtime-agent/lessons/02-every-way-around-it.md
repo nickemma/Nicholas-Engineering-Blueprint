@@ -189,6 +189,7 @@ Nothing in there does any harm. It opens files and closes them again, and it kno
 <!-- file: guest/ways.sh -->
 ~~~bash
 # All ways around the policy, first without one, and then with it.
+[ "$PWD" = /lab ] || { echo "only for the VM: this script empties /tmp"; exit 1; }
 . ./town.sh
 town
 fresh() { rm -rf /tmp/* /srv/orders/[a-z]*; echo old > /tmp/old && chown shop /tmp/old; tries hold /tmp/socket & sleep 0.1; }

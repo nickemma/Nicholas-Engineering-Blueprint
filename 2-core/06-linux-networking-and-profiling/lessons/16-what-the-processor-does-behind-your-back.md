@@ -235,7 +235,7 @@ sorted if, 65536 lengths: 0.54 ns each (sum 112626957589)
 random math, 65536 lengths: 0.55 ns each (sum 112626957589)
 ~~~
 
-Five times as fast, only because the data is sorted. The counters say why. The `perftools` image is the one from lesson 04:
+Five times as fast, only because the data is sorted. The counters say why. The `perftools` image is the one from lesson 04. `--privileged` gives the container the powers of root on your whole machine, so run it only on a machine you own:
 
 ~~~bash
 perf_() { docker run --rm --privileged -v "$PWD:$PWD" -w "$PWD" perftools perf stat "$@"; }
