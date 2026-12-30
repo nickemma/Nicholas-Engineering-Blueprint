@@ -99,6 +99,8 @@ Keep your own write-ups in your own repository, one file per design, from the te
 
 ## How to practise
 
+For single decisions instead of whole designs, take the [15-minute trade-off drills](../interviews/design-drills.md).
+
 Use the [timed interview rehearsal](interview-rehearsal.md) if your interviews are close and you need to practise decisions under pressure.
 
 1. **Pick a design for your track.** Do the worked one first, without reading it. Set a 45-minute timer. Talk out loud. Draw in [Excalidraw](https://excalidraw.com/) or on paper.

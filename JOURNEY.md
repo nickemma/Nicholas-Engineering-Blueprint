@@ -4,7 +4,7 @@
 
 This is a path to systems and infrastructure engineering roles, from your first program to shipping a system of your own. Everyone builds the same core: **Switchyard**, a Go control plane running a Rust data plane on Linux. Then you pick a domain, **AI infrastructure**, **storage engines** or **cloud and network**, and ship that domain's system as your capstone.
 
-This is the **only roadmap** in the repository. Everything else is a module (`1-foundations/`, `2-core/`, `3-tracks/`), interview practice (`dsa/`, `system-design/`), maths you check against real systems (`math/`), or the careers page ([career.md](career.md)).
+This is the **only roadmap** in the repository. Everything else is a module (`1-foundations/`, `2-core/`, `3-tracks/`), interview practice (`dsa/`, `system-design/`, `interviews/`), maths you check against real systems (`math/`), or the careers page ([career.md](career.md)).
 
 **Contents**
 
@@ -396,6 +396,7 @@ These run alongside the modules. The modules don't teach them, but they reuse wh
 |---|---|---|---|
 | Algorithms and data structures | Foundations 03 | 3 sessions a week, pattern by pattern, in Go and Python | [dsa/](dsa/README.md) |
 | System design | Core 03 | 1 session a week, scored against a rubric | [system-design/](system-design/README.md) |
+| Interview rounds | Core 01 | One a week, against the clock. More when interviews are near | [interviews/](interviews/README.md) |
 | Maths | Queueing with core 02; probability and statistics after core 02; proofs with core 07; linear algebra before the AI track; capacity planning from Core 08 | One guide at a time, when its module needs it | [math/](math/README.md) |
 | Production ownership | Core 08 | One tabletop after the game day, then an optional [triage lab](ownership/triage-lab.md) on a live system. From Core 01 on, [let CI rerun your gate](ownership/rerun-your-gate.md). After Core 07, [contribute to a project that isn't yours](ownership/contribute-to-open-source.md) | [Production ownership](ownership/README.md) |
 | Writing | Core 01 | One essay per module, drawn from your failures and decisions | Your own blog |

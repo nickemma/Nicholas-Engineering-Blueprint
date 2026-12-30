@@ -233,14 +233,15 @@ A routine that works. Use it, change it, or skip it.
 
 ## 7. Interview preparation
 
-The loop has four parts, each prepared in a different place.
+The loop has five parts, each prepared in a different place. [Interview practice](interviews/README.md) puts them together, draws the questions for you, and has a whole interview day to try.
 
 | Part | Prepare with |
 |---|---|
-| Coding | [dsa/](dsa/README.md): the pattern guides, worked problems and practice sets |
+| Coding, algorithms | [dsa/](dsa/README.md): the pattern guides, worked problems and practice sets |
+| Coding, practical | [interviews/coding/](interviews/coding/README.md): build a limiter, a pool, a cache or a log reader in 45 to 60 minutes, with a checker |
 | System design | [system-design/](system-design/README.md): the fundamentals first, then the designs for your track |
 | Domain deep dive | Your track and its capstone. Be able to rebuild any part of it on a whiteboard |
-| Behavioural | Your postmortems, ADRs and gate failures, told as stories: what broke, how you found it, what you changed |
+| Behavioural | Your postmortems, ADRs and gate failures, told as stories: what broke, how you found it, what you changed. [How to prepare them](interviews/behavioural.md) |
 
 For upcoming interviews, use the [timed interview rehearsal](system-design/interview-rehearsal.md) to practise decisions, tradeoffs, and failure reasoning across DSA, design, and maths.
 
