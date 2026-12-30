@@ -115,7 +115,7 @@ jobs:
           cache: false # there's no go.mod at the top to make a key from
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          cache-dependency-glob: .github/workflows/lessons.yml # the lessons' own lists of packages are inside the lessons
+          enable-cache: false # all parts would share one, and the first to finish saves it: it was empty
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0, for TLA+ in Consensus in depth
         with:
           distribution: temurin
